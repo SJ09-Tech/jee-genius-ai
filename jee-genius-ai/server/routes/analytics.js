@@ -2,9 +2,7 @@ const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient({
-  accelerateUrl: process.env.DATABASE_URL,
-});
+const prisma = new PrismaClient();
 
 // Get performance analytics
 router.get('/performance', auth, async (req, res) => {

@@ -5,9 +5,7 @@ const multer = require('multer');
 const pdfParse = require('pdf-parse');
 const { PrismaClient } = require('@prisma/client');
 
-const prisma = new PrismaClient({
-  accelerateUrl: process.env.DATABASE_URL,
-});
+const prisma = new PrismaClient();
 
 // Configure multer for memory storage
 const upload = multer({ storage: multer.memoryStorage() });

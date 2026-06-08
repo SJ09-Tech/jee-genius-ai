@@ -3,9 +3,7 @@ const router = express.Router();
 const auth = require('../middleware/auth');
 const { PrismaClient } = require('@prisma/client');
 
-const prisma = new PrismaClient({
-  accelerateUrl: process.env.DATABASE_URL,
-});
+const prisma = new PrismaClient();
 
 // GET all notes for the logged-in user
 router.get('/', auth, async (req, res) => {

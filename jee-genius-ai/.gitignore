@@ -1,6 +1,23 @@
-# Git ignore file — ensures .env is NEVER uploaded to GitHub
+# Git ignore — ensures secrets and build artifacts are NEVER uploaded to GitHub
+
+# Environment files (NEVER commit these!)
 .env
 .env.*
 *.env
+server/.env
+
+# Dependencies
 node_modules/
+server/node_modules/
+
+# Build output
 dist/
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
