@@ -1,0 +1,131 @@
+import { useState } from 'react'
+import { useApp } from '../App'
+import { generateShortNotes, canQuery } from '../utils/aiCore'
+import { downloadTextAsPDF } from '../utils/pdfExport'
+import QueryLimitBanner from '../components/QueryLimitBanner'
+import ReactMarkdown from 'react-markdown'
+import toast from 'react-hot-toast'
+import { Download, Zap, Lock } from 'lucide-react'
+
+const SUBJECTS = {
+  Physics: ['Mechanics','Kinematics','Laws of Motion','Work Energy Power','Rotational Motion','Gravitation','SHM','Waves','Thermodynamics','Electrostatics','Current Electricity','Magnetic Effects','EMI & AC','Optics','Modern Physics','Semiconductors'],
+  Chemistry: ['Mole Concept','Atomic Structure','Chemical Bonding','States of Matter','Thermodynamics','Equilibrium','Ionic Equilibrium','Electrochemistry','Chemical Kinetics','Surface Chemistry','p-Block Elements','d-Block Elements','Coordination Compounds','Organic Chemistry Basics','Hydrocarbons','Haloalkanes','Alcohols & Ethers','Aldehydes & Ketones','Carboxylic Acids','Amines','Polymers','Biomolecules'],
+  Mathematics: ['Sets & Relations','Complex Numbers','Quadratic Equations','Sequences & Series','Permutation & Combination','Binomial Theorem','Matrices & Determinants','Differential Calculus','Integral Calculus','Differential Equations','Coordinate Geometry','Straight Lines','Circles','Conics','Vectors','3D Geometry','Probability','Statistics','Trigonometry'],
+}
+const COLORS = { Physics: '#3b82f6', Chemistry: '#10b981', Mathematics: '#f59e0b' }
+
+export default function ShortNotes() {
+  const { user, navigate } = useApp()
+  const plan = user?.plan || 'free'
+  const [subject, setSubject] = useState('Physics')
+  const [chapter, setChapter] = useState('')
+  const [content, setContent] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const generate = async () => {
+    if (!chapter) { toast.error('Select a chapter'); return }
+    if (!canQuery(plan)) { toast.error('Daily limit reached! Upgrade to Pro.'); navigate('settings'); return }
+    setLoading(true); setContent('')
+    try {
+      const result = await generateShortNotes(subject, chapter)
+      setContent(result)
+      toast.success('Short notes generated!')
+    } catch (e) {
+      toast.error(e.message === 'OWNER_KEY_MISSING' ? 'AI is being set up.' : e.message)
+    } finally { setLoading(false) }
+  }
+
+  const download = () => {
+    if (!content) { toast.error('Generate notes first'); return }
+    if (plan === 'free') { toast.error('Upgrade to Pro to download!'); navigate('settings'); return }
+    downloadTextAsPDF(content, `${chapter} — Short Notes`, subject, chapter)
+    toast.success('Downloading PDF...')
+  }
+
+  return (
+    <div className="page-body" style={{ maxWidth: 1000 }}>
+      <div style={{ marginBottom: '1.5rem' }}>
+        <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.5rem', fontWeight: 800 }}>📌 Short Notes</h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.3rem' }}>Crisp, exam-focused revision notes for every chapter — revise any topic in 10 minutes.</p>
+      </div>
+
+      <QueryLimitBanner />
+
+      <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto auto', gap: '1rem', alignItems: 'end' }}>
+          <div>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.5rem' }}>SUBJECT</label>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {Object.keys(SUBJECTS).map(s => (
+                <button key={s} onClick={() => { setSubject(s); setChapter('') }} style={{
+                  padding: '0.4rem 0.85rem', borderRadius: 8, fontSize: '0.82rem', cursor: 'pointer',
+                  border: `1px solid ${subject === s ? COLORS[s] : 'var(--border)'}`,
+                  background: subject === s ? `${COLORS[s]}20` : 'var(--bg-secondary)',
+                  color: subject === s ? COLORS[s] : 'var(--text-secondary)',
+                  fontWeight: subject === s ? 700 : 400, transition: 'all 0.2s'
+                }}>{s}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.5rem' }}>CHAPTER</label>
+            <select className="input" value={chapter} onChange={e => setChapter(e.target.value)}>
+              <option value="">Select Chapter...</option>
+              {SUBJECTS[subject].map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <button className="btn btn-primary" onClick={generate} disabled={loading || !chapter} style={{ height: 44 }}>
+            {loading ? <><span className="spinner" style={{ width: 15, height: 15, borderWidth: 2 }} /> Creating...</> : <><Zap size={15} /> Generate</>}
+          </button>
+          <button className="btn btn-secondary" onClick={download} disabled={!content} style={{ height: 44, position: 'relative' }}>
+            {plan === 'free' ? <Lock size={14} /> : <Download size={14} />} PDF
+            {plan === 'free' && <span style={{ position: 'absolute', top: -8, right: -8, background: 'var(--accent)', color: '#fff', fontSize: '0.6rem', padding: '1px 5px', borderRadius: 999, fontWeight: 700 }}>PRO</span>}
+          </button>
+        </div>
+      </div>
+
+      {loading && (
+        <div className="card" style={{ padding: '2rem', textAlign: 'center' }}>
+          {[90, 70, 85, 60, 75].map((w, i) => <div key={i} className="skeleton" style={{ height: 16, width: `${w}%`, borderRadius: 6, marginBottom: 10 }} />)}
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.75rem' }}>⚡ Generating 10-minute revision notes...</div>
+        </div>
+      )}
+
+      {content && !loading && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <span className={`badge ${subject === 'Physics' ? 'badge-physics' : subject === 'Chemistry' ? 'badge-chemistry' : 'badge-maths'}`}>{subject}</span>
+              <span style={{ fontWeight: 700 }}>{chapter}</span>
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={download}>
+              {plan === 'free' ? <><Lock size={13} /> Pro Only</> : <><Download size={13} /> Download PDF</>}
+            </button>
+          </div>
+          <div className="card" style={{ padding: '2rem', position: 'relative' }}>
+            <div className="pdf-watermark">JEE GENIUS AI</div>
+            <div style={{ position: 'relative', zIndex: 1, lineHeight: 1.9, fontSize: '0.93rem' }}>
+              <ReactMarkdown components={{
+                h2: ({ children }) => <h2 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', fontSize: '1.25rem', margin: '1.5rem 0 0.75rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>{children}</h2>,
+                h3: ({ children }) => <h3 style={{ color: COLORS[subject], fontSize: '1rem', margin: '1.1rem 0 0.5rem', fontWeight: 700 }}>{children}</h3>,
+                strong: ({ children }) => <strong style={{ color: 'var(--text-primary)' }}>{children}</strong>,
+                code: ({ children }) => <code style={{ fontFamily: 'JetBrains Mono', background: 'rgba(6,182,212,0.12)', color: '#06b6d4', padding: '3px 8px', borderRadius: 6 }}>{children}</code>,
+                ul: ({ children }) => <ul style={{ paddingLeft: '1.5rem', margin: '0.5rem 0' }}>{children}</ul>,
+                li: ({ children }) => <li style={{ marginBottom: '0.4rem', color: 'var(--text-secondary)' }}>{children}</li>,
+                p: ({ children }) => <p style={{ margin: '0.5rem 0', color: 'var(--text-secondary)' }}>{children}</p>,
+              }}>{content}</ReactMarkdown>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!content && !loading && (
+        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>📌</div>
+          <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>Pick a subject & chapter</div>
+          <div style={{ fontSize: '0.85rem' }}>AI creates crisp notes with key concepts, formulas, JEE tips & common mistakes</div>
+        </div>
+      )}
+    </div>
+  )
+}

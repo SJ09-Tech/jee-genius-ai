@@ -1,0 +1,6 @@
+# Git ignore file — ensures .env is NEVER uploaded to GitHub
+.env
+.env.*
+*.env
+node_modules/
+dist/
