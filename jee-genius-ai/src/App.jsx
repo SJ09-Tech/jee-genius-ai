@@ -34,11 +34,12 @@ const PAGES = {
 }
 
 export default function App() {
-  const [page, setPage] = useState('dashboard')
-  const [isLoggedIn, setIsLoggedIn] = useState(true)
-  const [user, setUser] = useState({ name: 'Guest User', plan: 'free' })
+  const [page, setPage] = useState('landing')
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [user, setUser] = useState(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
+  const [isInitializing, setIsInitializing] = useState(true)
 
   // Verify token on load
   useEffect(() => {
@@ -61,6 +62,9 @@ export default function App() {
           }
         })
         .catch(() => localStorage.removeItem('sjtech_token'))
+        .finally(() => setIsInitializing(false))
+    } else {
+      setIsInitializing(false)
     }
   }, [])
 
@@ -95,7 +99,17 @@ export default function App() {
     navigate('dashboard')
   }
 
-  const PageComponent = PAGES[page] || Landing
+  let PageComponent = PAGES[page] || Landing
+  
+  if (page === 'admin-kb' && !user?.isAdmin) {
+    PageComponent = () => (
+      <div className="page-body" style={{ textAlign: 'center', marginTop: '10vh' }}>
+        <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '2rem', marginBottom: '1rem' }}>Unauthorized</h2>
+        <p style={{ color: 'var(--text-muted)' }}>You do not have permission to view the Admin Panel.</p>
+        <button className="btn btn-primary" onClick={() => navigate('dashboard')} style={{ marginTop: '1.5rem' }}>Go to Dashboard</button>
+      </div>
+    )
+  }
 
   return (
     <AppContext.Provider value={{ page, navigate, isLoggedIn, user, login, logout, upgradeToPro }}>
@@ -103,23 +117,30 @@ export default function App() {
         position="top-right"
         toastOptions={{
           style: {
-            background: '#13131f', color: '#f1f5f9',
-            border: '1px solid rgba(99,102,241,0.3)',
+            background: '#121214', color: '#f8fafc',
+            border: '1px solid rgba(13,148,136,0.3)',
             fontFamily: 'Inter, sans-serif',
           },
         }}
       />
 
+      {/* Loading state while checking token */}
+      {isInitializing && (
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+          <span className="spinner" style={{ width: 30, height: 30, borderWidth: 3 }} />
+        </div>
+      )}
+
       {/* Not logged in → show Landing */}
-      {!isLoggedIn && <Landing />}
+      {!isInitializing && !isLoggedIn && <Landing />}
 
       {/* Logged in but needs onboarding → 3-step flow */}
-      {isLoggedIn && needsOnboarding && (
+      {!isInitializing && isLoggedIn && needsOnboarding && (
         <Onboarding onComplete={handleOnboardingComplete} />
       )}
 
       {/* Logged in & onboarded → normal app */}
-      {isLoggedIn && !needsOnboarding && (
+      {!isInitializing && isLoggedIn && !needsOnboarding && (
         <div className="page-wrapper">
           <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
           <div className="main-content">

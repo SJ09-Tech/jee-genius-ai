@@ -139,6 +139,24 @@ export default function MockTest() {
     return String(ans).trim().toUpperCase() === String(q.answer).trim().toUpperCase()
   }
 
+  // Save score to DB for analytics
+  const saveScoreToDB = async (scored, max) => {
+    try {
+      const token = localStorage.getItem('sjtech_token')
+      if (!token) return
+      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/analytics/save-score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          subject,
+          chapter: chapters.length > 0 ? chapters.join(', ') : 'Full Syllabus',
+          score: Math.round(scored),
+          total: max,
+        })
+      })
+    } catch (e) { console.error('Score save error:', e) }
+  }
+
   const mins = Math.floor(timeLeft / 60)
   const secs = timeLeft % 60
   const isLow = timeMode === 'Timed' && timeLeft < 120
@@ -159,7 +177,7 @@ export default function MockTest() {
              <button key={m} onClick={() => { setTestMode(m); if(m==='Full Paper') {setCount(25); setChapters([]);} }} style={{
                flex: 1, padding: '0.75rem', borderRadius: 8, fontWeight: 700,
                border: `1px solid ${testMode === m ? 'var(--accent)' : 'var(--border)'}`,
-               background: testMode === m ? 'rgba(99,102,241,0.15)' : 'transparent',
+               background: testMode === m ? 'rgba(13,148,136,0.15)' : 'transparent',
                color: testMode === m ? 'var(--accent)' : 'var(--text-secondary)'
              }}>{m}</button>
            ))}
@@ -230,7 +248,7 @@ export default function MockTest() {
               <button key={n} onClick={() => setCount(n)} style={{
                 flex: 1, padding: '0.6rem', borderRadius: 10, cursor: 'pointer',
                 border: `1px solid ${count === n ? 'var(--accent)' : 'var(--border)'}`,
-                background: count === n ? 'rgba(99,102,241,0.15)' : 'var(--bg-secondary)',
+                background: count === n ? 'rgba(13,148,136,0.15)' : 'var(--bg-secondary)',
                 color: count === n ? 'var(--accent)' : 'var(--text-secondary)',
                 fontWeight: count === n ? 700 : 400, fontSize: '0.9rem'
               }}>{n} Qs</button>
@@ -333,7 +351,7 @@ export default function MockTest() {
                   <button key={i} onClick={() => selectAnswer(q.id, letter)} style={{
                     display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
                     padding: '0.8rem 1rem', borderRadius: 11, cursor: 'pointer', textAlign: 'left', width: '100%',
-                    background: isSelected ? 'rgba(99,102,241,0.15)' : 'var(--bg-secondary)',
+                    background: isSelected ? 'rgba(13,148,136,0.15)' : 'var(--bg-secondary)',
                     border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
                     color: 'var(--text-primary)', transition: 'all 0.18s', fontSize: '0.92rem', lineHeight: 1.6,
                   }}>
@@ -361,9 +379,18 @@ export default function MockTest() {
   const wrong = questions.filter(q => isCorrect(q) === false).length
   const skipped = questions.length - correct - wrong
 
+  // Auto-save score to DB once (guarded by a flag)
+  useEffect(() => {
+    if (step === 'result' && questions.length > 0) {
+      const { scored: s, max: m } = getScore()
+      saveScoreToDB(s, m)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
+
   return (
     <div className="page-body" style={{ maxWidth: 860 }}>
-      <div className="card" style={{ padding: '2.5rem', textAlign: 'center', marginBottom: '2rem', background: 'linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1))', border: '1px solid rgba(99,102,241,0.3)' }}>
+      <div className="card" style={{ padding: '2.5rem', textAlign: 'center', marginBottom: '2rem', background: 'linear-gradient(135deg, rgba(13,148,136,0.1), rgba(6,182,212,0.1))', border: '1px solid rgba(13,148,136,0.3)' }}>
         <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>{pct >= 75 ? '🏆' : pct >= 50 ? '👍' : '📚'}</div>
         <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '2rem', fontWeight: 900, marginBottom: '0.25rem' }}>
           <span className="gradient-text">{Math.round(scored)} / {max}</span>

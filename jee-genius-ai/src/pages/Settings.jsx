@@ -70,7 +70,7 @@ export default function Settings() {
           email: user?.email || '',
         },
         theme: {
-          color: '#6366f1'
+          color: 'var(--accent)'
         }
       }
 
@@ -95,9 +95,9 @@ export default function Settings() {
       </div>
 
       {/* Subscription Plan */}
-      <div className="card" style={{ marginBottom: '1.5rem', padding: '2rem', border: '1px solid rgba(99,102,241,0.3)' }}>
+      <div className="card" style={{ marginBottom: '1.5rem', padding: '2rem', border: '1px solid rgba(13,148,136,0.3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(99,102,241,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(13,148,136,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Key size={20} style={{ color: 'var(--accent)' }} />
           </div>
           <div>

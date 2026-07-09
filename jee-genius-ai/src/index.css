@@ -1,15 +1,15 @@
 :root {
-  --bg-primary: #0a0a0f;
-  --bg-secondary: #0f0f1a;
-  --bg-card: #13131f;
-  --bg-card-hover: #1a1a2e;
-  --border: rgba(99, 102, 241, 0.15);
-  --border-bright: rgba(99, 102, 241, 0.4);
-  --accent: #6366f1;
-  --accent-2: #8b5cf6;
-  --accent-3: #06b6d4;
-  --accent-glow: rgba(99, 102, 241, 0.3);
-  --text-primary: #f1f5f9;
+  --bg-primary: #000000;
+  --bg-secondary: #09090b;
+  --bg-card: #121214;
+  --bg-card-hover: #18181b;
+  --border: rgba(13, 148, 136, 0.2);
+  --border-bright: rgba(13, 148, 136, 0.5);
+  --accent: #0d9488;
+  --accent-2: #06b6d4;
+  --accent-3: #14b8a6;
+  --accent-glow: rgba(13, 148, 136, 0.3);
+  --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
   --text-muted: #475569;
   --success: #10b981;
@@ -24,7 +24,7 @@
   --radius: 12px;
   --radius-lg: 20px;
   --shadow: 0 4px 24px rgba(0,0,0,0.4);
-  --shadow-glow: 0 0 40px rgba(99,102,241,0.2);
+  --shadow-glow: 0 0 40px rgba(13, 148, 136, 0.15);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -47,7 +47,7 @@ body {
 
 /* Gradient text */
 .gradient-text {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4);
+  background: linear-gradient(135deg, #0d9488, #06b6d4, #5eead4);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

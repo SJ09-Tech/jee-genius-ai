@@ -51,8 +51,9 @@ router.post('/generate', auth, async (req, res) => {
       return res.json({ text: cached.response });
     }
 
-    // --- 3.5. RAG: KNOWLEDGE BASE SEARCH ---
+    // --- 3.5. RAG: KNOWLEDGE BASE SEARCH & SEMANTIC CACHE ---
     let augmentedPrompt = prompt;
+    let promptVector = null;
     try {
       // Embed the user's prompt
       const embedUrl = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${API_KEY}`;
@@ -70,17 +71,52 @@ router.post('/generate', auth, async (req, res) => {
         const vector = embedData?.embedding?.values;
 
         if (vector && vector.length > 0) {
-          // Query pgvector for closest 3 chunks
+          promptVector = vector;
+          // Query SemanticCache for closest match
+          const similarCache = await prisma.$queryRaw`
+            SELECT response, (1 - (embedding <=> ${vector}::vector)) AS similarity
+            FROM "SemanticCache"
+            ORDER BY embedding <=> ${vector}::vector
+            LIMIT 1;
+          `;
+
+          if (similarCache && similarCache.length > 0 && similarCache[0].similarity > 0.95) {
+            // High similarity match found! Return cached response
+            await prisma.dailyUsage.upsert({
+              where: { userId_date: { userId, date: today } },
+              update: { count: { increment: 1 } },
+              create: { userId, date: today, count: 1 }
+            });
+            return res.json({ text: similarCache[0].response });
+          }
+
+          // Query pgvector — top 3 shared NCERT chunks
           const similarDocs = await prisma.$queryRaw`
-            SELECT content
+            SELECT content, title
             FROM "DocumentChunk"
             ORDER BY embedding <=> ${vector}::vector
             LIMIT 3;
           `;
 
+          // Query pgvector — top 2 private student note chunks (only for this user)
+          const studentDocs = await prisma.$queryRaw`
+            SELECT content, title
+            FROM "StudentNoteChunk"
+            WHERE "userId" = ${userId}
+            ORDER BY embedding <=> ${vector}::vector
+            LIMIT 2;
+          `;
+
+          let contextParts = [];
+          if (studentDocs && studentDocs.length > 0) {
+            contextParts.push(`=== Student's Personal Notes ===\n${studentDocs.map(d => `[${d.title}]: ${d.content}`).join('\n\n')}`);
+          }
           if (similarDocs && similarDocs.length > 0) {
-            const contextText = similarDocs.map(doc => doc.content).join('\n\n');
-            augmentedPrompt = `Context from our Knowledge Base:\n${contextText}\n\nAnswer the student's prompt using the context above if relevant.\nStudent Prompt: ${prompt}`;
+            contextParts.push(`=== NCERT Knowledge Base ===\n${similarDocs.map(d => `[${d.title}]: ${d.content}`).join('\n\n')}`);
+          }
+
+          if (contextParts.length > 0) {
+            augmentedPrompt = `${contextParts.join('\n\n')}\n\nUsing the context above (especially the student's own notes if relevant), answer the following question accurately.\n\nStudent Question: ${prompt}`;
           }
         }
       }
@@ -117,6 +153,14 @@ router.post('/generate', auth, async (req, res) => {
       await prisma.cachedContent.create({
         data: { promptHash, prompt, response: textResult }
       }).catch(e => console.error('Cache save error:', e)); // catch error if concurrent requests try to save same hash
+      
+      // Save to Semantic Cache
+      if (promptVector) {
+        await prisma.$executeRaw`
+          INSERT INTO "SemanticCache" (id, prompt, response, embedding, "createdAt")
+          VALUES (gen_random_uuid(), ${prompt}, ${textResult}, ${promptVector}::vector, NOW());
+        `.catch(e => console.error('Semantic cache save error:', e));
+      }
     }
 
     // 4. Increment usage in DB

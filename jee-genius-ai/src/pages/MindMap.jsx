@@ -150,7 +150,7 @@ export default function MindMap() {
               fontFamily: 'Space Grotesk',
               fontWeight: 800,
               fontSize: '1.2rem',
-              boxShadow: '0 0 30px rgba(99,102,241,0.4)',
+              boxShadow: '0 0 30px rgba(13,148,136,0.4)',
               textAlign: 'center',
             }}>
               {mapData.center}

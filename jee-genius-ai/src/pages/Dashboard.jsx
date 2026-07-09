@@ -3,34 +3,22 @@ import { useApp } from '../App'
 import { Brain, FlaskConical, BarChart3, ClipboardList, GitBranch, FileText, Newspaper, TrendingUp, Target, Zap, BookOpen, ChevronRight } from 'lucide-react'
 
 const subjects = [
-  { name: 'Physics', color: 'var(--physics)', icon: '⚡', progress: 68, chapters: 28, done: 19 },
-  { name: 'Chemistry', color: 'var(--chemistry)', icon: '⚗️', progress: 55, chapters: 31, done: 17 },
-  { name: 'Mathematics', color: 'var(--maths)', icon: '📐', progress: 72, chapters: 26, done: 19 },
+  { name: 'Physics', color: 'var(--physics)', icon: '⚡', progress: 0, chapters: 28, done: 0 },
+  { name: 'Chemistry', color: 'var(--chemistry)', icon: '⚗️', progress: 0, chapters: 31, done: 0 },
+  { name: 'Mathematics', color: 'var(--maths)', icon: '📐', progress: 0, chapters: 26, done: 0 },
 ]
 
 const quickActions = [
-  { id: 'tutor', icon: Brain, label: 'Ask AI Tutor', desc: 'Get instant doubt solutions', color: '#6366f1', bg: 'rgba(99,102,241,0.1)' },
-  { id: 'formulas', icon: FlaskConical, label: 'Formula Sheet', desc: 'Generate & download formulas', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)' },
-  { id: 'pyq', icon: BarChart3, label: 'PYQ Analyzer', desc: 'See what NTA loves to ask', color: '#10b981', bg: 'rgba(16,185,129,0.1)' },
-  { id: 'mock', icon: ClipboardList, label: 'Mock Test', desc: 'Practice with AI evaluation', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
-  { id: 'mindmap', icon: GitBranch, label: 'Mind Map', desc: 'Visual learning for any topic', color: '#06b6d4', bg: 'rgba(6,182,212,0.1)' },
-  { id: 'notes', icon: FileText, label: 'Short Notes', desc: 'Quick revision in 10 mins', color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
+  { id: 'tutor', icon: Brain, label: 'Ask AI Tutor', desc: 'Get instant doubt solutions', color: '#0d9488', bg: 'rgba(13,148,136,0.1)' },
+  { id: 'formulas', icon: FlaskConical, label: 'Formula Sheet', desc: 'Generate & download formulas', color: '#06b6d4', bg: 'rgba(6,182,212,0.1)' },
+  { id: 'pyq', icon: BarChart3, label: 'PYQ Analyzer', desc: 'See what NTA loves to ask', color: '#14b8a6', bg: 'rgba(20,184,166,0.1)' },
+  { id: 'mock', icon: ClipboardList, label: 'Mock Test', desc: 'Practice with AI evaluation', color: '#0f766e', bg: 'rgba(15,118,110,0.1)' },
+  { id: 'mindmap', icon: GitBranch, label: 'Mind Map', desc: 'Visual learning for any topic', color: '#0d9488', bg: 'rgba(13,148,136,0.1)' },
+  { id: 'notes', icon: FileText, label: 'Short Notes', desc: 'Quick revision in 10 mins', color: '#06b6d4', bg: 'rgba(6,182,212,0.1)' },
 ]
 
-const recentActivity = [
-  { type: 'tutor', text: 'Asked about Electrostatics — Electric field', time: '2 hours ago', icon: '🧠' },
-  { type: 'mock', text: 'Completed Mock Test: Calculus', time: '5 hours ago', icon: '📝', score: '34/40' },
-  { type: 'notes', text: 'Downloaded Organic Chemistry notes', time: '1 day ago', icon: '📄' },
-  { type: 'pyq', text: 'Analyzed Mechanics PYQ 2015–2024', time: '2 days ago', icon: '📊' },
-]
-
-const topChapters = [
-  { chapter: 'Electrochemistry', subject: 'Chemistry', weightage: '8.3%', badge: 'badge-chemistry' },
-  { chapter: 'Rotational Motion', subject: 'Physics', weightage: '7.1%', badge: 'badge-physics' },
-  { chapter: 'Calculus', subject: 'Maths', weightage: '12.4%', badge: 'badge-maths' },
-  { chapter: 'Coordinate Geometry', subject: 'Maths', weightage: '9.8%', badge: 'badge-maths' },
-  { chapter: 'Atomic Structure', subject: 'Chemistry', weightage: '6.5%', badge: 'badge-chemistry' },
-]
+const recentActivity = []
+const topChapters = []
 
 export default function Dashboard() {
   const { navigate, user } = useApp()
@@ -38,6 +26,15 @@ export default function Dashboard() {
   const [stats, setStats] = useState({ streak: 0, mockTestsCount: 0, pyqsSolved: 0, accuracy: 0, queriesUsed: 0 })
   const [dailyChallenge, setDailyChallenge] = useState(null)
   const [challengeState, setChallengeState] = useState(null) // null | 'correct' | 'wrong'
+
+  // Load onboarding preferences for personalization
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem('jg_onboarding') || '{}') } catch { return {} } })()
+  const targetRank = prefs.targetRank || 'AIR < 1000'
+
+  // Dynamic JEE countdown
+  const jeeDate = new Date('2026-01-15') // JEE Mains 2026 approximate date
+  const msPerDay = 86400000
+  const daysToJEE = Math.max(0, Math.ceil((jeeDate - new Date()) / msPerDay))
 
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -104,7 +101,7 @@ export default function Dashboard() {
           Welcome back, <span className="gradient-text">{user?.name?.split(' ')[0] || 'Aspirant'} 👋</span>
         </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-          Your JEE journey continues. 3 chapters pending this week.
+          Your JEE journey continues. Start tracking your activities to see real-time statistics!
         </p>
       </div>
 
@@ -112,8 +109,8 @@ export default function Dashboard() {
       <div className="grid-4" style={{ marginBottom: '2rem' }}>
         {[
           { label: 'Study Streak', value: `${stats.streak} days 🔥`, icon: '🎯', color: '#f59e0b' },
-          { label: 'PYQs Solved', value: stats.pyqsSolved, icon: '📚', color: '#6366f1' },
-          { label: 'Overall Accuracy', value: `${stats.accuracy}%`, icon: '📝', color: '#10b981' },
+          { label: 'PYQs Solved', value: stats.pyqsSolved, icon: '📚', color: '#0d9488' },
+          { label: 'Overall Accuracy', value: `${stats.accuracy}%`, icon: '📝', color: '#14b8a6' },
           { label: 'AI Queries Today', value: `${stats.queriesUsed} / ${user?.plan === 'free' ? '10' : '∞'}`, icon: '🧠', color: '#06b6d4' },
         ].map((s, i) => (
           <div key={i} className="stat-card">
@@ -221,7 +218,7 @@ export default function Dashboard() {
                   })}
                 </div>
                 {challengeState && dailyChallenge.solution && (
-                  <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.2)', borderRadius: 8, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(13,148,136,0.05)', border: '1px solid rgba(13,148,136,0.2)', borderRadius: 8, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     <strong style={{ color: 'var(--accent)', display: 'block', marginBottom: '0.25rem' }}>Explanation:</strong>
                     {dailyChallenge.solution}
                   </div>
@@ -240,20 +237,20 @@ export default function Dashboard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {/* JEE Countdown */}
           <div className="card" style={{
-            background: 'linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.15))',
-            border: '1px solid rgba(99,102,241,0.3)'
+            background: 'linear-gradient(135deg, rgba(13,148,136,0.15), rgba(6,182,212,0.15))',
+            border: '1px solid rgba(13,148,136,0.3)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
               <Target size={16} style={{ color: 'var(--accent)' }} />
               <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>JEE Countdown</span>
             </div>
             <div style={{ fontFamily: 'Space Grotesk', fontSize: '2.5rem', fontWeight: 900, marginBottom: '0.25rem' }}>
-              <span className="gradient-text">~245</span>
+              <span className="gradient-text">{daysToJEE}</span>
             </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>days to JEE Mains 2025</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>days to JEE Mains 2026</div>
             <div className="divider" />
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              🎯 Target: <strong style={{ color: 'var(--accent)' }}>AIR &lt; 1000</strong>
+              🎯 Target: <strong style={{ color: 'var(--accent)' }}>{targetRank}</strong>
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
               Keep your streak going!
@@ -269,7 +266,7 @@ export default function Dashboard() {
               </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              {topChapters.map((c, i) => (
+              {topChapters.length > 0 ? topChapters.map((c, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span className="number-pill">{i + 1}</span>
@@ -282,7 +279,11 @@ export default function Dashboard() {
                     {c.weightage}
                   </div>
                 </div>
-              ))}
+              )) : (
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '1rem 0', textAlign: 'center' }}>
+                  Solve PYQs to unlock high weightage chapters.
+                </div>
+              )}
             </div>
           </div>
 
@@ -290,7 +291,7 @@ export default function Dashboard() {
           <div className="card">
             <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '1rem' }}>Recent Activity</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {recentActivity.map((a, i) => (
+              {recentActivity.length > 0 ? recentActivity.map((a, i) => (
                 <div key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
                   <div style={{ fontSize: '1.2rem', flexShrink: 0 }}>{a.icon}</div>
                   <div>
@@ -298,7 +299,11 @@ export default function Dashboard() {
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>{a.time}{a.score && <span style={{ color: 'var(--success)', marginLeft: '0.5rem' }}>Score: {a.score}</span>}</div>
                   </div>
                 </div>
-              ))}
+              )) : (
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '1rem 0', textAlign: 'center' }}>
+                  No recent activity found.
+                </div>
+              )}
             </div>
           </div>
 
@@ -312,8 +317,8 @@ export default function Dashboard() {
               {earnedBadges.map((b, i) => (
                 <div key={i} style={{ 
                   padding: '0.75rem', borderRadius: 8, 
-                  background: b.earned ? 'rgba(99,102,241,0.08)' : 'var(--bg-secondary)', 
-                  border: `1px solid ${b.earned ? 'rgba(99,102,241,0.3)' : 'var(--border)'}`,
+                  background: b.earned ? 'rgba(13,148,136,0.08)' : 'var(--bg-secondary)', 
+                  border: `1px solid ${b.earned ? 'rgba(13,148,136,0.3)' : 'var(--border)'}`,
                   opacity: b.earned ? 1 : 0.6,
                   display: 'flex', alignItems: 'center', gap: '0.5rem'
                 }}>

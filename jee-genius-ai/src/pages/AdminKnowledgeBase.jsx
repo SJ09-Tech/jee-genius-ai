@@ -1,151 +1,407 @@
-import { useState } from 'react'
-import { Upload, FileText, CheckCircle, AlertCircle } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import {
+  Upload, FileText, Trash2, CheckCircle, AlertCircle,
+  Users, Database, Zap, TrendingUp, RefreshCw,
+  BookOpen, Server, ShieldCheck, ChevronRight
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 
-export default function AdminKnowledgeBase() {
+const API = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const token = () => localStorage.getItem('sjtech_token') || ''
+
+function StatCard({ icon: Icon, label, value, color, sub }) {
+  return (
+    <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)' }}>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: `${color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon size={16} style={{ color }} />
+        </div>
+        <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{label}</span>
+      </div>
+      <div style={{ fontSize: '2rem', fontWeight: 800, fontFamily: 'Space Grotesk', color: 'var(--text-primary)' }}>{value}</div>
+      {sub && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{sub}</div>}
+    </div>
+  )
+}
+
+export default function AdminDashboard() {
+  const [tab, setTab] = useState('upload')
+  const [stats, setStats] = useState({ totalUsers: 0, totalQueries: 0, cacheHits: 0, documentChunks: 0 })
+  const [documents, setDocuments] = useState([])
   const [file, setFile] = useState(null)
   const [title, setTitle] = useState('')
   const [uploading, setUploading] = useState(false)
-  const [result, setResult] = useState(null)
+  const [uploadResult, setUploadResult] = useState(null)
+  const [loadingDocs, setLoadingDocs] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
+  const fileRef = useRef()
+
+  useEffect(() => { fetchStats(); fetchDocuments() }, [])
+
+  const fetchStats = async () => {
+    try {
+      const res = await fetch(`${API}/api/analytics/admin/stats`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) setStats(await res.json())
+    } catch (e) { /* silently fail */ }
+  }
+
+  const fetchDocuments = async () => {
+    setLoadingDocs(true)
+    try {
+      const res = await fetch(`${API}/api/knowledge/documents`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) setDocuments(await res.json())
+    } catch (e) { /* silently fail */ } finally { setLoadingDocs(false) }
+  }
 
   const handleFileChange = (e) => {
-    if (e.target.files && e.target.files.length > 0) {
+    if (e.target.files?.[0]) {
       setFile(e.target.files[0])
-      if (!title) setTitle(e.target.files[0].name.replace(/\.[^/.]+$/, ""))
+      if (!title) setTitle(e.target.files[0].name.replace(/\.[^/.]+$/, ''))
     }
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    setDragOver(false)
+    const f = e.dataTransfer.files?.[0]
+    if (f) { setFile(f); if (!title) setTitle(f.name.replace(/\.[^/.]+$/, '')) }
   }
 
   const handleUpload = async () => {
     if (!file) return toast.error('Please select a file')
-    
+    if (!title.trim()) return toast.error('Please enter a document title')
     setUploading(true)
-    setResult(null)
-
-    const formData = new FormData()
-    formData.append('document', file)
-    formData.append('title', title)
-
+    setUploadResult(null)
+    const fd = new FormData()
+    fd.append('document', file)
+    fd.append('title', title)
     try {
-      const token = localStorage.getItem('sjtech_token') || ''
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/knowledge/ingest`, {
+      const res = await fetch(`${API}/api/knowledge/ingest`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}` // No Content-Type header so browser sets multipart/form-data with boundary
-        },
-        body: formData
+        headers: { Authorization: `Bearer ${token()}` },
+        body: fd
       })
-
       const data = await res.json()
       if (res.ok) {
-        toast.success('Document ingested successfully!')
-        setResult(data)
+        toast.success('Document ingested!')
+        setUploadResult(data)
         setFile(null)
         setTitle('')
+        fetchStats()
+        fetchDocuments()
       } else {
         toast.error(data.error || 'Upload failed')
       }
-    } catch (err) {
-      console.error(err)
-      toast.error('An error occurred during upload.')
-    } finally {
-      setUploading(false)
-    }
+    } catch (e) {
+      toast.error('Network error. Is the server running?')
+    } finally { setUploading(false) }
+  }
+
+  const handleDeleteDoc = async (docTitle) => {
+    if (!window.confirm(`Delete all chunks for "${docTitle}"?`)) return
+    try {
+      const res = await fetch(`${API}/api/knowledge/documents/${encodeURIComponent(docTitle)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      const data = await res.json()
+      if (res.ok) {
+        toast.success(data.message)
+        fetchDocuments()
+        fetchStats()
+      } else {
+        toast.error(data.error)
+      }
+    } catch (e) { toast.error('Failed to delete') }
+  }
+
+  const handleClearCache = async () => {
+    if (!window.confirm('Clear ALL semantic cache entries? This cannot be undone.')) return
+    try {
+      const res = await fetch(`${API}/api/knowledge/cache`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      const data = await res.json()
+      if (res.ok) { toast.success(data.message); fetchStats() }
+      else toast.error(data.error)
+    } catch (e) { toast.error('Failed to clear cache') }
   }
 
   return (
-    <div className="page-body" style={{ maxWidth: 800 }}>
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.8rem', fontWeight: 800 }}>
-          Admin <span className="gradient-text">Knowledge Base</span>
-        </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.4rem' }}>
-          Upload PDFs or text files to train the AI. The system will extract text, generate vector embeddings, and store them for Retrieval-Augmented Generation (RAG).
-        </p>
-      </div>
+    <div className="page-body" style={{ maxWidth: 1100 }}>
 
-      <div className="card" style={{ padding: '2rem' }}>
-        <h3 style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '1.1rem' }}>Upload Document</h3>
-        
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Document Title</label>
-          <input 
-            className="input" 
-            type="text" 
-            placeholder="e.g. Physics Chapter 1 Notes"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </div>
-
-        <div 
-          style={{ 
-            border: '2px dashed var(--border)', 
-            borderRadius: 'var(--radius)', 
-            padding: '3rem 2rem', 
-            textAlign: 'center',
-            marginBottom: '1.5rem',
-            background: 'rgba(255,255,255,0.02)',
-            cursor: 'pointer',
-            transition: 'border 0.2s'
-          }}
-          onClick={() => document.getElementById('file-upload').click()}
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          onDrop={(e) => {
-            e.preventDefault(); e.stopPropagation();
-            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-              setFile(e.dataTransfer.files[0]);
-              if (!title) setTitle(e.dataTransfer.files[0].name.replace(/\.[^/.]+$/, ""));
-            }
-          }}
-        >
-          <input 
-            id="file-upload" 
-            type="file" 
-            accept=".pdf,.txt" 
-            style={{ display: 'none' }} 
-            onChange={handleFileChange}
-          />
-          <Upload size={32} style={{ color: 'var(--accent)', marginBottom: '1rem' }} />
-          <h4 style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-            {file ? file.name : "Click or drag file to upload"}
-          </h4>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-            {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "Supports .PDF and .TXT"}
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.4rem' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #0d9488, #06b6d4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ShieldCheck size={18} color="#fff" />
+            </div>
+            <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.7rem', fontWeight: 800 }}>
+              Admin <span className="gradient-text">Control Panel</span>
+            </h2>
+          </div>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            Upload NCERT content, monitor app performance & manage the AI knowledge base
           </p>
         </div>
-
-        <button 
-          className="btn btn-primary btn-lg" 
-          style={{ width: '100%', justifyContent: 'center' }}
-          onClick={handleUpload}
-          disabled={!file || uploading}
-        >
-          {uploading ? (
-            <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Processing & Embedding...</>
-          ) : (
-            <>Ingest Document</>
-          )}
+        <button className="btn btn-secondary btn-sm" onClick={() => { fetchStats(); fetchDocuments() }}>
+          <RefreshCw size={14} /> Refresh
         </button>
+      </div>
 
-        {result && (
-          <div style={{ marginTop: '1.5rem', padding: '1rem', background: 'rgba(16,185,129,0.1)', border: '1px solid var(--success)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <CheckCircle style={{ color: 'var(--success)' }} />
-            <div>
-              <p style={{ color: 'var(--success)', fontWeight: 600, fontSize: '0.9rem' }}>{result.message}</p>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Total chunks embedded: {result.totalChunks}</p>
-            </div>
+      {/* Stats Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+        <StatCard icon={Users} label="Total Students" value={stats.totalUsers} color="#0d9488" sub="Registered accounts" />
+        <StatCard icon={TrendingUp} label="AI Queries Served" value={stats.totalQueries} color="#10b981" sub="Across all users" />
+        <StatCard icon={Zap} label="Semantic Cache Hits" value={stats.cacheHits} color="#f59e0b" sub="0 API cost queries" />
+        <StatCard icon={Database} label="Knowledge Chunks" value={stats.documentChunks} color="#06b6d4" sub="In RAG vector DB" />
+      </div>
+
+      {/* Tabs */}
+      <div className="tabs" style={{ marginBottom: '1.5rem' }}>
+        {[
+          { id: 'upload', label: 'Upload Content', icon: Upload },
+          { id: 'documents', label: `Knowledge Base (${documents.length})`, icon: BookOpen },
+          { id: 'system', label: 'System', icon: Server },
+        ].map(t => {
+          const Icon = t.icon
+          return (
+            <button
+              key={t.id}
+              className={`tab ${tab === t.id ? 'active' : ''}`}
+              onClick={() => setTab(t.id)}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+            >
+              <Icon size={14} /> {t.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* ── TAB: Upload ───────────────────────────────────────── */}
+      {tab === 'upload' && (
+        <div className="card" style={{ padding: '2rem' }}>
+          <h3 style={{ fontWeight: 700, marginBottom: '0.4rem', fontSize: '1.1rem' }}>Ingest Document into RAG Pipeline</h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+            Upload your NCERT PDFs here. The system will extract text, split it into chunks, convert each chunk
+            into a vector embedding, and store it in the Supabase vector database — making it available to the AI Tutor instantly.
+          </p>
+
+          <div style={{ marginBottom: '1.25rem' }}>
+            <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem', fontWeight: 600 }}>
+              Document Title *
+            </label>
+            <input
+              className="input"
+              type="text"
+              placeholder="e.g. NCERT Physics Class 12 — Chapter 1 Electric Charges"
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+            />
           </div>
-        )}
-      </div>
 
-      <div style={{ marginTop: '2rem', padding: '1.5rem', background: 'rgba(99,102,241,0.08)', borderRadius: 'var(--radius)', border: '1px solid rgba(99,102,241,0.2)' }}>
-        <h4 style={{ color: 'var(--accent)', fontWeight: 700, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <AlertCircle size={16} /> Important Note
-        </h4>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          This page is intended for administrators only. Once a document is ingested, it becomes immediately searchable by the AI Tutor across the platform for all students.
-        </p>
-      </div>
+          {/* Drag & Drop Zone */}
+          <div
+            onClick={() => fileRef.current?.click()}
+            onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+            style={{
+              border: `2px dashed ${dragOver ? 'var(--accent)' : file ? 'var(--success)' : 'var(--border)'}`,
+              borderRadius: 'var(--radius)',
+              padding: '3rem 2rem',
+              textAlign: 'center',
+              marginBottom: '1.5rem',
+              background: dragOver ? 'rgba(13,148,136,0.05)' : file ? 'rgba(16,185,129,0.04)' : 'rgba(255,255,255,0.01)',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+            }}
+          >
+            <input ref={fileRef} type="file" accept=".pdf,.txt" style={{ display: 'none' }} onChange={handleFileChange} />
+            {file ? (
+              <>
+                <CheckCircle size={36} style={{ color: 'var(--success)', marginBottom: '0.75rem' }} />
+                <h4 style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>{file.name}</h4>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{(file.size / 1024 / 1024).toFixed(2)} MB — Click to change</p>
+              </>
+            ) : (
+              <>
+                <Upload size={36} style={{ color: 'var(--accent)', marginBottom: '0.75rem' }} />
+                <h4 style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>Drag & drop your file here</h4>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>or click to browse — Supports .PDF and .TXT, up to 50 MB</p>
+              </>
+            )}
+          </div>
+
+          <button
+            className="btn btn-primary btn-lg"
+            style={{ width: '100%', justifyContent: 'center' }}
+            onClick={handleUpload}
+            disabled={!file || uploading || !title.trim()}
+          >
+            {uploading
+              ? <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Extracting & Embedding Chunks...</>
+              : <><Upload size={16} /> Ingest into Knowledge Base</>}
+          </button>
+
+          {uploadResult && (
+            <div className="fade-in" style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'rgba(16,185,129,0.1)', border: '1px solid var(--success)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <CheckCircle style={{ color: 'var(--success)', flexShrink: 0 }} />
+              <div>
+                <p style={{ color: 'var(--success)', fontWeight: 700, fontSize: '0.9rem' }}>{uploadResult.message}</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.2rem' }}>
+                  Each chunk is now searchable by the AI Tutor for all students.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── TAB: Knowledge Base ───────────────────────────────── */}
+      {tab === 'documents' && (
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h3 style={{ fontWeight: 700, fontSize: '1.05rem' }}>Uploaded Documents</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: '0.2rem' }}>
+                {documents.length} document(s) in the vector store
+              </p>
+            </div>
+            <button className="btn btn-secondary btn-sm" onClick={fetchDocuments}>
+              <RefreshCw size={14} /> Refresh
+            </button>
+          </div>
+
+          {loadingDocs ? (
+            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <span className="spinner" style={{ width: 24, height: 24, borderWidth: 2, margin: '0 auto 1rem', display: 'block' }} />
+              Loading documents…
+            </div>
+          ) : documents.length === 0 ? (
+            <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <Database size={48} style={{ opacity: 0.2, marginBottom: '1rem' }} />
+              <p style={{ fontSize: '0.95rem' }}>No documents uploaded yet.</p>
+              <p style={{ fontSize: '0.82rem', marginTop: '0.4rem' }}>Go to the <strong style={{ color: 'var(--accent)' }}>Upload Content</strong> tab to add your first NCERT PDF.</p>
+            </div>
+          ) : (
+            <div>
+              {/* Table Header */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 180px 60px', gap: '1rem', padding: '0.75rem 1.5rem', background: 'var(--bg-secondary)', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <div>Document</div>
+                <div>Chunks</div>
+                <div>Uploaded</div>
+                <div></div>
+              </div>
+              {documents.map((doc, i) => (
+                <div
+                  key={i}
+                  style={{ display: 'grid', gridTemplateColumns: '1fr 120px 180px 60px', gap: '1rem', padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', alignItems: 'center', transition: 'background 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-secondary)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ width: 36, height: 36, borderRadius: 8, background: 'rgba(13,148,136,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <FileText size={16} style={{ color: 'var(--accent)' }} />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{doc.title}</div>
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ background: 'rgba(6,182,212,0.1)', color: 'var(--accent-3)', padding: '0.25rem 0.6rem', borderRadius: 999, fontSize: '0.8rem', fontWeight: 700 }}>
+                      {doc.chunks} chunks
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                    {new Date(doc.uploadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                  <div>
+                    <button
+                      onClick={() => handleDeleteDoc(doc.title)}
+                      title="Delete document"
+                      style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.2)'; e.currentTarget.style.borderColor = 'var(--danger)' }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)' }}
+                    >
+                      <Trash2 size={15} style={{ color: 'var(--danger)' }} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── TAB: System ──────────────────────────────────────── */}
+      {tab === 'system' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+
+          {/* Semantic Cache */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+              <div>
+                <h3 style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Zap size={18} style={{ color: 'var(--warning)' }} /> Semantic AI Cache
+                </h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.6 }}>
+                  When a student asks a question that is <strong style={{ color: 'var(--text-primary)' }}>95%+ similar</strong> to a previously answered question,
+                  the cached response is returned instantly — saving API costs and reducing latency.
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+              <div style={{ padding: '1rem 1.5rem', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 'var(--radius)', flex: 1, minWidth: 160 }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Cached Answers</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--warning)' }}>{stats.cacheHits}</div>
+              </div>
+              <div style={{ padding: '1rem 1.5rem', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 'var(--radius)', flex: 1, minWidth: 160 }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Estimated Savings</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--success)' }}>₹{(stats.cacheHits * 3).toFixed(0)}</div>
+              </div>
+            </div>
+            <button
+              className="btn btn-sm"
+              onClick={handleClearCache}
+              style={{ marginTop: '1rem', background: 'rgba(239,68,68,0.1)', color: 'var(--danger)', border: '1px solid rgba(239,68,68,0.3)' }}
+            >
+              <Trash2 size={14} /> Clear Semantic Cache
+            </button>
+          </div>
+
+          {/* RAG Pipeline Info */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <h3 style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Server size={18} style={{ color: 'var(--accent-3)' }} /> RAG Pipeline Status
+            </h3>
+            {[
+              { step: '1. Student asks a question', status: 'active', detail: 'Question is received by the Express backend' },
+              { step: '2. Semantic cache check', status: 'active', detail: `Checks ${stats.cacheHits} cached embeddings for 95%+ match` },
+              { step: '3. Vector knowledge search', status: 'active', detail: `Searches ${stats.documentChunks} NCERT chunks via pgvector` },
+              { step: '4. Context-augmented AI call', status: 'active', detail: 'Relevant chunks are injected into the Gemini prompt' },
+              { step: '5. Response cached', status: 'active', detail: 'Answer is stored in SemanticCache for future students' },
+            ].map((step, i) => (
+              <div key={i} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', padding: '0.75rem 0', borderBottom: i < 4 ? '1px solid var(--border)' : 'none' }}>
+                <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--success)', marginTop: 6, flexShrink: 0, boxShadow: '0 0 8px var(--success)' }} />
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{step.step}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{step.detail}</div>
+                </div>
+                <div style={{ marginLeft: 'auto', flexShrink: 0 }}>
+                  <span style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--success)', padding: '0.2rem 0.6rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700 }}>ACTIVE</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

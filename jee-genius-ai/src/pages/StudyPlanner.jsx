@@ -11,7 +11,7 @@ const PREP_LEVELS = ['Beginner (Just started)', 'Intermediate (50% syllabus done
 const FOCUS_HOURS = ['2-3 hours/day', '4-5 hours/day', '6-8 hours/day', '8+ hours/day']
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6', '#ec4899']
+const COLORS = ['#0d9488', '#06b6d4', '#14b8a6', '#0f766e', '#2dd4bf', '#115e59', '#5eead4']
 
 export default function StudyPlanner() {
   const { user, navigate } = useApp()
@@ -141,7 +141,7 @@ Be highly specific to JEE. Use actual chapter names. Make it aggressive yet achi
                 <button key={t} onClick={() => setExamTarget(t)} style={{
                   padding: '0.35rem 0.75rem', borderRadius: 8, fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer',
                   border: `1px solid ${examTarget === t ? 'var(--accent)' : 'var(--border)'}`,
-                  background: examTarget === t ? 'rgba(99,102,241,0.15)' : 'transparent',
+                  background: examTarget === t ? 'rgba(13,148,136,0.15)' : 'transparent',
                   color: examTarget === t ? 'var(--accent)' : 'var(--text-secondary)',
                 }}>{t}</button>
               ))}

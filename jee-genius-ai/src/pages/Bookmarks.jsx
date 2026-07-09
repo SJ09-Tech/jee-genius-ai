@@ -56,7 +56,7 @@ export default function Bookmarks() {
             <div key={b.id || i} className="card" style={{ padding: '1.5rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span className="badge" style={{ background: 'rgba(99,102,241,0.15)', color: '#6366f1' }}>{b.subject}</span>
+                  <span className="badge" style={{ background: 'rgba(13,148,136,0.15)', color: 'var(--accent)' }}>{b.subject}</span>
                   <span className="badge" style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>{b.chapter}</span>
                   {b.difficulty && (
                     <span className="badge" style={{ 

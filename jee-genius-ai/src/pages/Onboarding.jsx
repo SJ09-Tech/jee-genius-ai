@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../App'
-import { GraduationCap, Timer, ArrowRight, ArrowLeft, BrainCircuit } from 'lucide-react'
+import { GraduationCap, Timer, ArrowRight, ArrowLeft, BrainCircuit, Target, BookOpen, BarChart } from 'lucide-react'
 import './Onboarding.css'
 
 const STEPS = [
@@ -44,6 +44,14 @@ export default function Onboarding({ onComplete }) {
   const [exams, setExams] = useState(['jee_main'])
   const [goal, setGoal] = useState('30m')
 
+  // Step 2
+  const [strengths, setStrengths] = useState({ physics: 'medium', chemistry: 'medium', math: 'medium' })
+  const handleStrengthChange = (subject, val) => setStrengths(p => ({ ...p, [subject]: val }))
+
+  // Step 3
+  const [targetRank, setTargetRank] = useState('< 1000')
+  const [examYear, setExamYear] = useState('2025')
+
   const toggleExam = (id) => {
     setExams(prev =>
       prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]
@@ -57,7 +65,7 @@ export default function Onboarding({ onComplete }) {
     if (step < 3) setStep(s => s + 1)
     else {
       // Save preferences to localStorage
-      const prefs = { exams, goal }
+      const prefs = { exams, goal, strengths, targetRank, examYear }
       localStorage.setItem('jg_onboarding', JSON.stringify(prefs))
       onComplete && onComplete(prefs)
     }
@@ -183,6 +191,79 @@ export default function Onboarding({ onComplete }) {
                     >
                       <span className="ob-chip-time">{g.label}</span>
                       <span className="ob-chip-sub">{g.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* ── STEP 2 ── */}
+          {step === 2 && (
+            <div className="ob-step-content fade-in">
+              <section className="ob-section">
+                <h2 className="ob-section-title">
+                  <BookOpen className="ob-section-icon" size={24} /> Rate your current strengths
+                </h2>
+                <p className="ob-section-sub">Be honest! We use this to adapt your learning curve.</p>
+                
+                {['physics', 'chemistry', 'math'].map(subj => (
+                  <div key={subj} className="ob-strength-row" style={{ marginBottom: '1.25rem' }}>
+                    <div style={{ textTransform: 'capitalize', fontWeight: 600, color: 'var(--text)', marginBottom: '0.5rem' }}>
+                      {subj}
+                    </div>
+                    <div className="ob-chips ob-chips--3">
+                      {['weak', 'medium', 'strong'].map(level => (
+                        <button
+                          key={level}
+                          className={`ob-chip ob-chip--goal ${strengths[subj] === level ? 'ob-chip--active' : ''}`}
+                          onClick={() => handleStrengthChange(subj, level)}
+                          style={{ padding: '0.75rem', fontSize: '0.85rem', textTransform: 'capitalize' }}
+                        >
+                          {level}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            </div>
+          )}
+
+          {/* ── STEP 3 ── */}
+          {step === 3 && (
+            <div className="ob-step-content fade-in">
+              <section className="ob-section">
+                <h2 className="ob-section-title">
+                  <Target className="ob-section-icon" size={24} /> Target Exam Year
+                </h2>
+                <div className="ob-chips ob-chips--3">
+                  {['2024', '2025', '2026'].map(year => (
+                    <button
+                      key={year}
+                      className={`ob-chip ob-chip--goal ${examYear === year ? 'ob-chip--active' : ''}`}
+                      onClick={() => setExamYear(year)}
+                      style={{ padding: '1rem', fontSize: '1rem', fontWeight: 600 }}
+                    >
+                      {year}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="ob-section">
+                <h2 className="ob-section-title">
+                  <BarChart className="ob-section-icon" size={24} /> Target Rank (AIR)
+                </h2>
+                <div className="ob-chips ob-chips--3">
+                  {['< 500', '< 1000', '< 5000', '< 10000', 'Clear Cutoff'].map(rank => (
+                    <button
+                      key={rank}
+                      className={`ob-chip ob-chip--goal ${targetRank === rank ? 'ob-chip--active' : ''}`}
+                      onClick={() => setTargetRank(rank)}
+                      style={{ padding: '1rem 0.5rem', fontSize: '0.9rem', fontWeight: 600 }}
+                    >
+                      {rank}
                     </button>
                   ))}
                 </div>

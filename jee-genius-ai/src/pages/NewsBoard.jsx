@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 import { RefreshCw, Zap, ExternalLink, Bell } from 'lucide-react'
 
 const CATEGORY_COLORS = {
-  Dates: '#6366f1', Results: '#10b981', Pattern: '#f59e0b',
+  Dates: '#0d9488', Results: '#10b981', Pattern: '#f59e0b',
   Registration: '#06b6d4', General: '#94a3b8'
 }
 

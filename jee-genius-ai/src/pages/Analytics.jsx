@@ -9,8 +9,8 @@ import {
   PieChart, Pie, Cell, Legend
 } from 'recharts'
 
-const SUBJECT_COLORS = { Physics: '#3b82f6', Chemistry: '#10b981', Mathematics: '#f59e0b' }
-const PIE_COLORS = ['#6366f1', '#10b981', '#ef4444', '#f59e0b']
+const SUBJECT_COLORS = { Physics: '#0d9488', Chemistry: '#06b6d4', Mathematics: '#14b8a6' }
+const PIE_COLORS = ['#0d9488', '#06b6d4', '#14b8a6', '#0f766e']
 
 export default function Analytics() {
   const { user, navigate } = useApp()
@@ -69,13 +69,10 @@ Keep it under 200 words. Be specific, practical and motivating.`
     } catch (e) { toast.error('Could not generate insight') } finally { setAiLoading(false) }
   }
 
-  // Build trend data (last 14 days) — fallback to demo data if empty
+  // Build trend data strictly from DB
   const trendData = (data?.daily || []).length > 0
     ? data.daily.slice(-14).map(d => ({ date: d.date?.slice(5) || d.date, score: d.avgScore || 0, questions: d.count || 0 }))
-    : Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(); d.setDate(d.getDate() - (6 - i))
-        return { date: `${d.getMonth() + 1}/${d.getDate()}`, score: 0, questions: 0 }
-      })
+    : []
 
   const subjectData = (data?.subjectBreakdown || []).length > 0
     ? data.subjectBreakdown
@@ -83,7 +80,7 @@ Keep it under 200 words. Be specific, practical and motivating.`
 
   const questionTypeData = (data?.questionTypes || []).length > 0
     ? data.questionTypes
-    : [{ name: 'Single Correct', value: 60 }, { name: 'Multiple Correct', value: 20 }, { name: 'Integer', value: 15 }, { name: 'Skipped', value: 5 }]
+    : []
 
   const radarData = subjectData.map(s => ({
     subject: s.subject?.slice(0, 5) || '—',
@@ -111,9 +108,9 @@ Keep it under 200 words. Be specific, practical and motivating.`
       <div className="grid-4" style={{ marginBottom: '2rem' }}>
         {[
           { label: 'Study Streak', value: `${data?.streak || 0} 🔥`, color: '#f59e0b', icon: '🎯' },
-          { label: 'PYQs Solved', value: data?.pyqsSolved || 0, color: '#6366f1', icon: '📚' },
-          { label: 'Mock Tests', value: data?.mockTestsCount || 0, color: '#8b5cf6', icon: '📝' },
-          { label: 'Overall Accuracy', value: `${data?.accuracy || 0}%`, color: '#10b981', icon: '🎯' },
+          { label: 'PYQs Solved', value: data?.pyqsSolved || 0, color: '#0d9488', icon: '📚' },
+          { label: 'Mock Tests', value: data?.mockTestsCount || 0, color: '#06b6d4', icon: '📝' },
+          { label: 'Overall Accuracy', value: `${data?.accuracy || 0}%`, color: '#14b8a6', icon: '🎯' },
         ].map((s, i) => (
           <div key={i} className="stat-card">
             <div className="stat-icon" style={{ background: `${s.color}20`, border: `1px solid ${s.color}30`, fontSize: '1.4rem' }}>{s.icon}</div>
@@ -130,7 +127,7 @@ Keep it under 200 words. Be specific, practical and motivating.`
         {TABS.map(t => (
           <button key={t} onClick={() => setActiveTab(t)} style={{
             padding: '0.4rem 1rem', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600,
-            background: activeTab === t ? 'rgba(99,102,241,0.15)' : 'transparent',
+            background: activeTab === t ? 'rgba(13,148,136,0.15)' : 'transparent',
             color: activeTab === t ? 'var(--accent)' : 'var(--text-muted)',
             borderBottom: activeTab === t ? '2px solid var(--accent)' : '2px solid transparent',
             borderRadius: 0, transition: 'all 0.18s'
@@ -148,8 +145,8 @@ Keep it under 200 words. Be specific, practical and motivating.`
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                 <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.82rem' }} />
-                <Bar dataKey="questions" name="Questions" fill="#6366f1" radius={[5, 5, 0, 0]} />
+                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.82rem' }} />
+                <Bar dataKey="questions" name="Questions" fill="#0d9488" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -160,7 +157,7 @@ Keep it under 200 words. Be specific, practical and motivating.`
                 <Pie data={questionTypeData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} paddingAngle={4} dataKey="value">
                   {questionTypeData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                 </Pie>
-                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.78rem' }} />
+                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.78rem' }} />
               </PieChart>
             </ResponsiveContainer>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginTop: '0.5rem' }}>
@@ -194,7 +191,7 @@ Keep it under 200 words. Be specific, practical and motivating.`
                     </div>
                   </div>
                   <div className="progress-bar">
-                    <div className="progress-fill" style={{ width: `${s.accuracy || 0}%`, background: SUBJECT_COLORS[s.subject] || '#6366f1' }} />
+                    <div className="progress-fill" style={{ width: `${s.accuracy || 0}%`, background: SUBJECT_COLORS[s.subject] || '#0d9488' }} />
                   </div>
                 </div>
               ))}
@@ -206,8 +203,8 @@ Keep it under 200 words. Be specific, practical and motivating.`
               <RadarChart data={radarData}>
                 <PolarGrid stroke="rgba(255,255,255,0.08)" />
                 <PolarAngleAxis dataKey="subject" tick={{ fill: '#64748b', fontSize: 12 }} />
-                <Radar name="Accuracy" dataKey="accuracy" stroke="#6366f1" fill="#6366f1" fillOpacity={0.25} />
-                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.78rem' }} formatter={v => [`${v}%`, 'Accuracy']} />
+                <Radar name="Accuracy" dataKey="accuracy" stroke="#0d9488" fill="#0d9488" fillOpacity={0.25} />
+                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.78rem' }} formatter={v => [`${v}%`, 'Accuracy']} />
               </RadarChart>
             </ResponsiveContainer>
           </div>
@@ -223,8 +220,8 @@ Keep it under 200 words. Be specific, practical and motivating.`
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
               <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} domain={[0, 100]} />
-              <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.82rem' }} formatter={v => [`${v}%`, 'Avg Score']} />
-              <Line type="monotone" dataKey="score" stroke="#6366f1" strokeWidth={2.5} dot={{ r: 4, fill: '#6366f1' }} activeDot={{ r: 6 }} name="Score %" />
+              <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.82rem' }} formatter={v => [`${v}%`, 'Avg Score']} />
+              <Line type="monotone" dataKey="score" stroke="#0d9488" strokeWidth={2.5} dot={{ r: 4, fill: '#0d9488' }} activeDot={{ r: 6 }} name="Score %" />
             </LineChart>
           </ResponsiveContainer>
           <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'var(--bg-secondary)', borderRadius: 10, fontSize: '0.82rem', color: 'var(--text-muted)' }}>

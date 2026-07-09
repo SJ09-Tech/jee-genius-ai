@@ -265,7 +265,7 @@ Keep it practical, JEE-specific, and motivating.`
                 <PolarGrid stroke="rgba(255,255,255,0.1)" />
                 <PolarAngleAxis dataKey="chapter" tick={{ fill: '#64748b', fontSize: 10 }} />
                 <Radar name="Accuracy" dataKey="accuracy" stroke={SUBJ_COLORS[activeSubject]} fill={SUBJ_COLORS[activeSubject]} fillOpacity={0.25} />
-                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.78rem' }} formatter={(v) => [`${v}%`, 'Accuracy']} />
+                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.78rem' }} formatter={(v) => [`${v}%`, 'Accuracy']} />
               </RadarChart>
             </ResponsiveContainer>
           </div>

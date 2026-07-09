@@ -14,7 +14,7 @@ const SUBJECTS = {
   Mathematics: ['Calculus','Integration','Differential Equations','Coordinate Geometry','Straight Lines','Circles','Conics','Vectors','3D Geometry','Algebra','Complex Numbers','Permutation & Combination','Probability','Trigonometry'],
 }
 const COLORS = { Physics: '#3b82f6', Chemistry: '#10b981', Mathematics: '#f59e0b' }
-const PIE_COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#06b6d4','#8b5cf6','#ec4899']
+const PIE_COLORS = ['#0d9488','#06b6d4','#f59e0b','#ef4444','#14b8a6','#10b981','#ec4899']
 
 // Static weightage data for visualization
 const STATIC_DATA = {
@@ -45,7 +45,7 @@ const STATIC_DATA = {
 }
 
 const QUESTION_TYPES = [
-  { name: 'Single Correct', value: 40, color: '#6366f1' },
+  { name: 'Single Correct', value: 40, color: '#0d9488' },
   { name: 'Multiple Correct', value: 25, color: '#10b981' },
   { name: 'Integer Type', value: 20, color: '#f59e0b' },
   { name: 'Matrix Match', value: 15, color: '#ef4444' },
@@ -108,16 +108,16 @@ export default function PYQAnalyzer() {
               <XAxis dataKey="chapter" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.82rem' }}
+                contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.82rem' }}
                 labelStyle={{ color: '#f1f5f9', fontWeight: 600 }}
               />
-              <Bar dataKey="mains" name="JEE Mains" fill="#6366f1" radius={[4,4,0,0]} />
+              <Bar dataKey="mains" name="JEE Mains" fill="#0d9488" radius={[4,4,0,0]} />
               <Bar dataKey="advanced" name="JEE Advanced" fill="#8b5cf6" radius={[4,4,0,0]} />
             </BarChart>
           </ResponsiveContainer>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              <div style={{ width: 10, height: 10, borderRadius: 2, background: '#6366f1' }} /> JEE Mains
+              <div style={{ width: 10, height: 10, borderRadius: 2, background: '#0d9488' }} /> JEE Mains
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               <div style={{ width: 10, height: 10, borderRadius: 2, background: '#8b5cf6' }} /> JEE Advanced
@@ -135,7 +135,7 @@ export default function PYQAnalyzer() {
                 ))}
               </Pie>
               <Tooltip
-                contentStyle={{ background: '#13131f', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 10, fontSize: '0.82rem' }}
+                contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.82rem' }}
               />
             </PieChart>
           </ResponsiveContainer>

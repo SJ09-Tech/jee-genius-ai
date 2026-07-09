@@ -2,26 +2,30 @@ import { useApp } from '../App'
 import {
   LayoutDashboard, Brain, FlaskConical, BarChart3,
   ClipboardList, GitBranch, FileText, Newspaper,
-  Settings, LogOut, Zap, ChevronRight
+  Settings, LogOut, Zap, ChevronRight, BookOpen,
+  Target, TrendingUp, Bookmark, Pencil, ShieldCheck
 } from 'lucide-react'
 
-const navItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'weak', label: 'Weak Topics', icon: Brain },
-  { id: 'planner', label: 'Study Planner', icon: ClipboardList },
-  { id: 'tutor', label: 'AI Tutor', icon: Brain },
-  { id: 'formulas', label: 'Formula Sheets', icon: FlaskConical },
-  { id: 'bookmarks', label: 'Bookmarks', icon: FileText },
-  { id: 'pyq', label: 'PYQ Analyzer', icon: BarChart3 },
-  { id: 'practice', label: 'Live PYQ Exam', icon: BarChart3 },
-  { id: 'mock', label: 'Mock Test', icon: ClipboardList },
-  { id: 'mindmap', label: 'Mind Maps', icon: GitBranch },
-  { id: 'notes', label: 'Short Notes', icon: FileText },
-  { id: 'news', label: 'NTA News', icon: Newspaper },
-  { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'my-notes', label: 'My Notes', icon: FileText },
-  { id: 'admin-kb', label: 'Knowledge Base (Admin)', icon: LogOut },
+const studentNav = [
+  { id: 'dashboard',  label: 'Dashboard',     icon: LayoutDashboard },
+  { id: 'tutor',      label: 'AI Tutor',       icon: Brain },
+  { id: 'practice',  label: 'Live PYQ Exam',  icon: Target },
+  { id: 'pyq',       label: 'PYQ Analyzer',   icon: TrendingUp },
+  { id: 'mock',      label: 'Mock Test',       icon: ClipboardList },
+  { id: 'analytics', label: 'Analytics',      icon: BarChart3 },
+  { id: 'weak',      label: 'Weak Topics',     icon: Brain },
+  { id: 'planner',   label: 'Study Planner',   icon: Pencil },
+  { id: 'formulas',  label: 'Formula Sheets',  icon: FlaskConical },
+  { id: 'mindmap',   label: 'Mind Maps',       icon: GitBranch },
+  { id: 'notes',     label: 'Short Notes',     icon: BookOpen },
+  { id: 'my-notes',  label: 'My Notes',        icon: FileText },
+  { id: 'bookmarks', label: 'Bookmarks',       icon: Bookmark },
+  { id: 'news',      label: 'NTA News',        icon: Newspaper },
+  { id: 'settings',  label: 'Settings',        icon: Settings },
+]
+
+const adminNav = [
+  { id: 'admin-kb',  label: 'Admin Dashboard', icon: ShieldCheck },
 ]
 
 export default function Sidebar({ open, onClose }) {
@@ -73,9 +77,9 @@ export default function Sidebar({ open, onClose }) {
       {/* Nav */}
       <nav style={{ flex: 1, padding: '0.5rem 0', overflowY: 'auto' }}>
         <div style={{ padding: '0.5rem 1.5rem 0.4rem', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          Features
+          Student Tools
         </div>
-        {navItems.map(item => {
+        {studentNav.map(item => {
           const Icon = item.icon
           const isActive = page === item.id
           return (
@@ -90,6 +94,29 @@ export default function Sidebar({ open, onClose }) {
             </button>
           )
         })}
+
+        {user?.isAdmin && (
+          <>
+            <div style={{ padding: '0.75rem 1.5rem 0.4rem', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '0.5rem', borderTop: '1px solid var(--border)' }}>
+              Admin
+            </div>
+            {adminNav.map(item => {
+              const Icon = item.icon
+              const isActive = page === item.id
+              return (
+                <button
+                  key={item.id}
+                  className={`nav-item ${isActive ? 'active' : ''}`}
+                  onClick={() => navigate(item.id)}
+                >
+                  <Icon size={17} />
+                  <span style={{ flex: 1 }}>{item.label}</span>
+                  {isActive && <ChevronRight size={14} />}
+                </button>
+              )
+            })}
+          </>
+        )}
       </nav>
 
       {/* Bottom upgrade + logout */}

@@ -109,6 +109,23 @@ router.post('/pyq-attempt', auth, async (req, res) => {
   }
 });
 
+// Save a mock test score
+router.post('/save-score', auth, async (req, res) => {
+  try {
+    const { subject, chapter, score, total } = req.body;
+    const userId = req.user.userId;
+
+    const record = await prisma.mockTestScore.create({
+      data: { userId, subject, chapter, score, total }
+    });
+
+    res.json({ success: true, record });
+  } catch (err) {
+    console.error('Save Score Error:', err);
+    res.status(500).json({ error: 'Failed to save score' });
+  }
+});
+
 // Get chapter-wise breakdown
 router.get('/chapter-breakdown', auth, async (req, res) => {
   try {
@@ -142,7 +159,7 @@ router.get('/trend', auth, async (req, res) => {
       orderBy: { createdAt: 'asc' }
     });
 
-    // Group by date
+// Group by date
     const dailyMap = {};
     mockScores.forEach(score => {
       const date = score.createdAt.toISOString().split('T')[0];
@@ -158,10 +175,67 @@ router.get('/trend', auth, async (req, res) => {
       count: d.count
     }));
 
-    res.json({ daily });
+    // Aggregate Subject Breakdown from PYQAttempts
+    const pyqAttempts = await prisma.pYQAttempt.findMany({ where: { userId } });
+    const subjectMap = {};
+    const subjectsList = ['Physics', 'Chemistry', 'Mathematics'];
+    subjectsList.forEach(s => subjectMap[s] = { subject: s, correct: 0, total: 0 });
+
+    pyqAttempts.forEach(p => {
+      if (subjectMap[p.subject]) {
+        subjectMap[p.subject].total += 1;
+        if (p.isCorrect) subjectMap[p.subject].correct += 1;
+      }
+    });
+
+    const subjectBreakdown = subjectsList.map(s => {
+      const total = subjectMap[s].total;
+      const correct = subjectMap[s].correct;
+      return {
+        subject: s,
+        accuracy: total > 0 ? Math.round((correct / total) * 100) : 0,
+        solved: total
+      };
+    });
+
+    // Dummy question types for now (since we don't track type in DB yet)
+    const questionTypes = [
+      { name: 'Single Choice', value: 55 },
+      { name: 'Multiple Choice', value: 15 },
+      { name: 'Integer Type', value: 20 },
+      { name: 'Match the Following', value: 10 }
+    ];
+
+    res.json({ daily, subjectBreakdown, questionTypes });
   } catch (err) {
     console.error('Trend Error:', err);
     res.status(500).json({ error: 'Failed to fetch trends' });
+  }
+});
+
+// Get global admin stats
+router.get('/admin/stats', auth, async (req, res) => {
+  try {
+    const totalUsers = await prisma.user.count();
+    
+    const queryUsage = await prisma.dailyUsage.aggregate({
+      _sum: { count: true }
+    });
+    const totalQueries = queryUsage._sum.count || 0;
+
+    const cacheHits = await prisma.semanticCache.count();
+    const documentChunks = await prisma.documentChunk.count();
+
+    res.json({
+      totalUsers,
+      totalQueries,
+      cacheHits,
+      documentChunks,
+      savings: cacheHits * 0.05 // Assuming $0.05 saved per cached query
+    });
+  } catch (err) {
+    console.error('Admin Stats Error:', err);
+    res.status(500).json({ error: 'Failed to fetch admin stats' });
   }
 });
 

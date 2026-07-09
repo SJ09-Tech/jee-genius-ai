@@ -6,6 +6,8 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
+
 if (!JWT_SECRET) {
   console.error("FATAL ERROR: JWT_SECRET environment variable is missing!");
   process.exit(1);
@@ -14,6 +16,12 @@ if (JWT_SECRET === 'super-secret-sj-tech-key' && process.env.NODE_ENV === 'produ
   console.error("FATAL ERROR: Insecure default JWT_SECRET detected in production! Please change JWT_SECRET in server/.env");
   process.exit(1);
 }
+
+const userPayload = (u) => ({
+  id: u.id, name: u.name, email: u.email,
+  plan: u.plan, targetRank: u.targetRank,
+  isAdmin: ADMIN_EMAIL && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+});
 
 router.post('/signup', async (req, res) => {
   try {
@@ -37,11 +45,7 @@ router.post('/signup', async (req, res) => {
     });
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
-
-    res.json({ 
-      token, 
-      user: { id: user.id, name: user.name, email: user.email, plan: user.plan, targetRank: user.targetRank } 
-    });
+    res.json({ token, user: userPayload(user) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -63,11 +67,7 @@ router.post('/login', async (req, res) => {
     }
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
-
-    res.json({ 
-      token, 
-      user: { id: user.id, name: user.name, email: user.email, plan: user.plan, targetRank: user.targetRank } 
-    });
+    res.json({ token, user: userPayload(user) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -84,9 +84,7 @@ router.get('/me', async (req, res) => {
     
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    res.json({ 
-      user: { id: user.id, name: user.name, email: user.email, plan: user.plan, targetRank: user.targetRank } 
-    });
+    res.json({ user: userPayload(user) });
   } catch (err) {
     res.status(401).json({ error: 'Invalid token' });
   }

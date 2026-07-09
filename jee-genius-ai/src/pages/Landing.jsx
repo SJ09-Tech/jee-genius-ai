@@ -4,16 +4,16 @@ import toast from 'react-hot-toast'
 import { Zap, Brain, BarChart3, FileText, GitBranch, ClipboardList, FlaskConical, Newspaper, ArrowRight, Star, Users, Target, TrendingUp, CheckCircle } from 'lucide-react'
 
 const features = [
-  { icon: '🧠', label: 'AI Tutor', desc: 'Ask any JEE topic — get instant, exam-focused explanations', color: '#6366f1', id: 'tutor' },
+  { icon: '🧠', label: 'AI Tutor', desc: 'Ask any JEE topic — get instant, exam-focused explanations', color: '#0d9488', id: 'tutor' },
   { icon: '📊', label: 'PYQ Analyzer', desc: 'Analyse 10 years of JEE papers, identify patterns & predict next questions', color: '#10b981', id: 'pyq' },
   { icon: '📝', label: 'Mock Tests', desc: 'Timed JEE-style papers with instant AI evaluation & solutions', color: '#f59e0b', id: 'mock' },
   { icon: '🗺️', label: 'Mind Maps', desc: 'Visual mind maps for any chapter — generated in seconds', color: '#06b6d4', id: 'mindmap' },
-  { icon: '⚗️', label: 'Formula Sheets', desc: 'Complete formula sheets for Physics, Chemistry & Maths — downloadable', color: '#8b5cf6', id: 'formulas' },
+  { icon: '⚗️', label: 'Formula Sheets', desc: 'Complete formula sheets for Physics, Chemistry & Maths — downloadable', color: '#06b6d4', id: 'formulas' },
   { icon: '📌', label: 'Short Notes', desc: 'Crisp revision notes for every chapter with JEE tips', color: '#ef4444', id: 'notes' },
 ]
 
 const stats = [
-  { icon: <Users size={20} />, value: '10,000+', label: 'Students Preparing', color: '#6366f1' },
+  { icon: <Users size={20} />, value: '10,000+', label: 'Students Preparing', color: '#0d9488' },
   { icon: <Target size={20} />, value: '95%', label: 'Topics Covered', color: '#10b981' },
   { icon: <TrendingUp size={20} />, value: '2x', label: 'Faster Preparation', color: '#f59e0b' },
   { icon: <Star size={20} />, value: '#1', label: 'AI JEE Platform', color: '#06b6d4' },
@@ -81,9 +81,9 @@ export default function Landing() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }}>
       {/* BG Orbs */}
-      <div className="orb" style={{ width: 600, height: 600, background: '#6366f1', top: -200, left: -200 }} />
-      <div className="orb" style={{ width: 400, height: 400, background: '#8b5cf6', top: 100, right: -100 }} />
-      <div className="orb" style={{ width: 300, height: 300, background: '#06b6d4', bottom: 200, left: '40%' }} />
+      <div className="orb" style={{ width: 600, height: 600, background: '#0d9488', top: -200, left: -200 }} />
+      <div className="orb" style={{ width: 400, height: 400, background: '#06b6d4', top: 100, right: -100 }} />
+      <div className="orb" style={{ width: 300, height: 300, background: '#14b8a6', bottom: 200, left: '40%' }} />
 
       {/* Navbar */}
       <nav style={{
@@ -97,9 +97,9 @@ export default function Landing() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
           <div style={{
             width: 38, height: 38, borderRadius: 10,
-            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+            background: 'linear-gradient(135deg, #0d9488, #06b6d4)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.1rem', boxShadow: '0 4px 15px rgba(99,102,241,0.4)'
+            fontSize: '1.1rem', boxShadow: '0 4px 15px rgba(13,148,136,0.4)'
           }}>⚡</div>
           <span style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1.1rem' }}>JEE Genius AI</span>
         </div>
@@ -240,7 +240,7 @@ export default function Landing() {
       </section>
 
       {/* CTA */}
-      <section style={{ padding: '4rem 2rem', textAlign: 'center', background: 'linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1))', borderTop: '1px solid var(--border)' }}>
+      <section style={{ padding: '4rem 2rem', textAlign: 'center', background: 'linear-gradient(135deg, rgba(13,148,136,0.1), rgba(6,182,212,0.1))', borderTop: '1px solid var(--border)' }}>
         <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '2.5rem', fontWeight: 800, marginBottom: '1rem' }}>
           Ready to make <span className="gradient-text">AIR 1</span> your goal?
         </h2>

@@ -15,7 +15,7 @@ const viteProcess = spawn('npx', ['vite'], {
 });
 
 // 2. Start the Auto-Sync script
-const syncProcess = spawn('node', ['autosync.js'], {
+const syncProcess = spawn('node', ['autosync.cjs'], {
   stdio: 'inherit',
   shell: true,
   cwd: __dirname
