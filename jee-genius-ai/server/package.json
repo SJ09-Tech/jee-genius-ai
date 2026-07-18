@@ -24,6 +24,7 @@
     "razorpay": "^2.9.6"
   },
   "devDependencies": {
+    "@prisma/config": "^7.8.0",
     "@types/node": "^25.9.3",
     "prisma": "^5.22.0"
   }
