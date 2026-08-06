@@ -56,13 +56,14 @@ router.post('/generate', auth, async (req, res) => {
     let promptVector = null;
     try {
       // Embed the user's prompt
-      const embedUrl = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${API_KEY}`;
+      const embedUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent?key=${API_KEY}`;
       const embedRes = await fetch(embedUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: 'models/text-embedding-004',
+          model: 'models/gemini-embedding-2',
           content: { parts: [{ text: prompt }] },
+          outputDimensionality: 768
         }),
       });
 

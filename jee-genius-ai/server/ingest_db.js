@@ -6,7 +6,7 @@ const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
 const API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = 'text-embedding-004';
+const MODEL = 'gemini-embedding-2';
 
 // Helper to wait
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -51,25 +51,38 @@ function chunkText(text, size = 1000) {
   return chunks;
 }
 
-// Embed via Gemini API
-async function getEmbedding(text) {
+// Embed via Gemini API — with exponential backoff retries on 429
+async function getEmbedding(text, retries = 6) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:embedContent?key=${API_KEY}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: `models/${MODEL}`,
-      content: { parts: [{ text }] },
-    }),
-  });
-  if (!res.ok) {
-     console.error("Gemini API Error:", res.status, res.statusText);
-     return null;
-  }
-  const data = await res.json();
-  return data?.embedding?.values || null;
-}
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: `models/${MODEL}`,
+        content: { parts: [{ text }] },
+        outputDimensionality: 768
+      }),
+    });
 
+    if (res.ok) {
+      const data = await res.json();
+      return data?.embedding?.values || null;
+    }
+
+    if (res.status === 429) {
+      // Rate limited — wait with exponential backoff before retrying
+      const waitMs = Math.min(2000 * Math.pow(2, attempt), 64000); // 2s, 4s, 8s ... up to 64s
+      console.warn(`   [RATE LIMIT] 429 — waiting ${waitMs / 1000}s before retry ${attempt + 1}/${retries}...`);
+      await sleep(waitMs);
+    } else {
+      console.error(`   [EMBED ERROR] ${res.status} ${res.statusText}`);
+      return null;
+    }
+  }
+  console.error(`   [EMBED FAIL] Exhausted retries for chunk.`);
+  return null;
+}
 // Traverse directories and find PDFs
 function findPDFs(dir, fileList = []) {
   const files = fs.readdirSync(dir);
@@ -85,9 +98,9 @@ function findPDFs(dir, fileList = []) {
 }
 
 async function main() {
-  const extractDir = path.join(__dirname, '../jee database/extracted');
+  const extractDir = path.join(__dirname, '../jee database');
   if (!fs.existsSync(extractDir)) {
-    console.error(`Extracted directory not found: ${extractDir}`);
+    console.error(`Database directory not found: ${extractDir}`);
     process.exit(1);
   }
 
@@ -98,10 +111,26 @@ async function main() {
     const filename = path.basename(pdfPath);
     const title = mapFilenameToTitle(filename);
     
-    // Check if we already ingested this document
-    const existing = await prisma.$queryRaw`
-      SELECT COUNT(*)::int AS count FROM "DocumentChunk" WHERE title = ${title}
-    `;
+    // Check if we already ingested this document (with DB reconnect)
+    let existing;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        existing = await prisma.$queryRaw`
+          SELECT COUNT(*)::int AS count FROM "DocumentChunk" WHERE title = ${title}
+        `;
+        break;
+      } catch (e) {
+        if (attempt < 4) {
+          console.warn(`   [DB] Connection error checking skip, reconnecting in 10s... (${e.code || e.message})`);
+          await prisma.$disconnect();
+          await sleep(10000);
+          await prisma.$connect();
+        } else {
+          console.error(`   [DB FATAL] Could not reach DB for ${filename}. Skipping.`);
+        }
+      }
+    }
+
     if (existing && existing[0] && existing[0].count > 0) {
       console.log(`[SKIP] Already ingested: ${title} (${existing[0].count} chunks)`);
       continue;
@@ -123,16 +152,30 @@ async function main() {
 
         const vector = await getEmbedding(chunk);
         if (vector && vector.length > 0) {
-          await prisma.$executeRaw`
-            INSERT INTO "DocumentChunk" ("id", "title", "content", "embedding", "createdAt")
-            VALUES (gen_random_uuid(), ${title}, ${chunk}, ${vector}::vector, NOW())
-          `;
-          savedCount++;
+          // Retry DB insert on connection failure
+          for (let dbAttempt = 0; dbAttempt < 5; dbAttempt++) {
+            try {
+              await prisma.$executeRaw`
+                INSERT INTO "DocumentChunk" ("id", "title", "content", "embedding", "createdAt")
+                VALUES (gen_random_uuid(), ${title}, ${chunk}, ${vector}::vector, NOW())
+              `;
+              savedCount++;
+              break;
+            } catch (dbErr) {
+              if (dbAttempt < 4) {
+                console.warn(`   [DB] Insert failed, reconnecting in 15s... (${dbErr.code || dbErr.message})`);
+                await prisma.$disconnect();
+                await sleep(15000);
+                await prisma.$connect();
+              } else {
+                console.error(`   [DB] Failed to save chunk after 5 attempts, skipping chunk.`);
+              }
+            }
+          }
         }
         
-        // Rate limit delay to avoid hitting free-tier limits (approx 1500 RPM for text-embedding-004)
-        // 500ms delay = 120 RPM, which is very safe
-        await sleep(500);
+        // 2s base delay = ~30 RPM, well within gemini-embedding-2 free tier limits
+        await sleep(2000);
       }
       console.log(`   [DONE] Ingested ${savedCount} chunks for "${title}".`);
     } catch (err) {
@@ -141,6 +184,7 @@ async function main() {
   }
 
   console.log("\n✅ All PDFs processed.");
+  await prisma.$disconnect();
   process.exit(0);
 }
 
