@@ -1,0 +1,3 @@
+- `[x]` Add `POST /api/auth/check` endpoint to `server/routes/auth.js`
+- `[x]` Update `src/pages/Landing.jsx` to use 2-step auth flow
+- `[x]` Verify auth flow behavior (Sign Up, Log In, Server Errors)
