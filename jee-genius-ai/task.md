@@ -1,4 +1,4 @@
 - `[x]` Update `server/routes/ncert.js` to serve a static NCERT catalog with PDF URLs.
-- `[ ]` Update `src/pages/NCERTLibrary.jsx` to render a full-screen PDF viewer modal using an iframe.
-- `[ ]` Add a free download button inside the PDF modal.
-- `[ ]` Verify frontend builds and modal operates correctly.
+- `[x]` Update `src/pages/NCERTLibrary.jsx` to render a full-screen PDF viewer modal using an iframe.
+- `[x]` Add a free download button inside the PDF modal.
+- `[x]` Verify frontend builds and modal operates correctly.

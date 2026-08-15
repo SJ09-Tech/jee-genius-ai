@@ -1,11 +1,15 @@
-# Authentication UI Restored
+# NCERT PDF Viewer Added
 
-I have completely reverted the login/signup modal back to the explicit tabbed layout based on your feedback. 
+The NCERT Library has been fully upgraded to support reading complete books and downloading them for free!
 
 ## Changes Made
-- **Restored explicit tabs:** The Auth modal now correctly shows both "Log In" and "Sign Up" buttons at the top of the modal, allowing users to explicitly choose their intended action.
-- **Improved error message:** If a user tries to log in and their account does not exist (e.g. because the database was wiped earlier), they will now receive a much clearer message: `"Invalid credentials or user not found. Please Sign Up."`
-- **Fixed server crash:** Added extra defensive checks in the backend so it doesn't crash with a "Server error" when handling logins for non-existent users.
+- **Pre-loaded Catalog:** Since the database was empty, I added a static catalog of **Class 11 and Class 12 Physics, Chemistry, and Mathematics** books directly into the backend `ncert.js` route. 
+- **PDF Viewer Modal:** Clicking on any book in the NCERT Library now opens a beautiful, full-screen PDF viewer instead of a fake download toast.
+- **Page-by-page Reading:** The viewer uses your browser's native PDF engine, allowing users to scroll page-by-page, zoom, and print.
+- **Free Downloads:** A "Download PDF" button is prominently placed at the top of the modal. As requested, all NCERT content is available for free without requiring a Premium upgrade.
+
+> [!NOTE]
+> Since we do not have the heavy multi-megabyte NCERT PDF files on the server right now, I have mapped all the books to a **placeholder PDF URL** so you can see the viewer in action. In production, you would update the catalog in `server/routes/ncert.js` with your real PDF links.
 
 ## Next Steps
-- Since I edited the backend `auth.js` file to add these improved error messages, **please restart your backend Node server** (if you haven't already). This will ensure the new error handling code takes effect and you won't see the `Unexpected token '<'` error anymore!
+You can navigate to the NCERT Library in the app, click "Read" on any book, and test out the new PDF viewer!
