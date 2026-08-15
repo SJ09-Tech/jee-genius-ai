@@ -10,7 +10,7 @@ const prisma = new PrismaClient();
 // Configure multer for memory storage
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } }); // 50MB limit
 
-const MODEL = 'text-embedding-004';
+const MODEL = 'gemini-embedding-2';
 const API_KEY = process.env.GEMINI_API_KEY;
 
 // Chunking helper: splits text into ~1000 character sentence-aware chunks
@@ -41,6 +41,7 @@ async function getEmbedding(text) {
     body: JSON.stringify({
       model: `models/${MODEL}`,
       content: { parts: [{ text }] },
+      outputDimensionality: 768
     }),
   });
   if (!res.ok) return null;
@@ -54,6 +55,7 @@ router.post('/ingest', auth, upload.single('document'), async (req, res) => {
   try {
     let title = req.body.title;
     let content = req.body.content;
+    const isPremium = req.body.isPremium === 'true' || req.body.isPremium === true;
 
     // Handle file upload
     if (req.file) {
@@ -79,8 +81,8 @@ router.post('/ingest', auth, upload.single('document'), async (req, res) => {
       const vector = await getEmbedding(chunk);
       if (vector && vector.length > 0) {
         await prisma.$executeRaw`
-          INSERT INTO "DocumentChunk" ("id", "title", "content", "embedding", "createdAt")
-          VALUES (gen_random_uuid(), ${title}, ${chunk}, ${vector}::vector, NOW())
+          INSERT INTO "DocumentChunk" ("id", "title", "content", "isPremium", "embedding", "createdAt")
+          VALUES (gen_random_uuid(), ${title}, ${chunk}, ${isPremium}, ${vector}::vector, NOW())
         `;
         savedCount++;
       }

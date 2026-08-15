@@ -3,7 +3,7 @@ import { useApp } from '../App'
 import { generateMockQuestions, canQuery } from '../utils/aiCore'
 import QueryLimitBanner from '../components/QueryLimitBanner'
 import toast from 'react-hot-toast'
-import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, BookmarkCheck } from 'lucide-react'
+import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 
 const SUBJECTS = {
   Physics: ['Mechanics','Laws of Motion','Work Energy Power','Rotational Motion','Thermodynamics','Electrostatics','Current Electricity','Optics','Modern Physics'],
@@ -244,15 +244,27 @@ export default function MockTest() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
-            {[5, 10, 15, 20, 25].map(n => (
-              <button key={n} onClick={() => setCount(n)} style={{
-                flex: 1, padding: '0.6rem', borderRadius: 10, cursor: 'pointer',
-                border: `1px solid ${count === n ? 'var(--accent)' : 'var(--border)'}`,
-                background: count === n ? 'rgba(13,148,136,0.15)' : 'var(--bg-secondary)',
-                color: count === n ? 'var(--accent)' : 'var(--text-secondary)',
-                fontWeight: count === n ? 700 : 400, fontSize: '0.9rem'
-              }}>{n} Qs</button>
-            ))}
+            {[5, 10, 15, 20, 25].map(n => {
+              const isLocked = n > 5 && plan === 'free' && user?.email !== 'admin@sjtech.com'
+              return (
+                <button key={n} onClick={() => {
+                  if (isLocked) {
+                    toast.error('Upgrade to Pro for more than 5 questions per test!')
+                    navigate('settings')
+                  } else {
+                    setCount(n)
+                  }
+                }} style={{
+                  flex: 1, padding: '0.6rem', borderRadius: 10, cursor: 'pointer',
+                  border: `1px solid ${count === n ? 'var(--accent)' : 'var(--border)'}`,
+                  background: count === n ? 'rgba(13,148,136,0.1)' : 'transparent',
+                  color: count === n ? 'var(--accent)' : (isLocked ? 'var(--text-muted)' : 'var(--text-secondary)'),
+                  fontWeight: 600, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem'
+                }}>
+                  {n} {isLocked && <Lock size={12} style={{ color: 'var(--warning)', opacity: 0.8 }} />}
+                </button>
+              )
+            })}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>{timeMode === 'Timed' ? `Time: ${count * 2} min | ` : ''}Marks: +4 / −1</div>
         </div>

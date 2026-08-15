@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Brain, FlaskConical, BarChart3,
   ClipboardList, GitBranch, FileText, Newspaper,
   Settings, LogOut, Zap, ChevronRight, BookOpen,
-  Target, TrendingUp, Bookmark, Pencil, ShieldCheck
+  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library
 } from 'lucide-react'
 
 const studentNav = [
@@ -12,13 +12,14 @@ const studentNav = [
   { id: 'practice',  label: 'Live PYQ Exam',  icon: Target },
   { id: 'pyq',       label: 'PYQ Analyzer',   icon: TrendingUp },
   { id: 'mock',      label: 'Mock Test',       icon: ClipboardList },
-  { id: 'analytics', label: 'Analytics',      icon: BarChart3 },
-  { id: 'weak',      label: 'Weak Topics',     icon: Brain },
-  { id: 'planner',   label: 'Study Planner',   icon: Pencil },
-  { id: 'formulas',  label: 'Formula Sheets',  icon: FlaskConical },
-  { id: 'mindmap',   label: 'Mind Maps',       icon: GitBranch },
+  { id: 'ncert',     label: 'NCERT Library',   icon: Library },
+  { id: 'analytics', label: 'Analytics',      icon: BarChart3, isPremium: true },
+  { id: 'weak',      label: 'Weak Topics',     icon: Brain, isPremium: true },
+  { id: 'planner',   label: 'Study Planner',   icon: Pencil, isPremium: true },
+  { id: 'formulas',  label: 'Formula Sheets',  icon: FlaskConical, isPremium: true },
+  { id: 'mindmap',   label: 'Mind Maps',       icon: GitBranch, isPremium: true },
   { id: 'notes',     label: 'Short Notes',     icon: BookOpen },
-  { id: 'my-notes',  label: 'My Notes',        icon: FileText },
+  { id: 'my-notes',  label: 'My Notes',        icon: FileText, isPremium: true },
   { id: 'bookmarks', label: 'Bookmarks',       icon: Bookmark },
   { id: 'news',      label: 'NTA News',        icon: Newspaper },
   { id: 'settings',  label: 'Settings',        icon: Settings },
@@ -82,6 +83,7 @@ export default function Sidebar({ open, onClose }) {
         {studentNav.map(item => {
           const Icon = item.icon
           const isActive = page === item.id
+          const isLocked = item.isPremium && user?.plan === 'free' && user?.email !== 'admin@sjtech.com'
           return (
             <button
               key={item.id}
@@ -89,7 +91,10 @@ export default function Sidebar({ open, onClose }) {
               onClick={() => navigate(item.id)}
             >
               <Icon size={17} />
-              <span style={{ flex: 1 }}>{item.label}</span>
+              <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                {item.label}
+                {isLocked && <Lock size={12} style={{ color: 'var(--warning)', opacity: 0.8 }} />}
+              </span>
               {isActive && <ChevronRight size={14} />}
             </button>
           )

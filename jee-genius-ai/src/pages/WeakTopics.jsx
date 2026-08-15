@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { canQuery } from '../utils/aiCore'
 import ReactMarkdown from 'react-markdown'
@@ -168,7 +169,8 @@ Keep it practical, JEE-specific, and motivating.`
   )
 
   return (
-    <div className="page-body" style={{ maxWidth: 1100 }}>
+    <PremiumGate featureName="Weak Topics Analysis" description="AI pinpoints your exact weaknesses and generates a custom roadmap to fix them.">
+      <div className="page-body" style={{ maxWidth: 1100 }}>
       <div style={{ marginBottom: '1.5rem' }}>
         <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.5rem', fontWeight: 800 }}>🎯 Weak Topic Tracker</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.3rem' }}>
@@ -334,5 +336,6 @@ Keep it practical, JEE-specific, and motivating.`
         </div>
       )}
     </div>
+      </PremiumGate>
   )
 }

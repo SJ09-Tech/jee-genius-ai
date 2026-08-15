@@ -18,6 +18,7 @@ import StudyPlanner from './pages/StudyPlanner'
 import Bookmarks from './pages/Bookmarks'
 import AdminKnowledgeBase from './pages/AdminKnowledgeBase'
 import MyNotes from './pages/MyNotes'
+import NCERTLibrary from './pages/NCERTLibrary'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 
@@ -30,7 +31,7 @@ const PAGES = {
   mindmap: MindMap, notes: ShortNotes, news: NewsBoard, settings: Settings,
   practice: PracticeWindow, weak: WeakTopics, analytics: Analytics,
   planner: StudyPlanner, bookmarks: Bookmarks,
-  'admin-kb': AdminKnowledgeBase, 'my-notes': MyNotes
+  'admin-kb': AdminKnowledgeBase, 'my-notes': MyNotes, ncert: NCERTLibrary
 }
 
 export default function App() {

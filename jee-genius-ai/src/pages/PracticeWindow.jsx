@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../App'
 import { generateYearlyPYQs } from '../utils/aiCore'
 import toast from 'react-hot-toast'
-import { Brain, ChevronRight, CheckCircle, XCircle, ArrowRight, BookOpen, Bookmark, BookmarkCheck } from 'lucide-react'
+import { Brain, ChevronRight, CheckCircle, XCircle, ArrowRight, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 
 export default function PracticeWindow() {
   const { user } = useApp()
@@ -193,15 +193,34 @@ export default function PracticeWindow() {
         </div>
 
         {showSolution && (
-          <div className="card fade-in" style={{ padding: '1.5rem', background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.2)' }}>
+          <div className="card fade-in" style={{ padding: '1.5rem', background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.2)', position: 'relative', overflow: 'hidden' }}>
             <h4 style={{ fontWeight: 700, marginBottom: '0.75rem', color: 'var(--accent-2)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Brain size={18} /> Detailed Solution
             </h4>
-            <div style={{ fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
-              {q.solution}
-            </div>
             
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
+            {user?.plan === 'free' && user?.email !== 'admin@sjtech.com' ? (
+              <>
+                <div style={{ fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.5rem' }}>
+                  The correct answer is {q.answer}.
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <div style={{ fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-secondary)', filter: 'blur(5px)', userSelect: 'none', opacity: 0.6 }}>
+                    {q.solution.substring(0, 300)}... (Detailed step-by-step math and physics formulas are hidden)
+                  </div>
+                  <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '100%', textAlign: 'center' }}>
+                    <button className="btn btn-primary" onClick={() => navigate('settings')} style={{ margin: '0 auto', boxShadow: '0 4px 15px rgba(13,148,136,0.3)' }}>
+                      <Lock size={16} /> Unlock Full Solution
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
+                {q.solution}
+              </div>
+            )}
+            
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.5rem', position: 'relative', zIndex: 10 }}>
               {isFinished ? (
                 <button className="btn btn-primary" onClick={() => setQuestions(null)}>
                   Finish Session <CheckCircle size={16} />

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { generateFormulaSheet, canQuery } from '../utils/aiCore'
 import { downloadTextAsPDF } from '../utils/pdfExport'
@@ -43,7 +44,8 @@ export default function FormulaSheet() {
   }
 
   return (
-    <div className="page-body" style={{ maxWidth: 1000 }}>
+    <PremiumGate featureName="Premium Formula Sheets" description="Access concise, high-yield formula sheets for rapid revision.">
+      <div className="page-body" style={{ maxWidth: 1000 }}>
       <div style={{ marginBottom: '1.5rem' }}>
         <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.5rem', fontWeight: 800 }}>⚗️ Formula Sheets</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.3rem' }}>AI-generated JEE formula sheets for every chapter. Pro users can download PDF.</p>
@@ -129,5 +131,6 @@ export default function FormulaSheet() {
         </div>
       )}
     </div>
+      </PremiumGate>
   )
 }

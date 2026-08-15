@@ -91,22 +91,36 @@ router.post('/generate', auth, async (req, res) => {
             return res.json({ text: similarCache[0].response });
           }
 
-          // Query pgvector — top 3 shared NCERT chunks
-          const similarDocs = await prisma.$queryRaw`
-            SELECT content, title
-            FROM "DocumentChunk"
-            ORDER BY embedding <=> ${vector}::vector
-            LIMIT 3;
-          `;
+          // Query pgvector — top 3 shared NCERT chunks (respect isPremium for free users)
+          let similarDocs;
+          if (user.plan === 'free') {
+            similarDocs = await prisma.$queryRaw`
+              SELECT content, title
+              FROM "DocumentChunk"
+              WHERE "isPremium" = false
+              ORDER BY embedding <=> ${vector}::vector
+              LIMIT 3;
+            `;
+          } else {
+            similarDocs = await prisma.$queryRaw`
+              SELECT content, title
+              FROM "DocumentChunk"
+              ORDER BY embedding <=> ${vector}::vector
+              LIMIT 3;
+            `;
+          }
 
-          // Query pgvector — top 2 private student note chunks (only for this user)
-          const studentDocs = await prisma.$queryRaw`
-            SELECT content, title
-            FROM "StudentNoteChunk"
-            WHERE "userId" = ${userId}
-            ORDER BY embedding <=> ${vector}::vector
-            LIMIT 2;
-          `;
+          // Query pgvector — top 2 private student note chunks (only for premium users)
+          let studentDocs = [];
+          if (user.plan !== 'free') {
+            studentDocs = await prisma.$queryRaw`
+              SELECT content, title
+              FROM "StudentNoteChunk"
+              WHERE "userId" = ${userId}
+              ORDER BY embedding <=> ${vector}::vector
+              LIMIT 2;
+            `;
+          }
 
           let contextParts = [];
           if (studentDocs && studentDocs.length > 0) {

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import PremiumGate from '../components/PremiumGate'
 import { Plus, Trash2, Save, FileText, Upload, CheckCircle, Brain, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -139,7 +140,8 @@ export default function MyNotes() {
   }
 
   return (
-    <div className="page-body" style={{ maxWidth: 1100 }}>
+    <PremiumGate featureName="My Notes & Chat" description="Upload your personal notes and chat with them using the AI Tutor.">
+      <div className="page-body" style={{ maxWidth: 1100 }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
         <div>
@@ -397,5 +399,6 @@ export default function MyNotes() {
         </div>
       )}
     </div>
+      </PremiumGate>
   )
 }

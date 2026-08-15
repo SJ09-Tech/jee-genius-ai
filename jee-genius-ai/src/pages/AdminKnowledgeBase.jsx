@@ -34,6 +34,7 @@ export default function AdminDashboard() {
   const [uploadResult, setUploadResult] = useState(null)
   const [loadingDocs, setLoadingDocs] = useState(false)
   const [dragOver, setDragOver] = useState(false)
+  const [isPremium, setIsPremium] = useState(false)
   const fileRef = useRef()
 
   useEffect(() => { fetchStats(); fetchDocuments() }, [])
@@ -79,6 +80,7 @@ export default function AdminDashboard() {
     const fd = new FormData()
     fd.append('document', file)
     fd.append('title', title)
+    fd.append('isPremium', isPremium)
     try {
       const res = await fetch(`${API}/api/knowledge/ingest`, {
         method: 'POST',
@@ -91,6 +93,7 @@ export default function AdminDashboard() {
         setUploadResult(data)
         setFile(null)
         setTitle('')
+        setIsPremium(false)
         fetchStats()
         fetchDocuments()
       } else {
@@ -237,6 +240,24 @@ export default function AdminDashboard() {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>or click to browse — Supports .PDF and .TXT, up to 50 MB</p>
               </>
             )}
+          </div>
+
+          <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: 'var(--radius)' }}>
+            <input 
+              type="checkbox" 
+              id="isPremium" 
+              checked={isPremium} 
+              onChange={e => setIsPremium(e.target.checked)} 
+              style={{ width: '1.25rem', height: '1.25rem', accentColor: 'var(--accent)', cursor: 'pointer' }}
+            />
+            <div>
+              <label htmlFor="isPremium" style={{ fontWeight: 600, color: 'var(--text-primary)', cursor: 'pointer', display: 'block', marginBottom: '0.2rem' }}>
+                Premium Content Only 🔒
+              </label>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>
+                If checked, free users will not be able to read this PDF or query it via the AI Tutor.
+              </p>
+            </div>
           </div>
 
           <button
