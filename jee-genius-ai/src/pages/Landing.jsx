@@ -50,35 +50,12 @@ export default function Landing() {
   const { login } = useApp()
   const [showAuth, setShowAuth] = useState(false)
   const [authMode, setAuthMode] = useState('signup') // 'signup' | 'login'
-  const [authStep, setAuthStep] = useState(1) // 1: Email, 2: Password/Name
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [loading, setLoading] = useState(false)
 
-  const handleCheckEmail = async (e) => {
-    e.preventDefault()
-    if (!form.email) { toast.error('Enter your email'); return }
-    setLoading(true)
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/auth/check`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.email })
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Network error')
-      
-      setAuthMode(data.exists ? 'login' : 'signup')
-      setAuthStep(2)
-    } catch (err) {
-      toast.error(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const handleAuth = async (e) => {
     e.preventDefault()
-    if (!form.password || (authMode === 'signup' && !form.name)) { toast.error('Fill all fields'); return }
+    if (!form.password || (authMode === 'signup' && !form.name) || !form.email) { toast.error('Fill all fields'); return }
 
     setLoading(true)
     try {
@@ -129,8 +106,8 @@ export default function Landing() {
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
           <a href="#features" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Features</a>
           <a href="#pricing" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Pricing</a>
-          <button className="btn btn-secondary btn-sm" onClick={() => { setShowAuth(true); setAuthStep(1) }}>Log in</button>
-          <button className="btn btn-primary btn-sm" onClick={() => { setShowAuth(true); setAuthStep(1) }}>Get Started →</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('login') }}>Log in</button>
+          <button className="btn btn-primary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('signup') }}>Get Started →</button>
         </div>
       </nav>
 
@@ -150,12 +127,12 @@ export default function Landing() {
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
           <button
             className="btn btn-primary btn-lg"
-            onClick={() => { setShowAuth(true); setAuthStep(1) }}
+            onClick={() => { setShowAuth(true); setAuthMode('signup') }}
             style={{ animation: 'pulse-glow 2s infinite' }}
           >
             <Zap size={18} /> Start Free — No Credit Card
           </button>
-          <button className="btn btn-secondary btn-lg" onClick={() => { setShowAuth(true); setAuthStep(1) }}>
+          <button className="btn btn-secondary btn-lg" onClick={() => { setShowAuth(true); setAuthMode('login') }}>
             Log In →
           </button>
         </div>
@@ -315,63 +292,84 @@ export default function Landing() {
               </p>
             </div>
 
+            {/* Tab Switcher */}
+            <div style={{
+              display: 'flex',
+              background: 'var(--bg-secondary)',
+              borderRadius: 12,
+              padding: 4,
+              marginBottom: '1.75rem',
+              border: '1px solid var(--border)',
+            }}>
+              {['login', 'signup'].map(mode => (
+                <button
+                  key={mode}
+                  onClick={() => { setAuthMode(mode); setForm({ name: '', email: '', password: '' }) }}
+                  style={{
+                    flex: 1,
+                    padding: '0.6rem 0',
+                    borderRadius: 9,
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontFamily: 'Space Grotesk',
+                    fontWeight: 600,
+                    fontSize: '0.9rem',
+                    transition: 'all 0.2s ease',
+                    background: authMode === mode
+                      ? 'linear-gradient(135deg, #0d9488, #06b6d4)'
+                      : 'transparent',
+                    color: authMode === mode ? '#fff' : 'var(--text-muted)',
+                    boxShadow: authMode === mode ? '0 4px 12px rgba(13,148,136,0.35)' : 'none',
+                  }}
+                >
+                  {mode === 'login' ? '🔑 Log In' : '🚀 Sign Up'}
+                </button>
+              ))}
+            </div>
+
             {/* Form */}
-            <form onSubmit={authStep === 1 ? handleCheckEmail : handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginTop: '1.5rem' }}>
-              
-              {authStep === 1 && (
+            <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              {authMode === 'signup' && (
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Email Address</label>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Full Name</label>
                   <input
                     className="input"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={form.email}
-                    onChange={e => setForm({ ...form, email: e.target.value })}
+                    placeholder="e.g. Arjun Sharma"
+                    value={form.name}
+                    onChange={e => setForm({ ...form, name: e.target.value })}
                     required
                   />
                 </div>
               )}
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Email Address</label>
+                <input
+                  className="input"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onChange={e => setForm({ ...form, email: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Password</label>
+                <input
+                  className="input"
+                  type="password"
+                  placeholder={authMode === 'signup' ? 'Create a strong password' : 'Enter your password'}
+                  value={form.password}
+                  onChange={e => setForm({ ...form, password: e.target.value })}
+                  required
+                />
+              </div>
 
-              {authStep === 2 && (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600 }}>{form.email}</div>
-                    <button type="button" onClick={() => setAuthStep(1)} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}>Change</button>
-                  </div>
-
-                  {authMode === 'signup' && (
-                    <div>
-                      <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Full Name</label>
-                      <input
-                        className="input"
-                        placeholder="e.g. Arjun Sharma"
-                        value={form.name}
-                        onChange={e => setForm({ ...form, name: e.target.value })}
-                        required
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Password</label>
-                    <input
-                      className="input"
-                      type="password"
-                      placeholder={authMode === 'signup' ? 'Create a strong password' : 'Enter your password'}
-                      value={form.password}
-                      onChange={e => setForm({ ...form, password: e.target.value })}
-                      required
-                      autoFocus
-                    />
-                  </div>
-
-                  {authMode === 'login' && (
-                    <div style={{ textAlign: 'right', marginTop: '-0.4rem' }}>
-                      <button type="button" style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600 }}>
-                        Forgot password?
-                      </button>
-                    </div>
-                  )}
-                </>
+              {authMode === 'login' && (
+                <div style={{ textAlign: 'right', marginTop: '-0.4rem' }}>
+                  <button type="button" style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600 }}>
+                    Forgot password?
+                  </button>
+                </div>
               )}
 
               <button
@@ -382,14 +380,22 @@ export default function Landing() {
               >
                 {loading
                   ? <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Processing...</>
-                  : authStep === 1 ? 'Continue' : authMode === 'signup' ? '🚀 Create Free Account' : '🔑 Log In to Dashboard'
+                  : authMode === 'signup' ? '🚀 Create Free Account' : '🔑 Log In to Dashboard'
                 }
               </button>
             </form>
 
-            {authStep === 1 && (
-              <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                🔒 By continuing, you agree to our Terms of Service and Privacy Policy. No credit card required for free plan.
+            {/* Footer hint */}
+            <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              {authMode === 'signup'
+                ? <>Already have an account? <button onClick={() => { setAuthMode('login'); setForm({ name: '', email: '', password: '' }) }} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>Log In</button></>
+                : <>New to JEE Genius? <button onClick={() => { setAuthMode('signup'); setForm({ name: '', email: '', password: '' }) }} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>Create free account →</button></>
+              }
+            </p>
+
+            {authMode === 'signup' && (
+              <p style={{ textAlign: 'center', marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                🔒 No credit card required · Free forever plan available
               </p>
             )}
           </div>

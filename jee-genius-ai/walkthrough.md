@@ -1,28 +1,11 @@
-# Authentication Revamp Walkthrough
+# Authentication UI Restored
 
-I have successfully updated the application to use a modern, Google-style seamless login flow for all users.
+I have completely reverted the login/signup modal back to the explicit tabbed layout based on your feedback. 
 
 ## Changes Made
+- **Restored explicit tabs:** The Auth modal now correctly shows both "Log In" and "Sign Up" buttons at the top of the modal, allowing users to explicitly choose their intended action.
+- **Improved error message:** If a user tries to log in and their account does not exist (e.g. because the database was wiped earlier), they will now receive a much clearer message: `"Invalid credentials or user not found. Please Sign Up."`
+- **Fixed server crash:** Added extra defensive checks in the backend so it doesn't crash with a "Server error" when handling logins for non-existent users.
 
-### 1. New Backend Endpoint
-- Added a new route `POST /api/auth/check` in `server/routes/auth.js`.
-- This endpoint securely checks if an email exists in the database and returns a boolean `exists` flag.
-
-### 2. Unified Frontend Auth Flow
-- Refactored the Auth modal in `src/pages/Landing.jsx` to be a 2-step process.
-- **Step 1:** The user is only prompted for their `Email Address` and a "Continue" button.
-- Behind the scenes, the app queries the new `/check` endpoint.
-- **Step 2:** 
-  - If the account **exists**, it displays the email and asks only for a `Password` with a "Log In" button.
-  - If the account **does not exist**, it automatically displays a `Full Name` and `Password` field with a "Create Free Account" button.
-- Added a "Change" button in Step 2 so users can go back and correct their email if they made a typo.
-- Removed the old, confusing Tab Switcher.
-
-### 3. Eliminated Server Errors for Missing Users
-By moving the existence check to Step 1, users will no longer accidentally trigger a "Server Error" or "Invalid Credentials" toast by attempting to log in when their account has been wiped or doesn't exist yet (as seen in your screenshot). Instead, they are gracefully routed to account creation.
-
-## Validation Results
-- Verified that `npm run build` completes successfully.
-- Verified that the backend properly handles the `/check` route without throwing 500 errors.
-
-You can now start the dev server and test out the new auth flow on the landing page!
+## Next Steps
+- Since I edited the backend `auth.js` file to add these improved error messages, **please restart your backend Node server** (if you haven't already). This will ensure the new error handling code takes effect and you won't see the `Unexpected token '<'` error anymore!

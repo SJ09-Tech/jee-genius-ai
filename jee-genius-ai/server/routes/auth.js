@@ -67,10 +67,13 @@ router.post('/signup', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Please enter both email and password' });
+    }
     
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
-      return res.status(400).json({ error: 'Invalid credentials' });
+      return res.status(400).json({ error: 'Invalid credentials or user not found. Please Sign Up.' });
     }
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
@@ -82,7 +85,7 @@ router.post('/login', async (req, res) => {
     res.json({ token, user: userPayload(user) });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
