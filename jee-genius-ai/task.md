@@ -1,3 +1,4 @@
-- `[x]` Add `POST /api/auth/check` endpoint to `server/routes/auth.js`
-- `[x]` Update `src/pages/Landing.jsx` to use 2-step auth flow
-- `[x]` Verify auth flow behavior (Sign Up, Log In, Server Errors)
+- `[x]` Update `server/routes/ncert.js` to serve a static NCERT catalog with PDF URLs.
+- `[ ]` Update `src/pages/NCERTLibrary.jsx` to render a full-screen PDF viewer modal using an iframe.
+- `[ ]` Add a free download button inside the PDF modal.
+- `[ ]` Verify frontend builds and modal operates correctly.

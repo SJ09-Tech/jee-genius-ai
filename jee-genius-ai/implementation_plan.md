@@ -1,23 +1,22 @@
-# Unified Auth Flow Implementation
+# NCERT PDF Viewer Implementation Plan
 
-The user requested a seamless, modern authentication flow similar to Google's, where entering an email automatically routes them to either "Login" or "Sign Up" based on whether the account exists.
+To provide a seamless reading experience where users can view complete NCERT books page by page and download them for free, I will implement a built-in PDF viewer and populate the library with a static catalog of books.
 
 ## Proposed Changes
 
-### Backend (`server/routes/auth.js`)
-- Add a new endpoint `POST /api/auth/check` that accepts an `email` and returns `{ exists: boolean }`.
-- Ensure proper error handling to avoid 500 errors if the DB connection drops.
+### 1. Static NCERT Catalog (`server/routes/ncert.js`)
+Currently, the NCERT Library queries the database for books, but since the database was wiped, it is empty. 
+- I will update the backend to serve a pre-configured catalog of Class 11 and Class 12 NCERT books (Physics, Chemistry, Maths).
+- Each book will include a `pdfUrl` field.
+> [!NOTE]
+> Since we do not have the actual heavy NCERT PDFs hosted on our servers, I will temporarily use a generic placeholder PDF URL for these books. In a production environment, you would replace these URLs with your AWS S3 or Supabase storage URLs.
 
-### Frontend (`src/pages/Landing.jsx`)
-- Refactor the Auth Modal into a 2-step flow.
-- **Step 1:** Ask for `Email Address` only. Button says "Continue".
-- **Step 2:**
-  - If the email exists: Ask for `Password`. Button says "Log In".
-  - If the email does not exist: Ask for `Name` and `Password`. Button says "Create Account".
-- Add a "Back" button in Step 2 to allow changing the email.
+### 2. PDF Viewer Modal (`src/pages/NCERTLibrary.jsx`)
+- **Interactive Viewer:** When a user clicks on a book, instead of a fake download toast, it will open a full-screen modal containing the PDF.
+- **Page-by-page viewing:** The modal will use the browser's native PDF engine (via an `<iframe>`), which supports zooming, page navigation, and scrolling.
+- **Free Downloads:** A "Download PDF" button will be present at the top of the modal, allowing all users to directly download the file. I will ensure the `isPremium` restriction is strictly removed for all NCERT content as requested.
 
-## Verification Plan
-- Launch the dev server.
-- Enter a non-existent email -> Verify it prompts for Name and Password to sign up.
-- Enter an existing email -> Verify it prompts only for Password to log in.
-- Attempt to sign up and verify successful redirection to the dashboard.
+## Open Questions
+- Is using a standard browser PDF viewer (which natively supports scrolling and downloading) acceptable, or do you prefer a custom PDF rendering library (like `react-pdf`)? *The native browser viewer is highly recommended for performance and reliability.*
+
+Please approve this plan to proceed!

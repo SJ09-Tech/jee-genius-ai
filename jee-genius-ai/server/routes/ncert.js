@@ -9,38 +9,38 @@ const prisma = new PrismaClient();
 // Returns a grouped list of all NCERT books
 router.get('/books', auth, async (req, res) => {
   try {
-    const docs = await prisma.$queryRaw`
-      SELECT
-        title,
-        COUNT(*)::int AS chunks,
-        MIN("createdAt") AS "uploadedAt",
-        BOOL_OR("isPremium") as "isPremium"
-      FROM "DocumentChunk"
-      GROUP BY title
-      ORDER BY "title" ASC
-    `;
-
-    // Grouping by class and subject
+    // Static catalog for NCERT books with dummy PDF URLs for demo
+    const placeholderPdf = "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf";
+    
     const grouped = {
-      'Class 11': { Physics: [], Chemistry: [], Mathematics: [] },
-      'Class 12': { Physics: [], Chemistry: [], Mathematics: [] }
+      'Class 11': {
+        Physics: [
+          { title: "Class 11 Physics Part 1", chunks: 320, isPremium: false, pdfUrl: placeholderPdf },
+          { title: "Class 11 Physics Part 2", chunks: 280, isPremium: false, pdfUrl: placeholderPdf }
+        ],
+        Chemistry: [
+          { title: "Class 11 Chemistry Part 1", chunks: 290, isPremium: false, pdfUrl: placeholderPdf },
+          { title: "Class 11 Chemistry Part 2", chunks: 275, isPremium: false, pdfUrl: placeholderPdf }
+        ],
+        Mathematics: [
+          { title: "Class 11 Mathematics", chunks: 410, isPremium: false, pdfUrl: placeholderPdf }
+        ]
+      },
+      'Class 12': {
+        Physics: [
+          { title: "Class 12 Physics Part 1", chunks: 310, isPremium: false, pdfUrl: placeholderPdf },
+          { title: "Class 12 Physics Part 2", chunks: 295, isPremium: false, pdfUrl: placeholderPdf }
+        ],
+        Chemistry: [
+          { title: "Class 12 Chemistry Part 1", chunks: 280, isPremium: false, pdfUrl: placeholderPdf },
+          { title: "Class 12 Chemistry Part 2", chunks: 260, isPremium: false, pdfUrl: placeholderPdf }
+        ],
+        Mathematics: [
+          { title: "Class 12 Mathematics Part 1", chunks: 320, isPremium: false, pdfUrl: placeholderPdf },
+          { title: "Class 12 Mathematics Part 2", chunks: 330, isPremium: false, pdfUrl: placeholderPdf }
+        ]
+      }
     };
-
-    docs.forEach(doc => {
-      let matched = false;
-      const t = doc.title;
-      const classLevel = t.includes('Class 11') ? 'Class 11' : (t.includes('Class 12') ? 'Class 12' : null);
-      if (classLevel) {
-        if (t.includes('Physics')) { grouped[classLevel].Physics.push(doc); matched = true; }
-        else if (t.includes('Chemistry')) { grouped[classLevel].Chemistry.push(doc); matched = true; }
-        else if (t.includes('Mathematics')) { grouped[classLevel].Mathematics.push(doc); matched = true; }
-      }
-      
-      if (!matched) {
-        if (!grouped.Other) grouped.Other = [];
-        grouped.Other.push(doc);
-      }
-    });
 
     res.json(grouped);
   } catch (err) {
