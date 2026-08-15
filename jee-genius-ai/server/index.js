@@ -9,6 +9,10 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+const path = require('path');
+
+// Serve static NCERT PDFs directly from the local folder
+app.use('/ncert-pdfs', express.static(path.join(__dirname, '../jee database')));
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));

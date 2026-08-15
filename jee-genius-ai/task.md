@@ -1,4 +1,3 @@
-- `[x]` Update `server/routes/ncert.js` to serve a static NCERT catalog with PDF URLs.
-- `[x]` Update `src/pages/NCERTLibrary.jsx` to render a full-screen PDF viewer modal using an iframe.
-- `[x]` Add a free download button inside the PDF modal.
-- `[x]` Verify frontend builds and modal operates correctly.
+- `[x]` Update `server/index.js` to serve the `jee database` directory as a static folder.
+- `[x]` Update `server/routes/ncert.js` to dynamically read the folder structure and construct the catalog.
+- `[ ]` Ensure PDFs render correctly in the existing UI.
