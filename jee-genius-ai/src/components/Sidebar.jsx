@@ -12,7 +12,7 @@ const studentNav = [
   { id: 'practice',  label: 'Live PYQ Exam',  icon: Target },
   { id: 'pyq',       label: 'PYQ Analyzer',   icon: TrendingUp },
   { id: 'mock',      label: 'Mock Test',       icon: ClipboardList },
-  { id: 'ncert',     label: 'NCERT Library',   icon: Library },
+  { id: 'ncert',     label: 'Library',   icon: Library },
   { id: 'analytics', label: 'Analytics',      icon: BarChart3, isPremium: true },
   { id: 'weak',      label: 'Weak Topics',     icon: Brain, isPremium: true },
   { id: 'planner',   label: 'Study Planner',   icon: Pencil, isPremium: true },
