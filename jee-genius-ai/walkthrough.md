@@ -1,15 +1,12 @@
-# NCERT PDF Viewer Added
+# Dynamic PDF Viewer Upgrade
 
-The NCERT Library has been fully upgraded to support reading complete books and downloading them for free!
+The NCERT Library has been successfully upgraded to read your actual PDFs directly from the `jee database` folder!
 
 ## Changes Made
-- **Pre-loaded Catalog:** Since the database was empty, I added a static catalog of **Class 11 and Class 12 Physics, Chemistry, and Mathematics** books directly into the backend `ncert.js` route. 
-- **PDF Viewer Modal:** Clicking on any book in the NCERT Library now opens a beautiful, full-screen PDF viewer instead of a fake download toast.
-- **Page-by-page Reading:** The viewer uses your browser's native PDF engine, allowing users to scroll page-by-page, zoom, and print.
-- **Free Downloads:** A "Download PDF" button is prominently placed at the top of the modal. As requested, all NCERT content is available for free without requiring a Premium upgrade.
+- **Live Folder Scanning:** The backend now dynamically scans `jee database/11th ncert/extracted/` to build the catalog.
+- **Accurate Grouping:** It groups the PDFs automatically by the folder names (e.g., `CHEMISTRY PART 1`) and uses the exact file names (e.g., `ANSWERS.pdf`, `STRUCTURE OF ATOM.pdf`) as the chapter titles in the web app.
+- **Direct PDF Serving:** The backend now safely exposes these PDFs directly to the web app, allowing the built-in PDF viewer to load the actual, high-quality textbook chapters natively in the browser!
+- **11th Class Only:** As per your request, the backend is currently set to only scan and serve the 11th Class PDFs for now.
 
-> [!NOTE]
-> Since we do not have the heavy multi-megabyte NCERT PDF files on the server right now, I have mapped all the books to a **placeholder PDF URL** so you can see the viewer in action. In production, you would update the catalog in `server/routes/ncert.js` with your real PDF links.
-
-## Next Steps
-You can navigate to the NCERT Library in the app, click "Read" on any book, and test out the new PDF viewer!
+## Verification
+You can open the web app, navigate to the NCERT Library, and you will see all your Class 11 chapters perfectly organized. Click "Read" on any of them (like "STRUCTURE OF ATOM") and your actual PDF will instantly load inside the modal!

@@ -1,3 +1,3 @@
 - `[x]` Update `server/index.js` to serve the `jee database` directory as a static folder.
 - `[x]` Update `server/routes/ncert.js` to dynamically read the folder structure and construct the catalog.
-- `[ ]` Ensure PDFs render correctly in the existing UI.
+- `[x]` Ensure PDFs render correctly in the existing UI.
