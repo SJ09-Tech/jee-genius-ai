@@ -13,6 +13,7 @@ const path = require('path');
 
 // Serve static NCERT PDFs directly from the local folder
 app.use('/ncert-pdfs', express.static(path.join(__dirname, '../jee database')));
+app.use('/uploads', express.static(path.join(__dirname, '../jee database/uploads')));
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
@@ -22,6 +23,7 @@ app.use('/api/knowledge', require('./routes/knowledge'));
 app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/notes', require('./routes/notes'));
 app.use('/api/ncert', require('./routes/ncert'));
+app.use('/api/marketplace', require('./routes/marketplace'));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'SJ Tech Server is running' });

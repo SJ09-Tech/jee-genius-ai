@@ -37,7 +37,15 @@ export default function AdminDashboard() {
   const [isPremium, setIsPremium] = useState(false)
   const fileRef = useRef()
 
-  useEffect(() => { fetchStats(); fetchDocuments() }, [])
+  const [marketResources, setMarketResources] = useState([])
+  const [marketTitle, setMarketTitle] = useState('')
+  const [marketFile, setMarketFile] = useState(null)
+  const [marketIsFree, setMarketIsFree] = useState(true)
+  const [marketPrice, setMarketPrice] = useState(0)
+  const [marketIsDownloadable, setMarketIsDownloadable] = useState(true)
+  const marketFileRef = useRef()
+
+  useEffect(() => { fetchStats(); fetchDocuments(); fetchMarketResources(); }, [])
 
   const fetchStats = async () => {
     try {
@@ -56,6 +64,15 @@ export default function AdminDashboard() {
       })
       if (res.ok) setDocuments(await res.json())
     } catch (e) { /* silently fail */ } finally { setLoadingDocs(false) }
+  }
+
+  const fetchMarketResources = async () => {
+    try {
+      const res = await fetch(`${API}/api/marketplace`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) setMarketResources(await res.json())
+    } catch (e) { /* silently fail */ }
   }
 
   const handleFileChange = (e) => {
@@ -135,6 +152,67 @@ export default function AdminDashboard() {
     } catch (e) { toast.error('Failed to clear cache') }
   }
 
+  const handleUploadMarket = async () => {
+    if (!marketFile) return toast.error('Please select a file')
+    if (!marketTitle.trim()) return toast.error('Please enter a title')
+    setUploading(true)
+    const fd = new FormData()
+    fd.append('document', marketFile)
+    fd.append('title', marketTitle)
+    fd.append('isFree', marketIsFree)
+    fd.append('price', marketPrice)
+    fd.append('isDownloadable', marketIsDownloadable)
+    try {
+      const res = await fetch(`${API}/api/marketplace/upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token()}` },
+        body: fd
+      })
+      if (res.ok) {
+        toast.success('Resource uploaded!')
+        setMarketFile(null)
+        setMarketTitle('')
+        setMarketPrice(0)
+        fetchMarketResources()
+      } else {
+        const data = await res.json()
+        toast.error(data.error || 'Upload failed')
+      }
+    } catch (e) {
+      toast.error('Network error')
+    } finally { setUploading(false) }
+  }
+
+  const handleDeleteMarket = async (id) => {
+    if (!window.confirm('Delete this resource?')) return
+    try {
+      const res = await fetch(`${API}/api/marketplace/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) {
+        toast.success('Deleted')
+        fetchMarketResources()
+      } else {
+        toast.error('Failed to delete')
+      }
+    } catch (e) { toast.error('Network error') }
+  }
+
+  const handleToggleMarketStatus = async (resObj) => {
+    try {
+      const res = await fetch(`${API}/api/marketplace/${resObj.id}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isFree: !resObj.isFree, price: resObj.price, isDownloadable: resObj.isDownloadable })
+      })
+      if (res.ok) {
+        toast.success('Status updated')
+        fetchMarketResources()
+      }
+    } catch (e) { toast.error('Network error') }
+  }
+
   return (
     <div className="page-body" style={{ maxWidth: 1100 }}>
 
@@ -170,6 +248,7 @@ export default function AdminDashboard() {
       <div className="tabs" style={{ marginBottom: '1.5rem' }}>
         {[
           { id: 'upload', label: 'Upload Content', icon: Upload },
+          { id: 'marketplace', label: 'Marketplace', icon: FileText },
           { id: 'documents', label: `Knowledge Base (${documents.length})`, icon: BookOpen },
           { id: 'system', label: 'System', icon: Server },
         ].map(t => {
@@ -282,6 +361,83 @@ export default function AdminDashboard() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* ── TAB: Marketplace ───────────────────────────────────── */}
+      {tab === 'marketplace' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="card" style={{ padding: '2rem' }}>
+            <h3 style={{ fontWeight: 700, marginBottom: '0.4rem', fontSize: '1.1rem' }}>Upload New Resource</h3>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
+              Upload PDFs directly for students. They will appear in the "Other PDFs" section in the Library. Free users will get a 2-page preview for paid content.
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>Document Title *</label>
+                <input className="input" type="text" value={marketTitle} onChange={e => setMarketTitle(e.target.value)} />
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>PDF File *</label>
+                <input className="input" type="file" accept=".pdf" onChange={e => {
+                  if (e.target.files?.[0]) {
+                    setMarketFile(e.target.files[0])
+                    if (!marketTitle) setMarketTitle(e.target.files[0].name.replace(/\.[^/.]+$/, ''))
+                  }
+                }} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '2rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={marketIsFree} onChange={e => setMarketIsFree(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
+                <span style={{ fontSize: '0.9rem' }}>Is Free?</span>
+              </label>
+              
+              {!marketIsFree && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ fontSize: '0.9rem' }}>Price (₹):</span>
+                  <input type="number" className="input" style={{ width: 100, padding: '0.2rem 0.5rem' }} value={marketPrice} onChange={e => setMarketPrice(e.target.value)} />
+                </label>
+              )}
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={marketIsDownloadable} onChange={e => setMarketIsDownloadable(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
+                <span style={{ fontSize: '0.9rem' }}>Allow Download</span>
+              </label>
+            </div>
+
+            <button className="btn btn-primary" onClick={handleUploadMarket} disabled={uploading || !marketFile || !marketTitle}>
+              {uploading ? 'Uploading...' : 'Upload Resource'}
+            </button>
+          </div>
+
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <h3 style={{ fontWeight: 700, marginBottom: '1rem' }}>Uploaded Resources</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {marketResources.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No resources uploaded yet.</p> : null}
+              {marketResources.map(r => (
+                <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', background: 'var(--bg-secondary)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{r.title}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      {r.isFree ? <span style={{ color: 'var(--success)' }}>Free</span> : <span style={{ color: 'var(--warning)' }}>Paid (₹{r.price})</span>} • 
+                      {r.isDownloadable ? ' Downloadable' : ' View Only'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button className="btn btn-secondary btn-sm" onClick={() => handleToggleMarketStatus(r)}>
+                      {r.isFree ? 'Make Paid' : 'Make Free'}
+                    </button>
+                    <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: 'var(--danger)' }} onClick={() => handleDeleteMarket(r.id)}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

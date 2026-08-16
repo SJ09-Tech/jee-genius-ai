@@ -125,3 +125,15 @@ model StudentNoteChunk {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+model AdminUploadedResource {
+  id             String   @id @default(uuid())
+  title          String
+  fileUrl        String
+  previewUrl     String?  // Optional, generated if paid
+  isFree         Boolean  @default(true)
+  price          Int      @default(0)
+  isDownloadable Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
