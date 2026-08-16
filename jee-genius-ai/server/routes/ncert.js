@@ -13,10 +13,11 @@ router.get('/books', auth, async (req, res) => {
     const path = require('path');
     
     const dbPath = path.join(__dirname, '../../jee database');
-    const classes = ['11th ncert'];
+    const classes = ['11th ncert', '12th ncert'];
     
     const grouped = {
-      'Class 11': {}
+      'Class 11': {},
+      'Class 12': {}
     };
 
     classes.forEach((cls) => {
