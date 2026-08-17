@@ -12,6 +12,10 @@ export default function Library() {
   const [otherPdfs, setOtherPdfs] = useState([])
   const [loading, setLoading] = useState(true)
   const [activePdf, setActivePdf] = useState(null) // { title, url, isLocked, isDownloadable }
+  
+  // Folder navigation state
+  const [activeClassFolder, setActiveClassFolder] = useState(null)
+  const [activeSubjectFolder, setActiveSubjectFolder] = useState(null)
 
   useEffect(() => {
     fetchData()
@@ -112,52 +116,93 @@ export default function Library() {
         </div>
       )}
 
-      {/* NCERTs */}
-      {Object.entries(ncertBooks).map(([className, subjects]) => (
-        <div key={className} style={{ marginBottom: '3rem' }}>
-          <h2 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '1.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', color: 'var(--accent)' }}>
-            NCERT {className}
-          </h2>
+      {/* NCERT Folders */}
+      <div style={{ marginBottom: '3rem' }}>
+        <h2 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '1.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', color: 'var(--accent)' }}>
+          NCERT Books
+        </h2>
 
-          {Object.entries(subjects).map(([subject, docs]) => {
-            if (!docs || docs.length === 0) return null
-            return (
-              <div key={subject} style={{ marginBottom: '2rem', paddingLeft: '1rem' }}>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '1rem', color: 'var(--text-primary)' }}>
-                  {subject}
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
-                  {docs.map(doc => (
-                    <div key={doc.title} className="card hover-glow" style={{ padding: '1.2rem', display: 'flex', flexDirection: 'column', gap: '1rem', cursor: 'pointer' }} onClick={() => handleViewBook(doc, false)}>
-                      <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                        <div style={{ background: 'rgba(13, 148, 136, 0.1)', padding: '0.8rem', borderRadius: '0.5rem' }}>
-                          <Book size={24} style={{ color: 'var(--accent)' }} />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <h4 style={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
-                            {doc.title}
-                          </h4>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            {doc.chunks || 'PDF'}
-                          </span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--success)', background: 'rgba(16, 185, 129, 0.1)', padding: '0.2rem 0.5rem', borderRadius: '1rem' }}>
-                          Free
-                        </span>
-                        <button className="btn btn-secondary btn-sm" style={{ padding: '0.4rem' }}>
-                          Read
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+        {/* Level 1: Classes */}
+        {!activeClassFolder && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1rem' }}>
+            {Object.keys(ncertBooks).map(className => (
+              <div key={className} className="card hover-glow" style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', cursor: 'pointer' }} onClick={() => setActiveClassFolder(className)}>
+                <div style={{ background: 'rgba(13, 148, 136, 0.1)', padding: '1rem', borderRadius: '0.5rem' }}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                </div>
+                <div>
+                  <h4 style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{className}</h4>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{Object.keys(ncertBooks[className] || {}).length} Subjects</span>
                 </div>
               </div>
-            )
-          })}
-        </div>
-      ))}
+            ))}
+          </div>
+        )}
+
+        {/* Level 2: Subjects */}
+        {activeClassFolder && !activeSubjectFolder && (
+          <div>
+            <button className="btn btn-ghost btn-sm" style={{ marginBottom: '1rem' }} onClick={() => setActiveClassFolder(null)}>
+              ← Back to Classes
+            </button>
+            <h3 style={{ fontSize: '1.4rem', fontWeight: 600, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>
+              {activeClassFolder} Subjects
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1rem' }}>
+              {Object.keys(ncertBooks[activeClassFolder] || {}).map(subject => (
+                <div key={subject} className="card hover-glow" style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', cursor: 'pointer' }} onClick={() => setActiveSubjectFolder(subject)}>
+                  <div style={{ background: 'rgba(6, 182, 212, 0.1)', padding: '1rem', borderRadius: '0.5rem' }}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent-3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                  </div>
+                  <div>
+                    <h4 style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{subject}</h4>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{ncertBooks[activeClassFolder][subject]?.length || 0} PDFs</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Level 3: PDFs */}
+        {activeClassFolder && activeSubjectFolder && (
+          <div>
+            <button className="btn btn-ghost btn-sm" style={{ marginBottom: '1rem' }} onClick={() => setActiveSubjectFolder(null)}>
+              ← Back to Subjects
+            </button>
+            <h3 style={{ fontSize: '1.4rem', fontWeight: 600, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>
+              {activeClassFolder} — {activeSubjectFolder}
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
+              {(ncertBooks[activeClassFolder][activeSubjectFolder] || []).map(doc => (
+                <div key={doc.title} className="card hover-glow" style={{ padding: '1.2rem', display: 'flex', flexDirection: 'column', gap: '1rem', cursor: 'pointer' }} onClick={() => handleViewBook(doc, false)}>
+                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                    <div style={{ background: 'rgba(13, 148, 136, 0.1)', padding: '0.8rem', borderRadius: '0.5rem' }}>
+                      <Book size={24} style={{ color: 'var(--accent)' }} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <h4 style={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
+                        {doc.title}
+                      </h4>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {doc.chunks || 'PDF'}
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--success)', background: 'rgba(16, 185, 129, 0.1)', padding: '0.2rem 0.5rem', borderRadius: '1rem' }}>
+                      Free
+                    </span>
+                    <button className="btn btn-secondary btn-sm" style={{ padding: '0.4rem' }}>
+                      Read
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {Object.keys(ncertBooks).length === 0 && otherPdfs.length === 0 && (
         <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--text-muted)' }}>
