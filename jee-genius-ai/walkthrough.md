@@ -19,4 +19,10 @@ I have completed the final pieces of your revenue model. The web app is now full
 - Displays all registered users with their details (Name, Email, Plan tier, and Join date).
 - **Remove Access**: Includes a secure delete action allowing you to permanently ban/remove any user directly from the dashboard. 
 
+## 5. Feedback & Notifications System
+- **For Users**: Added a "Give Feedback" button and a Bell notification icon in the top navigation bar. Users can submit compliments, report problems, and suggest features.
+- **For Admins**: Added a **Feedback & Updates** tab in the Admin Control Panel.
+  - Review all user feedback in a clean table and resolve them with one click.
+  - Broadcast notifications (like Feature Updates or Fixes) that instantly appear in the users' notification bells.
+
 Everything is running and ready for you to test!

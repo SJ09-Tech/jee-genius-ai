@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   Upload, FileText, Trash2, CheckCircle, AlertCircle,
   Users, Database, Zap, TrendingUp, RefreshCw,
-  BookOpen, Server, ShieldCheck, ChevronRight
+  BookOpen, Server, ShieldCheck, ChevronRight, MessageSquare, Send
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -44,7 +44,15 @@ export default function AdminDashboard() {
   const [marketPrice, setMarketPrice] = useState(0)
   const [marketIsDownloadable, setMarketIsDownloadable] = useState(true)
   const marketFileRef = useRef()
+  
+  // System / Feedback states
+  const [feedback, setFeedback] = useState([])
+  const [loadingFeedback, setLoadingFeedback] = useState(false)
+  const [notifTitle, setNotifTitle] = useState('')
+  const [notifMessage, setNotifMessage] = useState('')
+  const [broadcasting, setBroadcasting] = useState(false)
 
+  // Users state
   const [users, setUsers] = useState([])
   const [loadingUsers, setLoadingUsers] = useState(false)
 
@@ -57,6 +65,16 @@ export default function AdminDashboard() {
       })
       if (res.ok) setStats(await res.json())
     } catch (e) { /* silently fail */ }
+  }
+
+  const fetchFeedback = async () => {
+    setLoadingFeedback(true)
+    try {
+      const res = await fetch(`${API}/api/system/feedback`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) setFeedback(await res.json())
+    } catch (e) { /* silent */ } finally { setLoadingFeedback(false) }
   }
 
   const fetchDocuments = async () => {
@@ -106,6 +124,36 @@ export default function AdminDashboard() {
     } catch (e) {
       toast.error('Network error')
     }
+  }
+
+  const handleResolveFeedback = async (id) => {
+    try {
+      const res = await fetch(`${API}/api/system/feedback/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) {
+        toast.success('Feedback resolved/deleted')
+        setFeedback(feedback.filter(f => f.id !== id))
+      }
+    } catch (e) { toast.error('Error resolving feedback') }
+  }
+
+  const handleBroadcast = async () => {
+    if (!notifTitle || !notifMessage) return toast.error('Title and message are required')
+    setBroadcasting(true)
+    try {
+      const res = await fetch(`${API}/api/system/notifications`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ title: notifTitle, message: notifMessage })
+      })
+      if (res.ok) {
+        toast.success('Update broadcasted to all users!')
+        setNotifTitle('')
+        setNotifMessage('')
+      }
+    } catch (e) { toast.error('Error broadcasting notification') } finally { setBroadcasting(false) }
   }
 
   const handleFileChange = (e) => {
@@ -284,6 +332,7 @@ export default function AdminDashboard() {
           { id: 'marketplace', label: 'Marketplace', icon: FileText },
           { id: 'documents', label: `Knowledge Base (${documents.length})`, icon: BookOpen },
           { id: 'users', label: 'Users', icon: Users },
+          { id: 'feedback', label: 'Feedback & Updates', icon: MessageSquare },
           { id: 'system', label: 'System', icon: Server },
         ].map(t => {
           const Icon = t.icon
@@ -623,6 +672,112 @@ export default function AdminDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: Feedback & Updates ───────────────────────────────────────── */}
+      {tab === 'feedback' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          
+          <div className="card" style={{ padding: '2rem' }}>
+            <h3 style={{ fontWeight: 700, fontSize: '1.2rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Send size={18} style={{ color: 'var(--accent)' }} /> Broadcast Update
+            </h3>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
+              Send a notification to all users. It will appear in their Bell icon menu.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <input 
+                type="text" 
+                className="input-field" 
+                placeholder="Notification Title (e.g., Feature Update: Analytics)"
+                value={notifTitle}
+                onChange={e => setNotifTitle(e.target.value)}
+              />
+              <textarea 
+                className="input-field" 
+                rows="3" 
+                placeholder="Notification Message..."
+                value={notifMessage}
+                onChange={e => setNotifMessage(e.target.value)}
+              />
+              <button 
+                className="btn btn-primary" 
+                style={{ alignSelf: 'flex-start' }}
+                onClick={handleBroadcast}
+                disabled={broadcasting}
+              >
+                {broadcasting ? 'Broadcasting...' : 'Broadcast Notification'}
+              </button>
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h3 style={{ fontWeight: 700, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <MessageSquare size={18} style={{ color: 'var(--accent)' }} /> User Feedback
+              </h3>
+              <button className="btn btn-secondary btn-sm" onClick={fetchFeedback}>
+                <RefreshCw size={14} className={loadingFeedback ? 'spin' : ''} /> Refresh
+              </button>
+            </div>
+            
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 600 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>User</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Type</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Message</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Date</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {feedback.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                        No feedback found.
+                      </td>
+                    </tr>
+                  ) : (
+                    feedback.map(f => (
+                      <tr key={f.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '1rem', fontWeight: 500 }}>
+                          <div>{f.user?.name || 'Unknown'}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>{f.user?.email}</div>
+                        </td>
+                        <td style={{ padding: '1rem' }}>
+                          <span style={{ 
+                            background: f.type === 'problem' ? 'rgba(239,68,68,0.1)' : f.type === 'compliment' ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)', 
+                            color: f.type === 'problem' ? 'var(--danger)' : f.type === 'compliment' ? 'var(--success)' : 'var(--warning)', 
+                            padding: '0.2rem 0.6rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase'
+                          }}>
+                            {f.type}
+                          </span>
+                        </td>
+                        <td style={{ padding: '1rem', fontSize: '0.9rem', color: 'var(--text-secondary)', maxWidth: 300, wordWrap: 'break-word' }}>
+                          {f.message}
+                        </td>
+                        <td style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                          {new Date(f.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        </td>
+                        <td style={{ padding: '1rem', textAlign: 'right' }}>
+                          <button
+                            onClick={() => handleResolveFeedback(f.id)}
+                            title="Resolve / Delete"
+                            style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                          >
+                            <CheckCircle size={14} style={{ color: 'var(--success)' }} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

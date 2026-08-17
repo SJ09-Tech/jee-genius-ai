@@ -24,6 +24,7 @@ app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/notes', require('./routes/notes'));
 app.use('/api/ncert', require('./routes/ncert'));
 app.use('/api/marketplace', require('./routes/marketplace'));
+app.use('/api/system', require('./routes/system'));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'SJ Tech Server is running' });
