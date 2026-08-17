@@ -105,4 +105,36 @@ router.get('/me', async (req, res) => {
   }
 });
 
+// Admin ONLY route to get all users
+router.get('/users', async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ error: 'No token' });
+
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+    
+    if (!user || user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      return res.status(403).json({ error: 'Access denied: Admin only' });
+    }
+
+    const allUsers = await prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        plan: true,
+        targetRank: true,
+        examYear: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    res.json(allUsers);
+  } catch (err) {
+    res.status(500).json({ error: 'Server error fetching users' });
+  }
+});
+
 module.exports = router;

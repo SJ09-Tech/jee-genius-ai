@@ -45,7 +45,10 @@ export default function AdminDashboard() {
   const [marketIsDownloadable, setMarketIsDownloadable] = useState(true)
   const marketFileRef = useRef()
 
-  useEffect(() => { fetchStats(); fetchDocuments(); fetchMarketResources(); }, [])
+  const [users, setUsers] = useState([])
+  const [loadingUsers, setLoadingUsers] = useState(false)
+
+  useEffect(() => { fetchStats(); fetchDocuments(); fetchMarketResources(); fetchUsers(); }, [])
 
   const fetchStats = async () => {
     try {
@@ -73,6 +76,16 @@ export default function AdminDashboard() {
       })
       if (res.ok) setMarketResources(await res.json())
     } catch (e) { /* silently fail */ }
+  }
+
+  const fetchUsers = async () => {
+    setLoadingUsers(true)
+    try {
+      const res = await fetch(`${API}/api/auth/users`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) setUsers(await res.json())
+    } catch (e) { /* silently fail */ } finally { setLoadingUsers(false) }
   }
 
   const handleFileChange = (e) => {
@@ -250,6 +263,7 @@ export default function AdminDashboard() {
           { id: 'upload', label: 'Upload Content', icon: Upload },
           { id: 'marketplace', label: 'Marketplace', icon: FileText },
           { id: 'documents', label: `Knowledge Base (${documents.length})`, icon: BookOpen },
+          { id: 'users', label: 'Users', icon: Users },
           { id: 'system', label: 'System', icon: Server },
         ].map(t => {
           const Icon = t.icon
@@ -514,6 +528,70 @@ export default function AdminDashboard() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* ── TAB: Users ───────────────────────────────────────── */}
+      {tab === 'users' && (
+        <div className="card" style={{ padding: '1.5rem', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <h3 style={{ fontWeight: 700, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Users size={18} style={{ color: 'var(--accent)' }} /> Registered Users
+            </h3>
+            <button className="btn btn-secondary btn-sm" onClick={fetchUsers}>
+              <RefreshCw size={14} className={loadingUsers ? 'spin' : ''} /> Refresh List
+            </button>
+          </div>
+          
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 600 }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Name</th>
+                  <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Email</th>
+                  <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Plan</th>
+                  <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.length === 0 ? (
+                  <tr>
+                    <td colSpan="4" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                      No users found.
+                    </td>
+                  </tr>
+                ) : (
+                  users.map(u => (
+                    <tr key={u.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                      <td style={{ padding: '1rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 700 }}>
+                          {u.name?.charAt(0).toUpperCase()}
+                        </div>
+                        {u.name}
+                      </td>
+                      <td style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{u.email}</td>
+                      <td style={{ padding: '1rem' }}>
+                        <span style={{ 
+                          background: u.plan !== 'free' ? 'rgba(16,185,129,0.1)' : 'var(--bg-secondary)', 
+                          color: u.plan !== 'free' ? 'var(--success)' : 'var(--text-muted)', 
+                          padding: '0.25rem 0.6rem', 
+                          borderRadius: 999, 
+                          fontSize: '0.75rem', 
+                          fontWeight: 700,
+                          textTransform: 'uppercase'
+                        }}>
+                          {u.plan}
+                        </span>
+                      </td>
+                      <td style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                        {new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
