@@ -14,4 +14,9 @@ I have completed the final pieces of your revenue model. The web app is now full
 - Users can choose between the Pro and Annual plan, which opens the secure Razorpay payment modal.
 - Upon successful payment, the backend verifies the Razorpay signature and instantly upgrades the user's tier in the database, automatically unlocking all premium features (Mind Maps, Formulas, detailed PYQ solutions, Analytics, etc.).
 
+## 4. Admin Users Dashboard
+- Added a **Users** tab inside the Admin Control Panel.
+- Displays all registered users with their details (Name, Email, Plan tier, and Join date).
+- **Remove Access**: Includes a secure delete action allowing you to permanently ban/remove any user directly from the dashboard. 
+
 Everything is running and ready for you to test!

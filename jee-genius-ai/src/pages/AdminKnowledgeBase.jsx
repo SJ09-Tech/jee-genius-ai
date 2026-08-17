@@ -88,6 +88,26 @@ export default function AdminDashboard() {
     } catch (e) { /* silently fail */ } finally { setLoadingUsers(false) }
   }
 
+  const handleDeleteUser = async (userId, userName) => {
+    if (!window.confirm(`Are you sure you want to permanently delete user ${userName}?`)) return
+    
+    try {
+      const res = await fetch(`${API}/api/auth/users/${userId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      })
+      if (res.ok) {
+        toast.success('User removed successfully')
+        setUsers(users.filter(u => u.id !== userId))
+      } else {
+        const data = await res.json()
+        toast.error(data.error || 'Failed to remove user')
+      }
+    } catch (e) {
+      toast.error('Network error')
+    }
+  }
+
   const handleFileChange = (e) => {
     if (e.target.files?.[0]) {
       setFile(e.target.files[0])
@@ -551,12 +571,13 @@ export default function AdminDashboard() {
                   <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Email</th>
                   <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Plan</th>
                   <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Joined</th>
+                  <th style={{ padding: '0.75rem 1rem', fontWeight: 600, textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {users.length === 0 ? (
                   <tr>
-                    <td colSpan="4" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                    <td colSpan="5" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
                       No users found.
                     </td>
                   </tr>
@@ -585,6 +606,17 @@ export default function AdminDashboard() {
                       </td>
                       <td style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                         {new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </td>
+                      <td style={{ padding: '1rem', textAlign: 'right' }}>
+                        <button
+                          onClick={() => handleDeleteUser(u.id, u.name || u.email)}
+                          title="Remove user"
+                          style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.2)'; e.currentTarget.style.borderColor = 'var(--danger)' }}
+                          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)' }}
+                        >
+                          <Trash2 size={14} style={{ color: 'var(--danger)' }} />
+                        </button>
                       </td>
                     </tr>
                   ))

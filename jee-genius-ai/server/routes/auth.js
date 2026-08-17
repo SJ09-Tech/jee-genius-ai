@@ -137,4 +137,35 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// Admin ONLY route to delete a user
+router.delete('/users/:id', async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ error: 'No token' });
+
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const adminUser = await prisma.user.findUnique({ where: { id: decoded.userId } });
+    
+    if (!adminUser || adminUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      return res.status(403).json({ error: 'Access denied: Admin only' });
+    }
+
+    const targetUserId = req.params.id;
+    
+    // Prevent admin from deleting themselves
+    if (targetUserId === adminUser.id) {
+      return res.status(400).json({ error: 'Cannot delete your own admin account' });
+    }
+
+    await prisma.user.delete({
+      where: { id: targetUserId }
+    });
+
+    res.json({ message: 'User removed successfully' });
+  } catch (err) {
+    console.error('Error deleting user:', err);
+    res.status(500).json({ error: 'Server error deleting user' });
+  }
+});
+
 module.exports = router;
