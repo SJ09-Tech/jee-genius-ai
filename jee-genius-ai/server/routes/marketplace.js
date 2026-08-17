@@ -87,7 +87,7 @@ router.post('/upload', auth, upload.single('document'), async (req, res) => {
 // GET /api/marketplace
 router.get('/', auth, async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    const user = await prisma.user.findUnique({ where: { id: req.user.userId } });
     const resources = await prisma.adminUploadedResource.findMany({
       orderBy: { createdAt: 'desc' }
     });

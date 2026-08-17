@@ -29,7 +29,7 @@ export function canQuery(plan = 'free') {
 }
 
 // Core SJ Tech Core call
-async function callSJTechCore(prompt) {
+async function callSJTechCore(prompt, type = 'general') {
   const token = localStorage.getItem('sjtech_token')
   if (!token) throw new Error('Please log in to use AI features.')
 
@@ -39,7 +39,7 @@ async function callSJTechCore(prompt) {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt, type }),
   })
 
   const data = await res.json()
@@ -75,7 +75,7 @@ export async function askJEETutor(userMessage, history = []) {
     .join('\n')
   const prompt = `${JEE_CONTEXT}\nConversation:\n${historyText}\n\nStudent: ${userMessage}\n\nAnswer:`
   incrementCount()
-  return callSJTechCore(prompt)
+  return callSJTechCore(prompt, 'tutor')
 }
 
 export async function generateFormulaSheet(subject, chapter) {
@@ -171,7 +171,7 @@ Return ONLY valid JSON:
       "question": "Full question text",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "answer": "A",
-      "solution": "Step-by-step solution",
+      "solution": "Step-by-step solution (If user is on FREE plan, output exactly: 'Upgrade to Premium for step-by-step solutions.')",
       "marks": 4,
       "negative": -1,
       "difficulty": "medium",
@@ -182,7 +182,7 @@ Return ONLY valid JSON:
 
 Mix single/multiple/integer types. Mix difficulties. Return ONLY JSON.`
   incrementCount()
-  const raw = await callSJTechCore(prompt)
+  const raw = await callSJTechCore(prompt, 'mock')
   const match = raw.match(/\{[\s\S]*\}/)
   if (!match) throw new Error('Could not parse questions')
   return JSON.parse(match[0])

@@ -1,24 +1,36 @@
-# Dynamic NCERT PDF Integration Plan
+# JEE Genius AI: Progress & Next Steps
 
-Currently, the NCERT Library displays a static list of placeholder books. To fulfill your request of displaying actual PDFs directly from the `jee database` folder organized by chapter, I will implement the following:
+Welcome back! Here is a summary of the progress we've made so far and the roadmap for what's next.
 
-## Proposed Changes
+## Progress Made
+1. **Dynamic NCERT PDF Integration (Class 11 & 12):**
+   - Implemented dynamic folder scanning for the local `jee database`.
+   - The web app dynamically categorizes PDFs into subjects and uses their real filenames as chapter titles.
+   - Built a custom, in-browser full-screen PDF Viewer to read these native files directly.
+2. **Admin Library Marketplace:**
+   - Admins have a dedicated dashboard to upload Study Materials, set prices, and toggle Free/Paid constraints.
+   - Integrated `pdf-lib` on the backend to automatically slice the first 2 pages of any paid PDF to act as a secure preview for free users.
+   - Added yellow upgrade banners that prompt users to purchase the premium plan when interacting with paid content.
+3. **Monetization Architecture (Premium Gates):**
+   - The *Study Planner* and *Analytics* pages are strictly gated behind the `PremiumGate`, requiring users to upgrade.
+4. **Authentication & Session Management:**
+   - Robust tab-based Login & Sign Up flow with JWT authentication.
+   - Graceful fallback and error handling to ensure users are guided correctly.
 
-### 1. Backend: Serve Local Folders (`server/index.js`)
-- I will securely expose the `jee database` directory via a static file server route (`/ncert-pdfs`).
-- This will allow the web application to stream and display the PDFs natively in the browser without having to copy or duplicate the massive files.
+## What's Left (Next Steps)
+Based on your original requirement:
+> *"pyqs papers and questions should be available for free with only final answers of one word or one sentence but the premium paid user should get a step by step detailed solutions design this whole thing as a perfect model redy to generate revenue"*
 
-### 2. Backend: Dynamic Catalog (`server/routes/ncert.js`)
-- I will rewrite the `/api/ncert/books` endpoint to automatically scan your `jee database/11th ncert/extracted/` and `12th ncert/extracted/` folders.
-- It will read the folder structure (e.g. `chemistry part 1`, `maths`) and extract every `.pdf` file.
-- The title of the book in the UI will become the exact Chapter Name from the PDF filename (e.g., `STRUCTURE OF ATOM`).
+We still need to implement:
+1. **PYQ/Q&A Tiered Responses:** Modify the AI engine (`src/utils/aiCore.js`) to check the user's plan. If they are `free`, the prompt will instruct the AI to *only* return a one-sentence final answer. If `premium`, it will return a fully detailed step-by-step solution.
+2. **Premium Checkout Flow:** Currently, clicking "Upgrade" just takes the user to the Settings page. We need to integrate Razorpay directly so users can actually pay and transition from the `free` tier to the `premium` tier in the database.
+3. **Mind Maps & Formula Sheets:** Add the `PremiumGate` to the Mind Maps and Formula Sheets pages as you requested earlier, ensuring only paid users can access them.
 
-### 3. Frontend: Adapt Library UI (`src/pages/NCERTLibrary.jsx`)
-- The UI will be slightly updated to support the new dynamic structure (where we have multiple PDFs/chapters under specific subject volumes like "CHEMISTRY PART 1").
-- The PDF Viewer Modal will remain fully functional, allowing users to read the chapter page-by-page and download it for free.
+## Action Plan for Today
+I propose we tackle the **PYQ/Q&A Tiered Responses** and the **Premium Gates for Mind Maps/Formulas** right now. 
 
-## Impact
-- **No manual uploads required:** As you add or remove PDFs in the `jee database` folder, the web app will automatically update.
-- **Accurate Chapter Names:** The names in the app will reflect the exact filenames you have organized.
+### Open Questions
+- Do you approve moving forward with modifying the AI Tutor / PYQ Analyzer to restrict free users to short answers?
+- Would you like to tackle the Razorpay Payment Gateway integration today as well?
 
-Please approve this plan to proceed!
+Please review and click **Proceed** to approve this plan!

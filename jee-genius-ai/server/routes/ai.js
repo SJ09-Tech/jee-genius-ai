@@ -139,6 +139,16 @@ router.post('/generate', auth, async (req, res) => {
       console.error('RAG Search Error:', ragErr);
       // Fail gracefully and use normal prompt
     }
+    
+    // --- 3.7. TIERED LOGIC: RESTRICT FREE USERS ---
+    const { type } = req.body;
+    if (user.plan === 'free') {
+      if (type === 'tutor') {
+        augmentedPrompt += "\n\nIMPORTANT SYSTEM RULE: The student is on a FREE plan. You must ONLY provide the final answer in one word or one short sentence. DO NOT provide step-by-step solutions, explanations, or any other details.";
+      } else if (type === 'mock') {
+        augmentedPrompt += "\n\nIMPORTANT SYSTEM RULE: The student is on a FREE plan. For the 'solution' field in your JSON, you MUST output exactly: 'Upgrade to Premium for step-by-step solutions.' DO NOT provide the actual solution.";
+      }
+    }
 
     // 4. Make secure call to AI service
     if (!API_KEY) {

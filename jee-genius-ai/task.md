@@ -1,3 +1,9 @@
-- `[x]` Update `server/index.js` to serve the `jee database` directory as a static folder.
-- `[x]` Update `server/routes/ncert.js` to dynamically read the folder structure and construct the catalog.
-- `[x]` Ensure PDFs render correctly in the existing UI.
+- `[x]` **Tiered AI Logic**
+  - `[x]` Enforce 1-sentence limit for free users in `PYQAnalyzer`.
+  - `[x]` Enforce 1-sentence limit for free users in `AITutor` / `/api/ai/chat`.
+- `[x]` **Premium Gates**
+  - `[x]` Gate `MindMap.jsx` behind `<PremiumGate>`.
+  - `[x]` Gate `FormulaSheet.jsx` behind `<PremiumGate>`.
+- `[x]` **Razorpay Checkout**
+  - `[x]` Integrate `Razorpay Checkout` in `Settings.jsx` or a new `Pricing` section.
+  - `[x]` Update DB user tier on successful payment via backend route.

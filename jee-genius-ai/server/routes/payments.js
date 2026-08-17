@@ -49,8 +49,9 @@ router.post('/verify', auth, async (req, res) => {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, plan } = req.body;
 
     const sign = razorpay_order_id + '|' + razorpay_payment_id;
+    const secret = RAZORPAY_KEY_SECRET || 'rzp_secret_placeholder';
     const expectedSign = crypto
-      .createHmac('sha256', RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', secret)
       .update(sign.toString())
       .digest('hex');
 

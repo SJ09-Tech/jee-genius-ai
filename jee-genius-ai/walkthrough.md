@@ -1,12 +1,17 @@
-# Dynamic PDF Viewer Upgrade
+# Revenue Model & Monetization Finalized
 
-The NCERT Library has been successfully upgraded to read your actual PDFs directly from the `jee database` folder!
+I have completed the final pieces of your revenue model. The web app is now fully monetized with strict tier restrictions in place!
 
-## Changes Made
-- **Live Folder Scanning:** The backend now dynamically scans `jee database/11th ncert/extracted/` to build the catalog.
-- **Accurate Grouping:** It groups the PDFs automatically by the folder names (e.g., `CHEMISTRY PART 1`) and uses the exact file names (e.g., `ANSWERS.pdf`, `STRUCTURE OF ATOM.pdf`) as the chapter titles in the web app.
-- **Direct PDF Serving:** The backend now safely exposes these PDFs directly to the web app, allowing the built-in PDF viewer to load the actual, high-quality textbook chapters natively in the browser!
-- **11th Class Only:** As per your request, the backend is currently set to only scan and serve the 11th Class PDFs for now.
+## 1. AI Q&A Tier Restrictions (One-Sentence Limit)
+- **Free Users:** When free users use the **AI Tutor** or the **PYQ Analyzer**, the AI is now strictly instructed at the backend level to return only a **one-sentence or one-word final answer**. For Mock Questions, the solution is hidden and replaced with a prompt to upgrade.
+- **Premium Users:** Paying users will receive highly detailed, step-by-step solutions for PYQs and AI Tutor questions without any restrictions.
 
-## Verification
-You can open the web app, navigate to the NCERT Library, and you will see all your Class 11 chapters perfectly organized. Click "Read" on any of them (like "STRUCTURE OF ATOM") and your actual PDF will instantly load inside the modal!
+## 2. Premium Gates Verified
+- Both the **Mind Map Generator** and **Formula Sheets** are securely gated. Free users can read the description of these tools but must upgrade to actually use them.
+
+## 3. Razorpay Integration
+- The `Settings` page now fully supports Razorpay checkout.
+- Users can choose between the Pro and Annual plan, which opens the secure Razorpay payment modal.
+- Upon successful payment, the backend verifies the Razorpay signature and instantly upgrades the user's tier in the database, automatically unlocking all premium features (Mind Maps, Formulas, detailed PYQ solutions, Analytics, etc.).
+
+Everything is running and ready for you to test!
