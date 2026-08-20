@@ -4,7 +4,7 @@ import { useApp } from '../App'
 export default function PremiumGate({ featureName, description, children }) {
   const { user, navigate } = useApp()
   // Admin automatically gets premium access
-  const isPremium = user?.plan === 'pro' || user?.plan === 'annual' || user?.email === 'admin@sjtech.com'
+  const isPremium = user?.plan === 'pro' || user?.plan === 'annual' || user?.isAdmin
 
   if (isPremium) {
     return <>{children}</>

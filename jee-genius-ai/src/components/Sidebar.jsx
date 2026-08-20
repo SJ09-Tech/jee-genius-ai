@@ -83,7 +83,7 @@ export default function Sidebar({ open, onClose }) {
         {studentNav.map(item => {
           const Icon = item.icon
           const isActive = page === item.id
-          const isLocked = item.isPremium && user?.plan === 'free' && user?.email !== 'admin@sjtech.com'
+          const isLocked = item.isPremium && user?.plan === 'free' && !user?.isAdmin
           return (
             <button
               key={item.id}
