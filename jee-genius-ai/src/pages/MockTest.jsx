@@ -245,7 +245,7 @@ export default function MockTest() {
           </div>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             {[5, 10, 15, 20, 25].map(n => {
-              const isLocked = n > 5 && plan === 'free' && user?.email !== 'admin@sjtech.com'
+              const isLocked = n > 5 && plan === 'free' && !user?.isAdmin
               return (
                 <button key={n} onClick={() => {
                   if (isLocked) {

@@ -198,7 +198,7 @@ export default function PracticeWindow() {
               <Brain size={18} /> Detailed Solution
             </h4>
             
-            {user?.plan === 'free' && user?.email !== 'admin@sjtech.com' ? (
+            {user?.plan === 'free' && !user?.isAdmin ? (
               <>
                 <div style={{ fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.5rem' }}>
                   The correct answer is {q.answer}.
