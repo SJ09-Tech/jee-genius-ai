@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import PremiumGate from '../components/PremiumGate'
-import { Plus, Trash2, Save, FileText, Upload, CheckCircle, Brain, RefreshCw } from 'lucide-react'
+import { Plus, Trash2, Save, FileText, Upload, CheckCircle, Brain, RefreshCw, Eye, X, Download } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -19,6 +19,7 @@ export default function MyNotes() {
   const [uploading, setUploading] = useState(false)
   const [uploadResult, setUploadResult] = useState(null)
   const [dragOver, setDragOver] = useState(false)
+  const [previewFile, setPreviewFile] = useState(null)
   const fileRef = useRef()
 
   useEffect(() => { fetchNotes(); fetchUploads() }, [])
@@ -388,6 +389,13 @@ export default function MyNotes() {
                     {new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      onClick={() => setPreviewFile(u)}
+                      className="btn btn-ghost btn-sm"
+                      title="View"
+                    >
+                      <Eye size={15} />
+                    </button>
                     <a
                       href={`${API}${u.fileUrl}`}
                       target="_blank"
@@ -413,6 +421,28 @@ export default function MyNotes() {
           )}
         </div>
       )}
+      {/* ── PDF Preview Modal ─────────────────────────────────────── */}
+      {previewFile && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.8)', zIndex: 9999,
+          display: 'flex', flexDirection: 'column',
+          backdropFilter: 'blur(5px)'
+        }}>
+          <div style={{ padding: '1rem 2rem', background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>{previewFile.title}</div>
+            <button className="btn btn-ghost" onClick={() => setPreviewFile(null)}>
+              <X size={20} /> Close
+            </button>
+          </div>
+          <iframe 
+            src={`${API}${previewFile.fileUrl}`}
+            style={{ width: '100%', flex: 1, border: 'none', background: '#fff' }}
+            title={previewFile.title}
+          />
+        </div>
+      )}
+
     </div>
       </PremiumGate>
   )
