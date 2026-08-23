@@ -163,10 +163,10 @@ export default function MyNotes() {
           <FileText size={14} /> Text Notes {notes.length > 0 && `(${notes.length})`}
         </button>
         <button className={`tab ${tab === 'upload' ? 'active' : ''}`} onClick={() => setTab('upload')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <Upload size={14} /> Upload to AI
+          <Upload size={14} /> Upload My PDF
         </button>
         <button className={`tab ${tab === 'library' ? 'active' : ''}`} onClick={() => { setTab('library'); fetchUploads() }} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <Brain size={14} /> My AI Library {uploads.length > 0 && `(${uploads.length})`}
+          <Brain size={14} /> My PDFs {uploads.length > 0 && `(${uploads.length})`}
         </button>
       </div>
 
@@ -217,7 +217,7 @@ export default function MyNotes() {
           <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
             {activeNote ? (
               <>
-                <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+                <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }} className="no-print">
                   <input
                     type="text"
                     value={activeNote.title}
@@ -226,6 +226,9 @@ export default function MyNotes() {
                     placeholder="Note Title"
                   />
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => window.print()} title="Download PDF">
+                      <Download size={15} /> PDF
+                    </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => handleDeleteNote(activeNote.id)} title="Delete">
                       <Trash2 size={15} style={{ color: 'var(--danger)' }} />
                     </button>
@@ -234,7 +237,10 @@ export default function MyNotes() {
                     </button>
                   </div>
                 </div>
+                {/* Print Title (only visible when printing) */}
+                <h1 className="print-only" style={{ display: 'none' }}>{activeNote.title}</h1>
                 <textarea
+                  className="print-textarea"
                   value={activeNote.content}
                   onChange={e => setActiveNote({ ...activeNote, content: e.target.value })}
                   placeholder="Start writing your notes here…"
@@ -261,10 +267,9 @@ export default function MyNotes() {
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', marginBottom: '1.75rem', padding: '1rem 1.25rem', background: 'rgba(13,148,136,0.06)', border: '1px solid rgba(13,148,136,0.2)', borderRadius: 'var(--radius)' }}>
             <Brain size={20} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.3rem' }}>How Private Notes Work</div>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.3rem' }}>How Uploading Works</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                Upload your handwritten notes, class notes, or any PDF here. They get converted into a private AI knowledge base — <strong style={{ color: 'var(--text-primary)' }}>only you</strong> can access them.
-                Whenever you ask the AI Tutor a question, it will automatically check your notes first before searching the NCERT database.
+                Upload your handwritten notes, class notes, or any PDF here. They will be saved privately so you can view or download them later.
                 No other student can see or access your uploads.
               </div>
             </div>
@@ -296,7 +301,7 @@ export default function MyNotes() {
               transition: 'all 0.2s'
             }}
           >
-            <input ref={fileRef} type="file" accept=".pdf,.txt" style={{ display: 'none' }} onChange={handleFileChange} />
+            <input ref={fileRef} type="file" accept=".pdf,.txt,.doc,.docx,.ppt,.pptx" style={{ display: 'none' }} onChange={handleFileChange} />
             {file ? (
               <>
                 <CheckCircle size={32} style={{ color: 'var(--success)', marginBottom: '0.75rem' }} />
@@ -307,7 +312,7 @@ export default function MyNotes() {
               <>
                 <Upload size={32} style={{ color: 'var(--accent)', marginBottom: '0.75rem' }} />
                 <div style={{ fontWeight: 600, marginBottom: '0.3rem' }}>Drag & drop your notes here</div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>PDF or TXT — up to 20 MB</div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>PDF, DOCX, PPTX or TXT — up to 20 MB</div>
               </>
             )}
           </div>
@@ -319,8 +324,8 @@ export default function MyNotes() {
             disabled={!file || uploading || !uploadTitle.trim()}
           >
             {uploading
-              ? <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Embedding into Your Private AI…</>
-              : <><Brain size={16} /> Add to My Private AI Knowledge</>}
+              ? <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Uploading...</>
+              : <><Upload size={16} /> Upload My PDF</>}
           </button>
 
           {uploadResult && (
@@ -337,14 +342,14 @@ export default function MyNotes() {
         </div>
       )}
 
-      {/* ── TAB: My AI Library ───────────────────────────────────── */}
+      {/* ── TAB: My PDFs ───────────────────────────────────── */}
       {tab === 'library' && (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <h3 style={{ fontWeight: 700, fontSize: '1.05rem' }}>My Private AI Knowledge Base</h3>
+              <h3 style={{ fontWeight: 700, fontSize: '1.05rem' }}>My PDFs</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.2rem' }}>
-                These files are embedded privately — only your AI Tutor can access them
+                Privately uploaded files you can view and download.
               </p>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={fetchUploads}><RefreshCw size={14} /></button>
@@ -352,7 +357,7 @@ export default function MyNotes() {
 
           {uploads.length === 0 ? (
             <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <Brain size={48} style={{ opacity: 0.15, marginBottom: '1rem' }} />
+              <FileText size={48} style={{ opacity: 0.15, marginBottom: '1rem' }} />
               <p>No files uploaded yet.</p>
               <button className="btn btn-primary btn-sm" style={{ marginTop: '1rem' }} onClick={() => setTab('upload')}>
                 <Upload size={13} /> Upload your first note
@@ -360,13 +365,13 @@ export default function MyNotes() {
             </div>
           ) : (
             <div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 180px 50px', gap: '1rem', padding: '0.6rem 1.5rem', background: 'var(--bg-secondary)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                <div>Document</div><div>Chunks</div><div>Uploaded</div><div></div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 180px 100px', gap: '1rem', padding: '0.6rem 1.5rem', background: 'var(--bg-secondary)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <div>Document</div><div></div><div>Uploaded</div><div></div>
               </div>
               {uploads.map((u, i) => (
                 <div
                   key={i}
-                  style={{ display: 'grid', gridTemplateColumns: '1fr 120px 180px 50px', gap: '1rem', padding: '0.9rem 1.5rem', borderTop: '1px solid var(--border)', alignItems: 'center' }}
+                  style={{ display: 'grid', gridTemplateColumns: '1fr 120px 180px 100px', gap: '1rem', padding: '0.9rem 1.5rem', borderTop: '1px solid var(--border)', alignItems: 'center' }}
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-secondary)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
@@ -377,21 +382,31 @@ export default function MyNotes() {
                     <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{u.title}</span>
                   </div>
                   <div>
-                    <span style={{ background: 'rgba(139,92,246,0.1)', color: 'var(--accent-2)', padding: '0.2rem 0.55rem', borderRadius: 999, fontSize: '0.78rem', fontWeight: 700 }}>
-                      {u.chunks} chunks
-                    </span>
+                    {/* Empty placeholder for now */}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    {new Date(u.uploadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
-                  <button
-                    onClick={() => handleDeleteUpload(u.title)}
-                    style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.2)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.08)'}
-                  >
-                    <Trash2 size={13} style={{ color: 'var(--danger)' }} />
-                  </button>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <a
+                      href={`${API}${u.fileUrl}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-ghost btn-sm"
+                      title="Download"
+                    >
+                      <Download size={15} />
+                    </a>
+                    <button
+                      onClick={() => handleDeleteUpload(u.id)}
+                      style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.2)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.08)'}
+                      title="Delete"
+                    >
+                      <Trash2 size={13} style={{ color: 'var(--danger)' }} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

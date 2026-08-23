@@ -162,12 +162,24 @@ export default function TopBar({ onMenuClick }) {
       </div>
 
       {showFeedback && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(5px)',
-          display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000
-        }}>
-          <div className="card" style={{ width: '100%', maxWidth: 450, padding: '2rem', animation: 'fade-in 0.2s ease-out' }}>
+        <div 
+          onClick={() => setShowFeedback(false)}
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(5px)',
+            display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
+            padding: '1rem'
+          }}
+        >
+          <div 
+            className="card" 
+            onClick={(e) => e.stopPropagation()}
+            style={{ 
+              width: '100%', maxWidth: 450, padding: '2rem', 
+              animation: 'fade-in 0.2s ease-out',
+              maxHeight: '90vh', overflowY: 'auto'
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Give Feedback</h3>
               <button className="btn btn-ghost btn-sm" onClick={() => setShowFeedback(false)} style={{ padding: '0.2rem' }}>

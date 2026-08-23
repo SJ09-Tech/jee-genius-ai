@@ -153,60 +153,77 @@ router.get('/trend', auth, async (req, res) => {
   try {
     const userId = req.user.userId;
 
-    // A simplified trend calculation (aggregating mock scores by date)
-    const mockScores = await prisma.mockTestScore.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' }
-    });
+    // Generate last 7 days dates
+    const last7Days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      last7Days.push(d.toISOString().split('T')[0]);
+    }
 
-// Group by date
-    const dailyMap = {};
-    mockScores.forEach(score => {
-      const date = score.createdAt.toISOString().split('T')[0];
-      if (!dailyMap[date]) dailyMap[date] = { date, totalScore: 0, totalMax: 0, count: 0 };
-      dailyMap[date].totalScore += score.score;
-      dailyMap[date].totalMax += score.total;
-      dailyMap[date].count += 1;
-    });
-
-    const daily = Object.values(dailyMap).map(d => ({
-      date: d.date,
-      avgScore: Math.round((d.totalScore / d.totalMax) * 100),
-      count: d.count
-    }));
-
-    // Aggregate Subject Breakdown from PYQAttempts
     const pyqAttempts = await prisma.pYQAttempt.findMany({ where: { userId } });
-    const subjectMap = {};
-    const subjectsList = ['Physics', 'Chemistry', 'Mathematics'];
-    subjectsList.forEach(s => subjectMap[s] = { subject: s, correct: 0, total: 0 });
+    const mockScores = await prisma.mockTestScore.findMany({ where: { userId } });
+
+    // 1. Daily Trend
+    const dailyMap = {};
+    last7Days.forEach(date => {
+      dailyMap[date] = { date, count: 0, correct: 0 };
+    });
 
     pyqAttempts.forEach(p => {
-      if (subjectMap[p.subject]) {
-        subjectMap[p.subject].total += 1;
-        if (p.isCorrect) subjectMap[p.subject].correct += 1;
+      const date = p.createdAt.toISOString().split('T')[0];
+      if (dailyMap[date]) {
+        dailyMap[date].count += 1;
+        if (p.isCorrect) dailyMap[date].correct += 1;
       }
     });
 
-    const subjectBreakdown = subjectsList.map(s => {
-      const total = subjectMap[s].total;
-      const correct = subjectMap[s].correct;
+    mockScores.forEach(score => {
+      const date = score.createdAt.toISOString().split('T')[0];
+      if (dailyMap[date]) {
+        dailyMap[date].count += score.total;
+        dailyMap[date].correct += score.score;
+      }
+    });
+
+    const daily = last7Days.map(date => {
+      const d = dailyMap[date];
       return {
-        subject: s,
-        accuracy: total > 0 ? Math.round((correct / total) * 100) : 0,
-        solved: total
+        date,
+        avgScore: d.count > 0 ? Math.round((d.correct / d.count) * 100) : 0,
+        questions: d.count
       };
     });
 
-    // Dummy question types for now (since we don't track type in DB yet)
-    const questionTypes = [
-      { name: 'Single Choice', value: 55 },
-      { name: 'Multiple Choice', value: 15 },
-      { name: 'Integer Type', value: 20 },
-      { name: 'Match the Following', value: 10 }
-    ];
+    // 2. Topic Breakdown (Weak/Moderate/Strong)
+    const topicMap = {};
+    
+    // Add PYQs to topics
+    pyqAttempts.forEach(p => {
+      const ch = p.chapter || 'General';
+      if (ch === 'General') return;
+      if (!topicMap[ch]) topicMap[ch] = { subject: p.subject, chapter: ch, correct: 0, total: 0 };
+      topicMap[ch].total += 1;
+      if (p.isCorrect) topicMap[ch].correct += 1;
+    });
 
-    res.json({ daily, subjectBreakdown, questionTypes });
+    // Add Mock Tests to topics
+    mockScores.forEach(score => {
+      const ch = score.chapter || 'General';
+      if (ch === 'General') return;
+      if (!topicMap[ch]) topicMap[ch] = { subject: score.subject, chapter: ch, correct: 0, total: 0 };
+      topicMap[ch].total += score.total;
+      topicMap[ch].correct += score.score;
+    });
+
+    const topicBreakdown = Object.values(topicMap).map(t => ({
+      subject: t.subject,
+      chapter: t.chapter,
+      accuracy: t.total > 0 ? Math.round((t.correct / t.total) * 100) : 0,
+      solved: t.total
+    }));
+
+    res.json({ daily, topicBreakdown });
   } catch (err) {
     console.error('Trend Error:', err);
     res.status(500).json({ error: 'Failed to fetch trends' });

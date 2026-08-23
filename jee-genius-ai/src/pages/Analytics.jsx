@@ -5,19 +5,15 @@ import { TrendingUp, BarChart3, Target, Zap, Brain } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
-  BarChart, Bar, RadarChart, Radar, PolarGrid, PolarAngleAxis,
-  PieChart, Pie, Cell, Legend
+  BarChart, Bar
 } from 'recharts'
 
 const SUBJECT_COLORS = { Physics: '#0d9488', Chemistry: '#06b6d4', Mathematics: '#14b8a6' }
-const PIE_COLORS = ['#0d9488', '#06b6d4', '#14b8a6', '#0f766e']
 
 export default function Analytics() {
   const { user, navigate } = useApp()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [aiInsight, setAiInsight] = useState('')
-  const [aiLoading, setAiLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
 
   useEffect(() => {
@@ -41,54 +37,22 @@ export default function Analytics() {
     fetchAll()
   }, [])
 
-  const generateInsight = async () => {
-    const token = localStorage.getItem('sjtech_token')
-    setAiLoading(true); setAiInsight('')
-    try {
-      const summary = `Student stats: ${data?.pyqsSolved || 0} PYQs solved, ${data?.mockTestsCount || 0} mock tests, ${data?.accuracy || 0}% overall accuracy, ${data?.streak || 0} day streak.`
-      const prompt = `You are JEE Genius AI. Analyse these student statistics and provide 3 key insights:
-${summary}
-Subject breakdown: ${JSON.stringify(data?.subjectBreakdown || [])}
 
-## 📊 Your Performance Analysis
-
-### Key Observations (3 bullet points)
-### What's Going Well
-### What Needs Attention
-### This Week's Priority
-
-Keep it under 200 words. Be specific, practical and motivating.`
-
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/ai/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ prompt })
-      })
-      const d = await res.json()
-      setAiInsight(d.text || '')
-    } catch (e) { toast.error('Could not generate insight') } finally { setAiLoading(false) }
-  }
 
   // Build trend data strictly from DB
   const trendData = (data?.daily || []).length > 0
     ? data.daily.slice(-14).map(d => ({ date: d.date?.slice(5) || d.date, score: d.avgScore || 0, questions: d.count || 0 }))
     : []
 
-  const subjectData = (data?.subjectBreakdown || []).length > 0
-    ? data.subjectBreakdown
-    : [{ subject: 'Physics', accuracy: 0, solved: 0 }, { subject: 'Chemistry', accuracy: 0, solved: 0 }, { subject: 'Mathematics', accuracy: 0, solved: 0 }]
-
-  const questionTypeData = (data?.questionTypes || []).length > 0
-    ? data.questionTypes
+  const topicData = (data?.topicBreakdown || []).length > 0
+    ? data.topicBreakdown
     : []
 
-  const radarData = subjectData.map(s => ({
-    subject: s.subject?.slice(0, 5) || '—',
-    accuracy: s.accuracy || 0,
-    fullMark: 100,
-  }))
+  const weakTopics = topicData.filter(t => t.accuracy < 40)
+  const moderateTopics = topicData.filter(t => t.accuracy >= 40 && t.accuracy <= 90)
+  const strongTopics = topicData.filter(t => t.accuracy > 90)
 
-  const TABS = ['overview', 'subjects', 'trends', 'ai insight']
+  const TABS = ['overview', 'topics', 'trends']
 
   if (loading) return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '1rem' }}>
@@ -137,7 +101,7 @@ Keep it under 200 words. Be specific, practical and motivating.`
 
       {/* Overview Tab */}
       {activeTab === 'overview' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
           <div className="card" style={{ padding: '1.5rem' }}>
             <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '1rem' }}>📅 Daily Questions Solved (Last 7 Days)</div>
             <ResponsiveContainer width="100%" height={220}>
@@ -150,64 +114,46 @@ Keep it under 200 words. Be specific, practical and motivating.`
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="card" style={{ padding: '1.5rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '1rem' }}>🎯 Answer Distribution</div>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={questionTypeData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} paddingAngle={4} dataKey="value">
-                  {questionTypeData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                </Pie>
-                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.78rem' }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginTop: '0.5rem' }}>
-              {questionTypeData.map((t, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                    <span style={{ color: 'var(--text-secondary)' }}>{t.name}</span>
-                  </div>
-                  <span style={{ fontWeight: 700, color: PIE_COLORS[i % PIE_COLORS.length] }}>{t.value}%</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
-      {/* Subjects Tab */}
-      {activeTab === 'subjects' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-          <div className="card" style={{ padding: '1.5rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '1rem' }}>📊 Subject-wise Accuracy</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {subjectData.map((s, i) => (
-                <div key={i}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 600, color: SUBJECT_COLORS[s.subject] || '#6366f1' }}>{s.subject}</span>
-                    <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontFamily: 'Space Grotesk', fontWeight: 800, color: s.accuracy >= 75 ? '#10b981' : s.accuracy >= 50 ? '#f59e0b' : '#ef4444' }}>{s.accuracy || 0}%</span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: '0.5rem' }}>{s.solved || 0} Qs</span>
-                    </div>
-                  </div>
-                  <div className="progress-bar">
-                    <div className="progress-fill" style={{ width: `${s.accuracy || 0}%`, background: SUBJECT_COLORS[s.subject] || '#0d9488' }} />
-                  </div>
-                </div>
-              ))}
+      {/* Topics Tab */}
+      {activeTab === 'topics' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          
+          <div className="card" style={{ padding: '1.5rem', borderLeft: '4px solid #ef4444' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#ef4444' }}>⚠️ Weak Topics ({'<'} 40% Accuracy)</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {weakTopics.length > 0 ? weakTopics.map((t, i) => (
+                <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'rgba(239,68,68,0.1)', color: '#ef4444', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}>
+                  {t.chapter} ({t.accuracy}%)
+                </span>
+              )) : <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No weak topics yet. Keep it up!</span>}
             </div>
           </div>
-          <div className="card" style={{ padding: '1.5rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '1rem' }}>📡 Skill Radar</div>
-            <ResponsiveContainer width="100%" height={260}>
-              <RadarChart data={radarData}>
-                <PolarGrid stroke="rgba(255,255,255,0.08)" />
-                <PolarAngleAxis dataKey="subject" tick={{ fill: '#64748b', fontSize: 12 }} />
-                <Radar name="Accuracy" dataKey="accuracy" stroke="#0d9488" fill="#0d9488" fillOpacity={0.25} />
-                <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(13,148,136,0.3)', borderRadius: 10, fontSize: '0.78rem' }} formatter={v => [`${v}%`, 'Accuracy']} />
-              </RadarChart>
-            </ResponsiveContainer>
+
+          <div className="card" style={{ padding: '1.5rem', borderLeft: '4px solid #f59e0b' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#f59e0b' }}>⚖️ Moderate Topics (40% - 90%)</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {moderateTopics.length > 0 ? moderateTopics.map((t, i) => (
+                <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'rgba(245,158,11,0.1)', color: '#f59e0b', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}>
+                  {t.chapter} ({t.accuracy}%)
+                </span>
+              )) : <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Solve more questions to build your profile.</span>}
+            </div>
           </div>
+
+          <div className="card" style={{ padding: '1.5rem', borderLeft: '4px solid #10b981' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#10b981' }}>💪 Strong Topics ({'>'} 90% Accuracy)</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {strongTopics.length > 0 ? strongTopics.map((t, i) => (
+                <span key={i} style={{ padding: '0.4rem 0.8rem', background: 'rgba(16,185,129,0.1)', color: '#10b981', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}>
+                  {t.chapter} ({t.accuracy}%)
+                </span>
+              )) : <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>You don't have any strong topics yet.</span>}
+            </div>
+          </div>
+
         </div>
       )}
 
@@ -227,38 +173,6 @@ Keep it under 200 words. Be specific, practical and motivating.`
           <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'var(--bg-secondary)', borderRadius: 10, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
             💡 <strong style={{ color: 'var(--text-primary)' }}>Tip:</strong> Solve at least 20 questions daily for consistent improvement. Track your score trend to spot plateaus early.
           </div>
-        </div>
-      )}
-
-      {/* AI Insight Tab */}
-      {activeTab === 'ai insight' && (
-        <div>
-          <button className="btn btn-primary" style={{ marginBottom: '1.25rem' }} onClick={generateInsight} disabled={aiLoading}>
-            {aiLoading ? <><span className="spinner" style={{ width: 15, height: 15, borderWidth: 2 }} /> Analysing…</> : <><Brain size={15} /> Generate AI Performance Insight</>}
-          </button>
-          {(aiLoading || aiInsight) && (
-            <div className="card" style={{ padding: '2rem' }}>
-              {aiLoading ? (
-                [90, 70, 85].map((w, i) => <div key={i} className="skeleton" style={{ height: 15, width: `${w}%`, borderRadius: 6, marginBottom: 12 }} />)
-              ) : (
-                <ReactMarkdown components={{
-                  h2: ({ children }) => <h2 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', fontSize: '1.1rem', margin: '1.2rem 0 0.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem' }}>{children}</h2>,
-                  h3: ({ children }) => <h3 style={{ color: '#10b981', fontSize: '0.92rem', margin: '0.9rem 0 0.35rem', fontWeight: 700 }}>{children}</h3>,
-                  strong: ({ children }) => <strong style={{ color: 'var(--text-primary)' }}>{children}</strong>,
-                  ul: ({ children }) => <ul style={{ paddingLeft: '1.3rem', margin: '0.4rem 0' }}>{children}</ul>,
-                  li: ({ children }) => <li style={{ marginBottom: '0.3rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>{children}</li>,
-                  p: ({ children }) => <p style={{ margin: '0.4rem 0', color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.8 }}>{children}</p>,
-                }}>{aiInsight}</ReactMarkdown>
-              )}
-            </div>
-          )}
-          {!aiLoading && !aiInsight && (
-            <div className="card" style={{ padding: '3rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🧠</div>
-              <div style={{ fontWeight: 700, marginBottom: '0.5rem' }}>Click the button to get your AI performance analysis</div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Our AI will analyse your streaks, accuracy, mock tests and give you 3 personalised insights.</div>
-            </div>
-          )}
         </div>
       )}
     </div>

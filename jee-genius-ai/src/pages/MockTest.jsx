@@ -4,12 +4,8 @@ import { generateMockQuestions, canQuery } from '../utils/aiCore'
 import QueryLimitBanner from '../components/QueryLimitBanner'
 import toast from 'react-hot-toast'
 import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
+import { SUBJECTS } from '../utils/chapters'
 
-const SUBJECTS = {
-  Physics: ['Mechanics','Laws of Motion','Work Energy Power','Rotational Motion','Thermodynamics','Electrostatics','Current Electricity','Optics','Modern Physics'],
-  Chemistry: ['Mole Concept','Atomic Structure','Ionic Equilibrium','Electrochemistry','Organic Mechanisms','Hydrocarbons','Chemical Kinetics'],
-  Mathematics: ['Calculus','Integration','Coordinate Geometry','Vectors','Algebra','Complex Numbers','Probability','Trigonometry'],
-}
 const COLORS = { Physics: '#3b82f6', Chemistry: '#10b981', Mathematics: '#f59e0b' }
 
 export default function MockTest() {

@@ -7,12 +7,8 @@ import QueryLimitBanner from '../components/QueryLimitBanner'
 import ReactMarkdown from 'react-markdown'
 import toast from 'react-hot-toast'
 import { Download, Zap, Lock } from 'lucide-react'
+import { SUBJECTS } from '../utils/chapters'
 
-const SUBJECTS = {
-  Physics: ['Mechanics','Kinematics','Laws of Motion','Work Energy Power','Rotational Motion','Gravitation','SHM','Waves','Thermodynamics','Electrostatics','Current Electricity','Magnetic Effects','EMI & AC','Optics','Modern Physics','Semiconductors'],
-  Chemistry: ['Mole Concept','Atomic Structure','Chemical Bonding','States of Matter','Thermodynamics','Equilibrium','Ionic Equilibrium','Electrochemistry','Chemical Kinetics','Surface Chemistry','p-Block Elements','d-Block Elements','Coordination Compounds','Organic Chemistry Basics','Hydrocarbons','Haloalkanes','Alcohols & Ethers','Aldehydes & Ketones','Carboxylic Acids','Amines','Polymers','Biomolecules'],
-  Mathematics: ['Sets & Relations','Complex Numbers','Quadratic Equations','Sequences & Series','Permutation & Combination','Binomial Theorem','Matrices & Determinants','Differential Calculus','Integral Calculus','Differential Equations','Coordinate Geometry','Straight Lines','Circles','Conics','Vectors','3D Geometry','Probability','Statistics','Trigonometry'],
-}
 const COLORS = { Physics: '#3b82f6', Chemistry: '#10b981', Mathematics: '#f59e0b' }
 
 export default function FormulaSheet() {

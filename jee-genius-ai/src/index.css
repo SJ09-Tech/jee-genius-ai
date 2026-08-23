@@ -618,3 +618,38 @@ textarea.input { resize: vertical; min-height: 100px; }
   .page-body { padding: 1rem; }
   .page-header { padding: 1rem; }
 }
+
+/* Print styles */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .sidebar, .tabs, .no-print, .btn, .page-header {
+    display: none !important;
+  }
+  .main-content {
+    margin: 0 !important;
+  }
+  .print-only {
+    display: block !important;
+    font-size: 24pt;
+    margin-bottom: 20pt;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 10pt;
+  }
+  .print-textarea {
+    border: none !important;
+    background: none !important;
+    color: #000 !important;
+    height: auto !important;
+    overflow: visible !important;
+    white-space: pre-wrap !important;
+    font-size: 12pt !important;
+  }
+  .card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

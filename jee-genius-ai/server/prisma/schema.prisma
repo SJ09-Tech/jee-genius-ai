@@ -27,6 +27,7 @@ model User {
   bookmarks        Bookmark[]
   studentNotes     StudentNote[]
   studentNoteChunks StudentNoteChunk[]
+  userFiles        UserFile[]
   feedbacks        Feedback[]
 }
 
@@ -145,6 +146,15 @@ model Feedback {
   type      String   // compliment, problem, suggestion
   message   String   @db.Text
   status    String   @default("new") // new, resolved
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserFile {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  fileUrl   String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

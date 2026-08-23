@@ -6,11 +6,7 @@ import QueryLimitBanner from '../components/QueryLimitBanner'
 import toast from 'react-hot-toast'
 import { Zap, GitBranch, RefreshCw } from 'lucide-react'
 
-const POPULAR_TOPICS = [
-  'Newton\'s Laws of Motion', 'Electrostatics', 'Organic Chemistry', 'Calculus',
-  'Atomic Structure', 'Vectors & 3D Geometry', 'Thermodynamics', 'Chemical Bonding',
-  'Coordinate Geometry', 'Magnetic Effects of Current', 'Ionic Equilibrium', 'Optics',
-]
+import { SUBJECTS } from '../utils/chapters'
 
 function MindMapNode({ node, depth = 0 }) {
   const isCenter = depth === 0
@@ -97,27 +93,22 @@ export default function MindMap() {
       {/* Input */}
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
         <div style={{ display: 'flex', gap: '1rem' }}>
-          <input
+          <select
             className="input"
-            placeholder="Enter any JEE topic (e.g. Electrostatics, Organic Chemistry, Calculus...)"
             value={topic}
             onChange={e => setTopic(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && generate()}
             style={{ flex: 1 }}
-          />
-          <button className="btn btn-primary" onClick={() => generate()} disabled={loading} style={{ height: 46 }}>
+          >
+            <option value="">Select a chapter...</option>
+            {Object.entries(SUBJECTS).map(([subj, chapters]) => (
+              <optgroup key={subj} label={subj}>
+                {chapters.map(ch => <option key={ch} value={ch}>{ch}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <button className="btn btn-primary" onClick={() => generate()} disabled={loading || !topic} style={{ height: 46 }}>
             {loading ? <><span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> Mapping...</> : <><GitBranch size={16} /> Generate</>}
           </button>
-        </div>
-        <div style={{ marginTop: '1rem' }}>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.6rem', fontWeight: 600 }}>POPULAR TOPICS</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-            {POPULAR_TOPICS.map((t, i) => (
-              <button key={i} className="btn btn-ghost btn-sm" style={{ fontSize: '0.78rem', borderRadius: 999 }} onClick={() => generate(t)}>
-                {t}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
