@@ -1,23 +1,55 @@
-# Git ignore — ensures secrets and build artifacts are NEVER uploaded to GitHub
+﻿# ═══════════════════════════════════════════════════════════════
+# JEE Genius AI — .gitignore (jee-genius-ai)
+# SECURITY FIRST: This file ensures no credentials ever reach GitHub
+# ═══════════════════════════════════════════════════════════════
 
-# Environment files (NEVER commit these!)
+# ── 🔴 SECRETS — NEVER COMMIT THESE ─────────────────────────────
 .env
 .env.*
 *.env
 server/.env
+server/.env.local
+server/.env.production
+server/.env.staging
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
 
-# Dependencies
+# ── Node.js ──────────────────────────────────────────────────────
 node_modules/
 server/node_modules/
-
-# Build output
-dist/
-.vercel/
-
-# Logs
-*.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
 
-# OS files
+# ── Build output ─────────────────────────────────────────────────
+dist/
+build/
+.vercel/
+.netlify/
+
+# ── Database ─────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+prisma/dev.db
+prisma/*.db
+
+# ── Logs ─────────────────────────────────────────────────────────
+logs/
+*.log
+server/logs/
+
+# ── User uploads (never commit user data) ────────────────────────
+uploads/
+
+# ── OS / Editor ──────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+desktop.ini
+.vscode/settings.json
+*.swp
+*~
