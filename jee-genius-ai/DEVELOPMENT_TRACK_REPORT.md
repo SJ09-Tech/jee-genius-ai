@@ -1,0 +1,98 @@
+﻿# 🚀 JEE GENIUS AI - MASTER DEVELOPMENT TRACK REPORT
+
+**Project:** JEE Genius AI (Node.js / React Stack)
+**Objective:** A highly scalable, revenue-generating SaaS platform specifically built for JEE Main & Advanced preparation using AI.
+**Status:** Active Development
+**Rule:** *Every single line change, feature added, and architectural decision made from Day 1 must be documented here. This file is the single source of truth for the entire lifecycle.*
+
+---
+
+## 🏗️ PART 1: ARCHITECTURE & FOUNDATION
+
+### 1. Technology Stack Selection
+*   **Frontend:** React.js (Vite) for lightning-fast rendering.
+*   **Styling:** Tailwind CSS + Custom CSS (Glassmorphism design).
+*   **Backend:** Node.js with Express.js for scalable API routing.
+*   **Database:** SQLite (initially) migrated to **Sequelize ORM** for enterprise-grade schema management.
+*   **AI Engine:** Google Gemini (gemini-2.0-flash-exp) for high-speed, cost-effective reasoning.
+
+### 2. Database Schema (Sequelize Migration)
+*   **Users Table:** Stores `id`, `name`, `email`, `password` (bcrypt hashed), `isAdmin` (boolean), `plan` ('free', 'pro', 'annual'), `planExpiresAt`.
+*   **Subscriptions Table:** Tracks Razorpay `subscription_id`, `plan_id`, `status` (active/cancelled), `startDate`, `endDate`.
+*   **PaymentHistory Table:** Tracks every transaction, `amount`, `currency`, `status` (captured/failed), `order_id`, `payment_id`.
+*   **MockTestScores Table:** Tracks user performance (`subject`, `chapter`, `score`, `accuracy`, `timeTaken`).
+*   **Bookmarks Table:** Saves difficult PYQs for later revision.
+
+---
+
+## 🛠️ PART 2: CORE FEATURES DEVELOPED
+
+### 1. Authentication System (`server/middleware/auth.js`)
+*   **JWT Implementation:** Created stateless authentication. When a user logs in, a JWT token is generated and signed with `JWT_SECRET`.
+*   **Middleware:** The `verifyToken` middleware intercepts protected routes, extracts the Bearer token, decodes it, and attaches `req.user`.
+
+### 2. The AI Tutor Engine (`server/routes/ai.js`)
+*   **Gemini Integration:** Wired up `@google/generative-ai`.
+*   **System Prompting:** Enforced strict JEE-context prompting so the AI acts exclusively as an IIT JEE expert.
+*   **Rate Limiting & Cost Control:** Restricted AI endpoint spam to protect API quotas.
+
+### 3. Revenue & Subscription Infrastructure (`server/routes/payments.js`)
+*   **Razorpay Integration:** Set up the Razorpay SDK to handle Indian payments.
+*   **Subscription Creation:** Created routes to generate subscription links for the ₹299/mo (Pro) and ₹2499/yr (Annual) plans.
+*   **Webhook Listener:** Implemented the `/webhook` endpoint to automatically update a user's `plan` to 'pro' when Razorpay successfully captures a payment.
+*   **Premium Wrapping:** Created `wrap_premium2.cjs` to logically lock free users out of advanced features (like AI Mock Tests).
+
+### 4. Admin Revenue Dashboard (`src/pages/AdminRevenue.jsx`)
+*   **MRR & ARR Analytics:** Built a frontend dashboard that calculates Monthly Recurring Revenue (MRR) and Annual Run Rate (ARR) based on active subscribers.
+*   **User Management:** Admin table to view all signed-up users, their current plans, and the ability to manually override/upgrade plans.
+
+### 5. Frontend Interactive Features
+*   **Practice Window (`PracticeWindow.jsx`):** Developed the interface where students take mock tests, complete with a timer, question navigation, and real-time score calculation.
+*   **Bookmarks (`Bookmarks.jsx`):** A dedicated page where students can review questions they flagged as difficult.
+*   **Mind Maps (`MindMap.jsx`):** Visual learning tool interface for chapter breakdowns.
+
+---
+
+## 🐛 PART 3: CRITICAL BUG FIXES & OPTIMIZATIONS
+
+### 1. Database Locking Issue ("database is locked")
+*   **The Bug:** SQLite was crashing under concurrent read/write requests (e.g., saving a mock test while fetching user data).
+*   **The Fix:** Enabled **WAL (Write-Ahead Logging)** mode in SQLite via Sequelize configuration to allow simultaneous reading and writing.
+
+### 2. Admin Login Failure
+*   **The Bug:** The user reported "not letting me log in admin".
+*   **The Fix:** Ensured that the backend JWT generation correctly includes the `isAdmin` flag in the payload, and that the frontend routes accurately check this flag before redirecting to the `/admin` dashboard.
+
+---
+
+## 🚀 PART 4: ROADMAP & FUTURE RECORDS (TO-DO)
+
+*(All future changes will be logged below this point)*
+
+1.  **AI Cache Implementation:** We need to implement semantic caching on `ai.js` so repeated questions do not consume Gemini API tokens.
+2.  **NCERT Deep Dive:** Fully integrate the `ncert.js` route to fetch exact syllabus content to augment the AI's knowledge (RAG).
+3.  **Production Deployment:** Prepare Dockerfile and environment variables for deployment to AWS/Render/Vercel.
+
+---
+*Document initialized and locked as the Master Track Report.*
+
+## 🐍 PART 5: ARCHITECTURAL PIVOT - PYTHON MIGRATION (CURRENT PHASE)
+
+*   **Decision:** Migrated the backend from Node.js (Express) to Python (FastAPI). This decision was made to better align with the founder's learning path (Python) and to provide a native, industry-standard foundation for future AI integrations (like LangChain, TensorFlow, etc).
+*   **The "Lift and Shift":** 
+    *   The React frontend remains 100% unchanged.
+    *   The old Node.js backend was preserved and renamed to `server-node-legacy`.
+    *   A new `python-backend` directory was created using `uv` (the ultra-fast Python package manager).
+*   **Database Translation:** 
+    *   Migrated from Sequelize ORM to **SQLAlchemy ORM**.
+    *   Created `models.py` maintaining the exact schema (`User`, `MockTestScore`, etc.) to ensure a seamless transition. A new fresh SQLite `app.db` was instantiated.
+*   **Authentication Engine:** 
+    *   Migrated from `jsonwebtoken` + `bcryptjs` to `python-jose` + `passlib[bcrypt]`.
+    *   Created `routers/auth.py` with Pydantic models (`UserCreate`, `UserLogin`) to enforce strict API typing.
+*   **AI Engine & Security Middleware:** 
+    *   Created `routers/ai.py` utilizing the `google-generativeai` Python SDK.
+    *   Migrated the `wrap_premium2.cjs` logic into a FastAPI Dependency located in `security.py` (`verify_premium_user`).
+    *   This dependency intercepts requests at the route level, automatically blocking non-premium users from accessing Gemini.
+*   **Payments Integration:** 
+    *   Migrated the Razorpay integration into `routers/payments.py` using the official Razorpay Python SDK.
+*   **Educational Focus:** Every new Python file is heavily annotated with multiline comments comparing the Python concepts to their Node.js equivalents, serving as a direct learning resource for the founder.
