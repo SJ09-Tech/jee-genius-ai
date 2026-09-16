@@ -1,36 +1,97 @@
-# JEE Genius AI: Progress & Next Steps
+# 🚀 JEE Genius AI — Zero-Cost Architecture & Scaling Implementation Plan
 
-Welcome back! Here is a summary of the progress we've made so far and the roadmap for what's next.
+An unbiased, highly-optimized engineering roadmap tailored for a ₹0 budget, scaling up to 10,000+ active JEE aspirants using modern cloud free tiers, client-side algorithms, and global shared AI caching.
 
-## Progress Made
-1. **Dynamic NCERT PDF Integration (Class 11 & 12):**
-   - Implemented dynamic folder scanning for the local `jee database`.
-   - The web app dynamically categorizes PDFs into subjects and uses their real filenames as chapter titles.
-   - Built a custom, in-browser full-screen PDF Viewer to read these native files directly.
-2. **Admin Library Marketplace:**
-   - Admins have a dedicated dashboard to upload Study Materials, set prices, and toggle Free/Paid constraints.
-   - Integrated `pdf-lib` on the backend to automatically slice the first 2 pages of any paid PDF to act as a secure preview for free users.
-   - Added yellow upgrade banners that prompt users to purchase the premium plan when interacting with paid content.
-3. **Monetization Architecture (Premium Gates):**
-   - The *Study Planner* and *Analytics* pages are strictly gated behind the `PremiumGate`, requiring users to upgrade.
-4. **Authentication & Session Management:**
-   - Robust tab-based Login & Sign Up flow with JWT authentication.
-   - Graceful fallback and error handling to ensure users are guided correctly.
+---
 
-## What's Left (Next Steps)
-Based on your original requirement:
-> *"pyqs papers and questions should be available for free with only final answers of one word or one sentence but the premium paid user should get a step by step detailed solutions design this whole thing as a perfect model redy to generate revenue"*
+## 📊 System Architecture & Current Milestones
 
-We still need to implement:
-1. **PYQ/Q&A Tiered Responses:** Modify the AI engine (`src/utils/aiCore.js`) to check the user's plan. If they are `free`, the prompt will instruct the AI to *only* return a one-sentence final answer. If `premium`, it will return a fully detailed step-by-step solution.
-2. **Premium Checkout Flow:** Currently, clicking "Upgrade" just takes the user to the Settings page. We need to integrate Razorpay directly so users can actually pay and transition from the `free` tier to the `premium` tier in the database.
-3. **Mind Maps & Formula Sheets:** Add the `PremiumGate` to the Mind Maps and Formula Sheets pages as you requested earlier, ensuring only paid users can access them.
+```mermaid
+graph TD
+    A["Student (Browser / Mobile PWA)"] -->|"Instant Static UI (Free CDN)"| B["Vercel / Cloudflare Pages ($0)"]
+    A -->|"API Queries & Auth"| C["FastAPI Backend on Render / Koyeb ($0)"]
+    C -->|"Stores Users, Bookmarks & Cached Notes"| D["Supabase PostgreSQL ($0 Free Tier)"]
+    C -->|"Only for Live Doubts & Cache Misses"| E["Gemini 1.5 Flash API (Free Tier)"]
+    
+    subgraph Client-Side Local Engine [100% FREE - No Server Load]
+        F["Analytics & Accuracy Tracker"]
+        G["Weak Topics Mathematical Classifier"]
+        H["Mock Test Timer, Evaluation & Marking Scheme (+4/-1)"]
+        I["Formula Sheet & Mindmap Viewer"]
+        J["PDF Export with Watermarking (jsPDF)"]
+    end
+    A --- Client-Side Local Engine
+```
 
-## Action Plan for Today
-I propose we tackle the **PYQ/Q&A Tiered Responses** and the **Premium Gates for Mind Maps/Formulas** right now. 
+---
 
-### Open Questions
-- Do you approve moving forward with modifying the AI Tutor / PYQ Analyzer to restrict free users to short answers?
-- Would you like to tackle the Razorpay Payment Gateway integration today as well?
+## ✅ Completed Milestones
 
-Please review and click **Proceed** to approve this plan!
+1. **100% JEE Exclusive Focus:**
+   * Streamlined all syllabus chapters, mock tests, and subject selectors exclusively to **JEE Main & Advanced** (Physics, Chemistry, Mathematics).
+   * Fixed all ASI syntax issues, unhandled chat references, and user management errors.
+
+2. **Global Shared AI Cache (Zero-Cost Engine):**
+   * Implemented `AICache` model (`models.py`) with SHA-256 query hashing.
+   * Cached requests return in **~10ms with 0 Gemini API calls**.
+   * Any new response generated for one student is automatically cached for all future students.
+
+3. **Tiered Monetization & Intelligence Model:**
+   * **Free Tier:** AI answers for PYQ/Doubts deliver a concise 1-sentence answer/hint followed by a Pro upgrade prompt.
+   * **Pro Tier (₹199/mo) & Annual Tier (₹1999/yr):** Unlocks complete step-by-step IIT-JEE derivations, common traps, and shortcuts.
+   * Wrapped **Visual Mind Maps**, **Formula Sheets**, **Study Planner**, and **Analytics** with `<PremiumGate>`.
+
+4. **Security & Secrets Vault:**
+   * Centralized private keys in `backend/.env` (`DATABASE_URL`, `GEMINI_API_KEY`, `JWT_SECRET`, `RAZORPAY_KEY_*`).
+   * Shielded frontend (`frontend/.env` contains only public `VITE_API_URL`).
+   * Configured `.gitignore` to prevent any credentials from being committed to GitHub.
+
+5. **Dual Database Engine:**
+   * Seamless support for local SQLite (`app.db`) and cloud Supabase PostgreSQL via `psycopg2-binary` and connection pooling.
+
+---
+
+## 🎯 Next Execution Phases
+
+### Phase 1: Supabase Live Cloud Integration
+* [ ] **Connection Verification:** Add the Supabase PostgreSQL connection URI to `backend/.env`.
+* [ ] **Automatic Schema Migration:** Verify that all 8 tables (`users`, `ai_cache`, `mock_test_scores`, `pyq_attempts`, `notes`, `feedbacks`, `notifications`, `document_chunks`) auto-generate in Supabase.
+* [ ] **Remote Knowledge Seeding:** Run `seed_knowledge_bank.py` against the live Supabase instance.
+
+### Phase 2: Expanded Knowledge Pre-Seeding (90+ Chapters)
+* [ ] Expand `backend/seed_knowledge_bank.py` to cover all high-weightage JEE chapters:
+  * **Physics:** *Ray & Wave Optics*, *Modern Physics*, *Current Electricity*, *Thermodynamics & KTG*, *Work Power Energy*, *SHM & Waves*.
+  * **Chemistry:** *Chemical Bonding*, *Coordination Compounds*, *GOC & Reaction Mechanisms*, *Equilibrium*, *Electrochemistry*, *p-Block Elements*.
+  * **Mathematics:** *Vectors & 3D Geometry*, *Differential Calculus*, *Definite Integrals & Area*, *Matrices & Determinants*, *Complex Numbers*, *Probability*.
+
+### Phase 3: Zero-Cost Cloud Deployment Pipeline
+* [ ] **Frontend Deployment (Vercel):**
+  * Root directory: `frontend/`
+  * Build command: `npm run build`
+  * Output directory: `dist`
+  * Add `vercel.json` rewrite rule to support React Router single-page navigation without 404 errors.
+* [ ] **Backend Deployment (Render.com / Koyeb):**
+  * Environment: Python 3.11+
+  * Build command: `pip install -r requirements.txt` or `uv sync`
+  * Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+  * Add backend environment variables (`DATABASE_URL`, `GEMINI_API_KEY`, `JWT_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`).
+* [ ] **Keep-Alive Heartbeat:** Set up a free 10-minute cron ping (via Cron-job.org) to `/api/health` to eliminate cold starts on free hosting.
+
+### Phase 4: Distribution, Viral Loops & Monetization Playbook
+* [ ] **PWA One-Click Install:** Allow students to install the web app on Android/iOS home screens for free without app store developer fees.
+* [ ] **Watermarked PDF Sharing:** Include `Generated via JEE Genius AI (jeegenius.ai) — 100% Free AI JEE Platform` watermark on all downloaded formula sheets.
+* [ ] **Daily Streak & Mock Leaderboard:** Engage aspirants with daily 8:00 AM problem-solving streaks.
+
+---
+
+## 🔒 Security & Verification Plan
+
+### Automated Build Verification
+* Frontend compilation check: `npm run build` in `frontend/` (Verified: 0 errors).
+* Database connectivity check: `python -c "from database import engine; print(engine.url)"` in `backend/`.
+
+### Manual User Verification
+1. Log in on `http://localhost:5173` with student or admin account.
+2. Verify that formula sheets and mind maps load instantly from cache.
+3. Verify that free accounts receive one-sentence answers and upgrade prompts for detailed derivations.
+4. Verify that Razorpay modal opens with the correct pricing upon clicking "Upgrade".

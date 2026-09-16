@@ -96,3 +96,11 @@
 *   **Payments Integration:** 
     *   Migrated the Razorpay integration into `routers/payments.py` using the official Razorpay Python SDK.
 *   **Educational Focus:** Every new Python file is heavily annotated with multiline comments comparing the Python concepts to their Node.js equivalents, serving as a direct learning resource for the founder.
+
+## 🧹 PART 6: REPOSITORY RESTRUCTURING (MONOREPO)
+
+*   **Decision:** The project structure was historically scattered with React files at the root level and backend files nested inside a directory. To keep the project clean, scalable, and simple for the founder, the entire repository was restructured into a strict Monorepo format.
+*   **Structure:**
+    *   `frontend/`: The dedicated directory for all React code, configurations (`package.json`, `.env`), and Node modules.
+    *   `backend/`: The dedicated directory for all Python FastAPI code, configurations, and SQLite databases (previously named `python-backend`).
+*   **Startup Mechanism:** The old `run_python_stack.bat` was deleted and replaced with a unified `run_stack.bat` placed at the root level which correctly navigates into both directories to spin up both the Vite dev server and the Uvicorn server simultaneously.
