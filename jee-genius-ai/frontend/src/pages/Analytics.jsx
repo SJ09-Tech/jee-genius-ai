@@ -90,7 +90,7 @@ export default function Analytics() {
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
         {TABS.map(t => (
           <button key={t} onClick={() => setActiveTab(t)} style={{
-            padding: '0.4rem 1rem', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600,
+            padding: '0.4rem 1rem', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600,
             background: activeTab === t ? 'rgba(13,148,136,0.15)' : 'transparent',
             color: activeTab === t ? 'var(--accent)' : 'var(--text-muted)',
             borderBottom: activeTab === t ? '2px solid var(--accent)' : '2px solid transparent',
