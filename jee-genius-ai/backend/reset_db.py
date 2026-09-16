@@ -28,7 +28,6 @@ def reset_db():
     print("[RESET] Seeding admin account...")
     db = SessionLocal()
     try:
-        pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
         hashed_password = pwd_context.hash("admin@123")
         admin_user = models.User(
             name="Sarvajeet Admin",
