@@ -7,7 +7,7 @@ and recreates only the 8 clean, fresh FastAPI tables.
 from sqlalchemy import text
 from database import engine, Base, SessionLocal, DATABASE_URL
 import models
-from passlib.context import CryptContext
+from routers.auth import pwd_context
 from seed_knowledge_bank import seed_cache
 
 def purge_and_rebuild():

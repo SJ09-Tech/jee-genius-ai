@@ -7,7 +7,7 @@ and seeds the default admin user and high-yield AI knowledge bank.
 import os
 from database import engine, Base, SessionLocal, DATABASE_URL
 import models
-from passlib.context import CryptContext
+from routers.auth import pwd_context
 from seed_knowledge_bank import seed_cache
 
 def reset_db():
