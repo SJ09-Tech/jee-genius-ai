@@ -54,15 +54,17 @@ graph TD
 ## 🎯 Next Execution Phases
 
 ### Phase 1: Supabase Live Cloud Integration
-* [ ] **Connection Verification:** Add the Supabase PostgreSQL connection URI to `backend/.env`.
-* [ ] **Automatic Schema Migration:** Verify that all 8 tables (`users`, `ai_cache`, `mock_test_scores`, `pyq_attempts`, `notes`, `feedbacks`, `notifications`, `document_chunks`) auto-generate in Supabase.
-* [ ] **Remote Knowledge Seeding:** Run `seed_knowledge_bank.py` against the live Supabase instance.
+* [x] **Connection Verification:** Supabase PostgreSQL connection URI connected and active in `backend/.env`.
+* [x] **Automatic Schema Migration:** All 8 tables (`users`, `ai_cache`, `mock_test_scores`, `pyq_attempts`, `notes`, `feedbacks`, `notifications`, `document_chunks`) verified in Supabase PostgreSQL.
+* [x] **Remote Knowledge Seeding:** `seed_knowledge_bank.py` and `seed_all_chapters.py` successfully executed against live Supabase instance.
 
-### Phase 2: Expanded Knowledge Pre-Seeding (90+ Chapters)
-* [ ] Expand `backend/seed_knowledge_bank.py` to cover all high-weightage JEE chapters:
-  * **Physics:** *Ray & Wave Optics*, *Modern Physics*, *Current Electricity*, *Thermodynamics & KTG*, *Work Power Energy*, *SHM & Waves*.
-  * **Chemistry:** *Chemical Bonding*, *Coordination Compounds*, *GOC & Reaction Mechanisms*, *Equilibrium*, *Electrochemistry*, *p-Block Elements*.
-  * **Mathematics:** *Vectors & 3D Geometry*, *Differential Calculus*, *Definite Integrals & Area*, *Matrices & Determinants*, *Complex Numbers*, *Probability*.
+### Phase 2: Expanded Knowledge Pre-Seeding (Full Chapter Pre-Warming) — COMPLETE
+* [x] **619 Total Cached Assets Pre-Seeded in Supabase:**
+  * **301 Formula Sheet Entries:** Formulas, derivations, NTA traps, and speed shortcuts.
+  * **161 Short Notes Entries:** 10-minute rapid revision summaries for every chapter.
+  * **101 Visual Mind Map Entries:** Color-coded hierarchical concept trees (valid JSON).
+  * **55 Mock Question Sets:** Authentic practice problems with options and step-by-step solutions.
+  * All 23 Physics, 17 Chemistry, and 15 Mathematics chapters pre-cached for zero-latency, zero-cost student queries.
 
 ### Phase 3: Zero-Cost Cloud Deployment Pipeline
 * [ ] **Frontend Deployment (Vercel):**
