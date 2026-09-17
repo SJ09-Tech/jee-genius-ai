@@ -385,6 +385,7 @@ def seed_cache():
             prompt = str(item["prompt_template"])
             response = str(item["response"])
             keywords: list[str] = list(item.get("keywords", []))
+            subject = str(item.get("subject", "Physics"))
             primary_keyword = keywords[0] if keywords else "general"
             
             # Generate hashes for all associated keywords/prompts
@@ -394,6 +395,55 @@ def seed_cache():
                 make_hash("tutor", f"Explain {primary_keyword} formulas and concepts"),
                 make_hash("general", primary_keyword)
             ]
+
+            for kw in keywords:
+                hashes_to_seed.append(make_hash(feature_type, kw))
+                hashes_to_seed.append(make_hash(feature_type, f"Generate a comprehensive, high-yield JEE formula sheet for {subject} — {kw}"))
+                
+                # Match exact frontend formula prompt
+                frontend_formula_prompt = f"""Generate a complete revision formula & concept sheet for {subject} — {kw}.
+
+## {kw} — Key Formula & Concept Sheet
+
+### Essential Formulas & Laws
+List every important formula with clear variable definitions.
+
+### High-Yield Shortcuts & Constants
+### Top Traps & Common Exam Mistakes
+### Most Asked Question Patterns in Recent Exams
+
+Be thorough and use clean mathematical/chemical notation."""
+                hashes_to_seed.append(make_hash("formula", frontend_formula_prompt))
+
+                # Match exact frontend short notes prompt
+                frontend_notes_prompt = f"""Generate crisp revision notes for {subject} — {kw}.
+
+## {kw} — Quick Revision Notes
+
+### Core Concepts (5-7 bullet points)
+### Key Definitions & Principles
+### Important Relations & Rules
+### High-Weightage Subtopics
+### Rapid Revision Summary (Revise in 10 mins)
+
+Keep it concise, high-yield, and easy to review."""
+                hashes_to_seed.append(make_hash("notes", frontend_notes_prompt))
+
+                # Match exact frontend mindmap prompt
+                frontend_mindmap_prompt = f"""Create an exam-calibrated visual mind map for: "{kw}"
+
+Return ONLY valid JSON, no extra text:
+{{
+  "center": "{kw}",
+  "branches": [
+    {{
+      "name": "Branch Name",
+      "color": "#HEX",
+      "leaves": ["leaf 1", "leaf 2"]
+    }}
+  ]
+}}"""
+                hashes_to_seed.append(make_hash("mindmap", frontend_mindmap_prompt))
 
             for q_hash in hashes_to_seed:
                 existing = db.query(AICache).filter_by(query_hash=q_hash).first()

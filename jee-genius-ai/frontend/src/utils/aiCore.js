@@ -149,8 +149,7 @@ Return ONLY valid JSON, no extra text:
 
 export async function analyzePYQPattern(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `${context}
-Analyze the real Previous Year Question (PYQ) pattern for ${subject} — ${chapter} (last 10 years).
+  const prompt = `Analyze the real Previous Year Question (PYQ) pattern for ${subject} — ${chapter} (last 10 years).
 
 ## PYQ Pattern & Weightage Analysis: ${chapter}
 
@@ -164,13 +163,12 @@ Analyze the real Previous Year Question (PYQ) pattern for ${subject} — ${chapt
 ### 2-3 High-Yield Example Questions with Shortcuts
 ### Master Revision Strategy to Score Maximum Marks`
   incrementCount()
-  return callSJTechCore(prompt)
+  return callSJTechCore(prompt, 'pyq-analysis', context)
 }
 
 export async function generateMockQuestions(subject, chapter, count = 10, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `${context}
-Generate ${count} authentic, exam-standard questions for ${subject} — ${chapter}.
+  const prompt = `Generate ${count} authentic, exam-standard questions for ${subject} — ${chapter}.
 
 Return ONLY valid JSON:
 {
@@ -185,14 +183,14 @@ Return ONLY valid JSON:
       "marks": 4,
       "negative": -1,
       "difficulty": "medium",
-      "topic": "subtopic name"
+      "topic": "${chapter}"
     }
   ]
 }
 
 Ensure questions match the exact syllabus and pattern of this exam. Return ONLY JSON.`
   incrementCount()
-  const raw = await callSJTechCore(prompt, 'mock')
+  const raw = await callSJTechCore(prompt, 'mock', context)
   const match = raw.match(/\{[\s\S]*\}/)
   if (!match) throw new Error('Could not parse questions')
   return JSON.parse(match[0])
@@ -217,7 +215,7 @@ Return ONLY valid JSON:
 }
 
 Categories: Dates, Results, Pattern, Registration, General`
-  const raw = await callSJTechCore(prompt)
+  const raw = await callSJTechCore(prompt, 'news')
   const match = raw.match(/\{[\s\S]*\}/)
   if (!match) return { news: [] }
   return JSON.parse(match[0])
@@ -228,8 +226,7 @@ export const fetchLatestJEENews = fetchLatestExamNews;
 
 export async function generateYearlyPYQs(subject, year, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `${context}
-Generate 5 authentic Previous Year Questions (PYQs) for ${subject} from the year ${year}.
+  const prompt = `Generate 5 authentic Previous Year Questions (PYQs) for ${subject} from the year ${year}.
 
 Return ONLY valid JSON:
 {
@@ -244,7 +241,7 @@ Return ONLY valid JSON:
       "marks": 4,
       "negative": -1,
       "difficulty": "medium",
-      "topic": "subtopic name",
+      "topic": "${subject} PYQ",
       "year": "${year}"
     }
   ]
@@ -252,7 +249,7 @@ Return ONLY valid JSON:
 
 Ensure the questions are strictly accurate to the real ${year} paper. Return ONLY JSON.`
   incrementCount()
-  const raw = await callSJTechCore(prompt)
+  const raw = await callSJTechCore(prompt, 'pyq', context)
   const match = raw.match(/\{[\s\S]*\}/)
   if (!match) throw new Error('Could not parse questions')
   return JSON.parse(match[0])
