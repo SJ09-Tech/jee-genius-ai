@@ -43,9 +43,14 @@ export default function FormulaSheet() {
       setContent('')
       return
     }
-    const cached = localStorage.getItem(`jg_formula_${selectedExam}_${subject}_${chapter}`)
-    if (cached) setContent(cached)
-    else setContent('')
+    const cacheKey = `jg_formula_${selectedExam}_${subject}_${chapter}`
+    const cached = localStorage.getItem(cacheKey)
+    if (cached && !cached.includes('GEMINI_API_KEY') && !cached.includes('Topic: You are JEE Genius AI')) {
+      setContent(cached)
+    } else {
+      localStorage.removeItem(cacheKey)
+      setContent('')
+    }
   }, [selectedExam, subject, chapter])
 
   const generate = async () => {

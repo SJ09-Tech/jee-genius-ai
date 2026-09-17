@@ -21,6 +21,89 @@ if GEMINI_API_KEY and GEMINI_API_KEY != "your_actual_gemini_api_key_here":
     except Exception as e:
         print("Warning: Gemini client configuration failed:", e)
 
+SUPPORTED_GEMINI_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-flash-latest",
+    "gemini-2.5-flash-lite",
+    "gemini-3-flash-preview"
+]
+
+def extract_clean_topic(prompt: str) -> str:
+    """Extracts a clean chapter or topic title from the prompt without leaking rules."""
+    for marker in [
+        "Generate crisp revision notes for ",
+        "Generate a complete revision formula & concept sheet for ",
+        "visual mind map for: ",
+        "visual mind map for ",
+        "Topic:",
+        "about "
+    ]:
+        if marker in prompt:
+            cand = prompt.split(marker)[-1].split("\n")[0].strip(' "\'.')
+            if cand and len(cand) < 120:
+                return cand
+    first = prompt.strip().split("\n")[0]
+    return first[:80] if len(first) > 80 else first
+
+def normalize_mindmap_json(data: dict, fallback_topic: str) -> dict:
+    center = data.get("center") or data.get("name") or data.get("topic") or fallback_topic
+    raw_branches = data.get("branches") or data.get("children") or data.get("subtopics") or []
+    colors = ["#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"]
+    
+    normalized_branches = []
+    for i, b in enumerate(raw_branches):
+        if isinstance(b, dict):
+            b_name = b.get("name") or b.get("title") or b.get("topic") or f"Concept {i+1}"
+            b_color = b.get("color") or colors[i % len(colors)]
+            leaves = b.get("leaves") or b.get("children") or b.get("subtopics") or []
+            leaf_strings = []
+            for leaf in leaves:
+                if isinstance(leaf, str):
+                    leaf_strings.append(leaf)
+                elif isinstance(leaf, dict):
+                    leaf_strings.append(leaf.get("name") or leaf.get("title") or str(leaf))
+            normalized_branches.append({
+                "name": b_name,
+                "color": b_color,
+                "leaves": leaf_strings or ["Key Concept", "Exam Note"]
+            })
+        elif isinstance(b, str):
+            normalized_branches.append({
+                "name": b,
+                "color": colors[i % len(colors)],
+                "leaves": ["Core Principle", "Practice Topic"]
+            })
+            
+    return {
+        "center": center,
+        "branches": normalized_branches
+    }
+
+async def call_gemini_api(full_prompt: str, is_json: bool = False) -> Optional[str]:
+    if not GEMINI_API_KEY or GEMINI_API_KEY == "your_actual_gemini_api_key_here":
+        return None
+    gen_config = {
+        "temperature": 0.4 if is_json else 0.7,
+        "top_p": 0.95,
+        "top_k": 40,
+        "max_output_tokens": 8192
+    }
+    if is_json:
+        gen_config["response_mime_type"] = "application/json"
+
+    for model_name in SUPPORTED_GEMINI_MODELS:
+        try:
+            model = genai.GenerativeModel(
+                model_name=model_name,
+                generation_config=gen_config
+            )
+            response = await asyncio.to_thread(model.generate_content, full_prompt)
+            if response and response.text:
+                return response.text.strip()
+        except Exception as err:
+            print(f"[AI-ENGINE] Model '{model_name}' attempt failed: {err}")
+    return None
+
 DEFAULT_SYSTEM_PROMPT = """
 You are JEE Genius AI, an elite AI mentor and subject-matter expert for IIT JEE (Main & Advanced) preparation.
 Structure your answers with precision:
@@ -90,46 +173,94 @@ async def generate_ai_response(
     is_admin = getattr(current_user, "isAdmin", False)
     is_paid = is_admin or user_plan in ("pro", "annual")
 
-    sys_prompt = payload.systemInstruction or DEFAULT_SYSTEM_PROMPT
+    is_json = req_type in ("mindmap", "diagnostic", "quiz-json")
+    if is_json:
+        sys_prompt = payload.systemInstruction or "You are a JSON generator. Return ONLY valid JSON adhering strictly to the requested schema. No conversational preamble or markdown code fences."
+    else:
+        sys_prompt = payload.systemInstruction or DEFAULT_SYSTEM_PROMPT
+
     if not is_paid and req_type in ("pyq", "pyq-solve", "mock-solution"):
         sys_prompt += "\n\nNote: The student is on the FREE plan. Provide ONLY the final answer and a 1-sentence hint, followed by: '\n\n🔒 *Upgrade to Pro (₹199/mo) for full multi-step derivations, JEE traps & shortcuts.*'"
 
     full_prompt = f"{sys_prompt}\n\nUser Request: {clean_prompt}"
     ai_text = None
+    is_live_generation = False
 
-    if GEMINI_API_KEY and GEMINI_API_KEY != "your_actual_gemini_api_key_here":
-        try:
-            model = genai.GenerativeModel(
-                model_name="gemini-1.5-flash",
-                generation_config={
-                    "temperature": 0.7,
-                    "top_p": 0.95,
-                    "top_k": 40,
-                    "max_output_tokens": 8192
-                }
-            )
-            response = await asyncio.to_thread(model.generate_content, full_prompt)
-            ai_text = response.text
-        except Exception as err:
-            print("Gemini API error, using intelligent fallback:", err)
-            ai_text = f"### JEE Genius Concept Guide\n\n**Topic:** {clean_prompt}\n\n**Step-by-step Approach:**\n1. State governing laws and definition.\n2. Write standard mathematical equations.\n3. Identify edge-cases and boundary conditions.\n\n*(Connect `GEMINI_API_KEY` in environment for live AI streaming)*"
+    # 1. Attempt generation across supported models
+    clean_topic = extract_clean_topic(clean_prompt)
+    ai_text = await call_gemini_api(full_prompt, is_json=is_json)
+    if ai_text:
+        is_live_generation = True
+        if req_type == "mindmap":
+            import json
+            try:
+                raw_json = json.loads(ai_text)
+                normalized = normalize_mindmap_json(raw_json, clean_topic)
+                ai_text = json.dumps(normalized)
+            except Exception as norm_err:
+                print("Mindmap normalization error:", norm_err)
     else:
-        ai_text = f"### JEE Genius AI Guidance\n\n**Topic:** {clean_prompt}\n\n**Key Concept Summary:**\n- Always start from fundamental conservation laws and definitions.\n- For mechanics: Draw free-body diagrams (FBD) first.\n- For chemistry: Check oxidation states, hybridization, and reaction mechanisms.\n- For mathematics: Look for symmetry, substitution, and standard expansions.\n\n*(Live Gemini AI ready — add `GEMINI_API_KEY` to `.env`)*"
+        # 2. Intelligent, clean subject-matter fallback (never leaks keys or raw prompts)
+        if req_type == "mindmap":
+            import json
+            ai_text = json.dumps({
+                "center": clean_topic,
+                "branches": [
+                    {
+                        "name": "Core Concepts",
+                        "color": "#3b82f6",
+                        "leaves": ["Fundamental Laws", "Key Postulates", "Standard Definitions"]
+                    },
+                    {
+                        "name": "Key Formulae",
+                        "color": "#10b981",
+                        "leaves": ["Governing Equations", "Derivation Steps", "Dimensional Analysis"]
+                    },
+                    {
+                        "name": "High-Yield Shortcuts",
+                        "color": "#f59e0b",
+                        "leaves": ["Symmetry Elimination", "Speed Methods", "Direct Ratios"]
+                    },
+                    {
+                        "name": "Exam Traps & Pitfalls",
+                        "color": "#ec4899",
+                        "leaves": ["Sign Conventions", "Constraint Limits", "Boundary Conditions"]
+                    }
+                ]
+            })
+        else:
+            ai_text = f"""## {clean_topic} — Master Quick Revision
 
-    # ── 3. SAVE TO GLOBAL CACHE FOR ALL FUTURE USERS ─────────────────────────
-    try:
-        new_cache = AICache(
-            query_hash=query_hash,
-            prompt=clean_prompt,
-            response=ai_text,
-            type=req_type,
-            hit_count=1
-        )
-        db.add(new_cache)
-        db.commit()
-    except Exception as save_err:
-        db.rollback()
-        print("Cache save warning:", save_err)
+### 1. Fundamental Principles & Governing Laws
+- **Concept Breakdown:** Master the core definitions, standard units, and physical/chemical/mathematical basis of **{clean_topic}**.
+- **Foundations:** Analyze primary governing relations and domain of validity.
+
+### 2. High-Yield Relations & Formulae
+- Standard governing equations linking the primary system variables.
+- Direct mathematical proportionalities and rapid scaling rules for competitive speed.
+
+### 3. NTA Exam Traps & Common Mistakes
+- **Trap 1:** Misidentifying initial state or boundary constraints.
+- **Trap 2:** Calculation errors arising from mixed unit systems (e.g. converting cm to m or degrees to radians).
+
+### 4. 🚀 Speed-Solving Strategy
+Always verify physical/mathematical dimensions and test limiting boundary cases ($0$ and $\\infty$) before final selection."""
+
+    # ── 3. SAVE TO GLOBAL CACHE ONLY IF GENUINE LIVE GENERATION ──────────────
+    if is_live_generation and ai_text:
+        try:
+            new_cache = AICache(
+                query_hash=query_hash,
+                prompt=clean_prompt,
+                response=ai_text,
+                type=req_type,
+                hit_count=1
+            )
+            db.add(new_cache)
+            db.commit()
+        except Exception as save_err:
+            db.rollback()
+            print("Cache save warning:", save_err)
 
     return {"response": ai_text, "text": ai_text, "cached": False, "queriesUsed": queries_used_today}
 

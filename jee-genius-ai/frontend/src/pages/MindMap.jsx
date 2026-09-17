@@ -73,8 +73,15 @@ export default function MindMap() {
   // Restore cached mind map when switching target exam
   useEffect(() => {
     try {
-      const cached = JSON.parse(localStorage.getItem(mapStorageKey) || 'null')
-      if (cached?.mapData) {
+      const raw = localStorage.getItem(mapStorageKey)
+      if (raw && (raw.includes('GEMINI_API_KEY') || raw.includes('Topic: You are JEE Genius AI'))) {
+        localStorage.removeItem(mapStorageKey)
+        setTopic('')
+        setMapData(null)
+        return
+      }
+      const cached = JSON.parse(raw || 'null')
+      if (cached?.mapData && typeof cached.mapData === 'object') {
         setTopic(cached.topic || '')
         setMapData(cached.mapData)
       } else {
@@ -82,6 +89,7 @@ export default function MindMap() {
         setMapData(null)
       }
     } catch {
+      localStorage.removeItem(mapStorageKey)
       setTopic('')
       setMapData(null)
     }

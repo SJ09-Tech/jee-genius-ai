@@ -29,7 +29,7 @@ export function canQuery(plan = 'free') {
 }
 
 // Core SJ Tech Core call
-async function callSJTechCore(prompt, type = 'general') {
+async function callSJTechCore(prompt, type = 'general', systemInstruction = null) {
   const token = localStorage.getItem('sjtech_token')
   if (!token) throw new Error('Please log in to use AI features.')
 
@@ -39,7 +39,7 @@ async function callSJTechCore(prompt, type = 'general') {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     },
-    body: JSON.stringify({ prompt, type }),
+    body: JSON.stringify({ prompt, type, systemInstruction }),
   })
 
   const data = await res.json()
@@ -82,15 +82,14 @@ export async function askJEETutor(userMessage, history = [], examId) {
   const historyText = history.slice(-6)
     .map(m => `${m.role === 'user' ? 'Student' : 'AI Tutor'}: ${m.content}`)
     .join('\n')
-  const prompt = `${context}\n\nConversation:\n${historyText}\n\nStudent: ${userMessage}\n\nAnswer:`
+  const prompt = historyText ? `Conversation History:\n${historyText}\n\nStudent Question: ${userMessage}` : userMessage
   incrementCount()
-  return callSJTechCore(prompt, 'tutor')
+  return callSJTechCore(prompt, 'tutor', context)
 }
 
 export async function generateFormulaSheet(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `${context}
-Generate a complete revision formula & concept sheet for ${subject} — ${chapter}.
+  const prompt = `Generate a complete revision formula & concept sheet for ${subject} — ${chapter}.
 
 ## ${chapter} — Key Formula & Concept Sheet
 
@@ -101,15 +100,14 @@ List every important formula with clear variable definitions.
 ### Top Traps & Common Exam Mistakes
 ### Most Asked Question Patterns in Recent Exams
 
-Be thorough and use clear mathematical/chemical notation.`
+Be thorough and use clean mathematical/chemical notation.`
   incrementCount()
-  return callSJTechCore(prompt)
+  return callSJTechCore(prompt, 'formula', context)
 }
 
 export async function generateShortNotes(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `${context}
-Generate crisp revision notes for ${subject} — ${chapter}.
+  const prompt = `Generate crisp revision notes for ${subject} — ${chapter}.
 
 ## ${chapter} — Quick Revision Notes
 
@@ -121,14 +119,13 @@ Generate crisp revision notes for ${subject} — ${chapter}.
 
 Keep it concise, high-yield, and easy to review.`
   incrementCount()
-  return callSJTechCore(prompt)
+  return callSJTechCore(prompt, 'notes', context)
 }
 
 
 export async function generateMindMap(topic, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `${context}
-Create an exam-calibrated visual mind map for: "${topic}"
+  const prompt = `Create an exam-calibrated visual mind map for: "${topic}"
 
 Return ONLY valid JSON, no extra text:
 {
