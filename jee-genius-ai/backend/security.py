@@ -60,3 +60,23 @@ def verify_admin_user(current_user: User = Depends(get_current_user)) -> User:
         )
     return current_user
 
+
+# -----------------------------------------------------------------------------
+# OPTIONAL USER (For public endpoints that offer extra perks to logged-in users)
+# -----------------------------------------------------------------------------
+from typing import Optional
+oauth2_optional_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login", auto_error=False)
+
+def get_optional_user(token: Optional[str] = Depends(oauth2_optional_scheme), db: Session = Depends(get_db)) -> Optional[User]:
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if not user_id:
+            return None
+        return db.query(User).filter(User.id == user_id).first()
+    except JWTError:
+        return None
+
+

@@ -7,9 +7,10 @@ from pydantic import BaseModel
 from typing import Optional
 from sqlalchemy.orm import Session
 
+from datetime import datetime
 from database import get_db
 from security import get_current_user
-from models import User, AICache
+from models import User, AICache, AIQueryLog
 
 router = APIRouter(prefix="/api/ai", tags=["AI Engine"])
 
@@ -51,6 +52,20 @@ async def generate_ai_response(
     req_type = payload.type or payload.mode or "general"
     clean_prompt = payload.prompt.strip()
     
+    # ── Track User AI Query in Query Logs ──────────────────────────────────
+    try:
+        query_log = AIQueryLog(userId=current_user.id, mode=req_type)
+        db.add(query_log)
+        db.commit()
+    except Exception as log_err:
+        db.rollback()
+
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    queries_used_today = db.query(AIQueryLog).filter(
+        AIQueryLog.userId == current_user.id,
+        AIQueryLog.createdAt >= today_start
+    ).count()
+
     # ── 1. GLOBAL CACHE CHECK (Zero Cost Fast Path) ──────────────────────────
     cache_key_raw = f"{req_type}:{clean_prompt.lower()}"
     query_hash = hashlib.sha256(cache_key_raw.encode("utf-8")).hexdigest()
@@ -64,7 +79,8 @@ async def generate_ai_response(
                 "response": cached_entry.response,
                 "text": cached_entry.response,
                 "cached": True,
-                "hits": cached_entry.hit_count
+                "hits": cached_entry.hit_count,
+                "queriesUsed": queries_used_today
             }
     except Exception as cache_err:
         print("Cache lookup warning (proceeding to generator):", cache_err)
@@ -115,7 +131,7 @@ async def generate_ai_response(
         db.rollback()
         print("Cache save warning:", save_err)
 
-    return {"response": ai_text, "text": ai_text, "cached": False}
+    return {"response": ai_text, "text": ai_text, "cached": False, "queriesUsed": queries_used_today}
 
 
 @router.post("/ask")

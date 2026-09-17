@@ -76,3 +76,78 @@ def submit_feedback(
     db.add(fb)
     db.commit()
     return {"message": "Thank you for your feedback! It helps us build a better platform."}
+
+
+@router.get("/feedback")
+def get_all_feedback(
+    admin: User = Depends(verify_admin_user),
+    db: Session = Depends(get_db)
+):
+    """Admin endpoint to list all student feedback entries."""
+    feedbacks = db.query(Feedback).order_by(Feedback.createdAt.desc()).limit(100).all()
+    return [
+        {
+            "id": f.id,
+            "userId": f.userId,
+            "user": {
+                "name": f.user.name if f.user else "Student",
+                "email": f.user.email if f.user else "Anonymous"
+            },
+            "rating": f.rating,
+            "category": f.category,
+            "type": f.category,
+            "comment": f.comment,
+            "message": f.comment,
+            "createdAt": str(f.createdAt)
+        }
+        for f in feedbacks
+    ]
+
+
+@router.delete("/feedback/{feedback_id}")
+def delete_feedback(
+    feedback_id: str,
+    admin: User = Depends(verify_admin_user),
+    db: Session = Depends(get_db)
+):
+    """Admin endpoint to resolve or remove student feedback."""
+    target = db.query(Feedback).filter(Feedback.id == feedback_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Feedback entry not found")
+    db.delete(target)
+    db.commit()
+    return {"message": "Feedback resolved and removed"}
+
+
+@router.post("/notifications")
+def create_notification(
+    payload: NotificationCreate,
+    admin: User = Depends(verify_admin_user),
+    db: Session = Depends(get_db)
+):
+    """Admin endpoint to broadcast an announcement or exam update."""
+    notif = Notification(
+        title=payload.title,
+        message=payload.message,
+        type=payload.type or "info",
+        target=payload.target or "all"
+    )
+    db.add(notif)
+    db.commit()
+    db.refresh(notif)
+    return {"message": "Notification broadcasted successfully", "id": notif.id}
+
+
+@router.delete("/notifications/{notif_id}")
+def delete_notification(
+    notif_id: str,
+    admin: User = Depends(verify_admin_user),
+    db: Session = Depends(get_db)
+):
+    """Admin endpoint to delete a broadcast notification."""
+    notif = db.query(Notification).filter(Notification.id == notif_id).first()
+    if not notif:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    db.delete(notif)
+    db.commit()
+    return {"message": "Notification removed"}

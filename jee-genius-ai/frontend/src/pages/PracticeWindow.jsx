@@ -97,7 +97,8 @@ export default function PracticeWindow() {
     try {
       const token = localStorage.getItem('sjtech_token')
       if (token) {
-        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/analytics/pyq-attempt`, {
+        const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
+        await fetch(`${apiBase}/api/analytics/pyq-attempt`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -105,8 +106,11 @@ export default function PracticeWindow() {
           },
           body: JSON.stringify({
             subject,
+            chapter: questions[currentIndex]?.chapter || `PYQ ${year}`,
             year: year.toString(),
-            isCorrect
+            questionId: questions[currentIndex]?.id || `pyq_${subject}_${year}_${currentIndex}`,
+            isCorrect,
+            timeSpentSeconds: 30
           })
         })
       }

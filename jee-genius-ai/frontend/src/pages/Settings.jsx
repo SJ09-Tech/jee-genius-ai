@@ -24,7 +24,7 @@ export default function Settings() {
       const token = localStorage.getItem('sjtech_token')
       
       // 1. Create order on backend
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/payments/create-order`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/payments/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -44,7 +44,7 @@ export default function Settings() {
         order_id: order.id,
         handler: async function (response) {
           // 3. Verify on backend
-          const verifyRes = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/payments/verify`, {
+          const verifyRes = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/payments/verify`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

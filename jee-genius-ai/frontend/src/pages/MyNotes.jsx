@@ -3,7 +3,7 @@ import PremiumGate from '../components/PremiumGate'
 import { Plus, Trash2, Save, FileText, Upload, CheckCircle, Brain, RefreshCw, Eye, X, Download } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
 const token = () => localStorage.getItem('sjtech_token') || ''
 
 export default function MyNotes() {

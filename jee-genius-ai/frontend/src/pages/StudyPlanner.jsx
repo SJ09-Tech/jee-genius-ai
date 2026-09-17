@@ -93,7 +93,7 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
 ### ⚡ Key Rules for Success & Emergency Catch-up Plan
 5 strict rules tailored specifically for ${examConfig?.name}. Make it actionable and motivating.`
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/ai/generate`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/ai/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ prompt })

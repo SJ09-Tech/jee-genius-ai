@@ -22,9 +22,10 @@ export default function Analytics() {
       const token = localStorage.getItem('sjtech_token')
       if (!token) { setLoading(false); return }
       try {
+        const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
         const [perfRes, trendRes] = await Promise.all([
-          fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/analytics/performance`, { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/analytics/trend`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`${apiBase}/api/analytics/performance`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`${apiBase}/api/analytics/trend`, { headers: { 'Authorization': `Bearer ${token}` } }),
         ])
         const perf = perfRes.ok ? await perfRes.json() : {}
         const trend = trendRes.ok ? await trendRes.json() : { daily: [], subjectBreakdown: [], questionTypes: [] }

@@ -158,7 +158,8 @@ export default function MockTest() {
     try {
       const token = localStorage.getItem('sjtech_token')
       if (!token) return
-      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/analytics/save-score`, {
+      const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
+      await fetch(`${apiBase}/api/analytics/save-score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
@@ -167,6 +168,25 @@ export default function MockTest() {
           score: Math.round(scored),
           total: max,
         })
+      })
+
+      // Also log each answered question to pyq-attempt so accuracy and chapter breakdown reflect immediately
+      questions.forEach(q => {
+        const ans = answers[q.id]
+        if (ans !== undefined) {
+          const correct = isCorrect(q)
+          fetch(`${apiBase}/api/analytics/pyq-attempt`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({
+              subject: q.subject || subject,
+              chapter: q.chapter || (chapters[0] || 'Mock Test'),
+              questionId: q.id,
+              isCorrect: !!correct,
+              timeSpentSeconds: 60
+            })
+          }).catch(err => console.error('Question attempt log error:', err))
+        }
       })
     } catch (e) { console.error('Score save error:', e) }
   }

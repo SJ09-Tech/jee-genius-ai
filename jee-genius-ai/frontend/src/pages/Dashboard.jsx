@@ -61,38 +61,40 @@ export default function Dashboard() {
   const msPerDay = 86400000
   const daysToExam = Math.max(0, Math.ceil((targetExamDate - new Date()) / msPerDay))
 
-  useEffect(() => {
-    const fetchAnalytics = async () => {
-      const token = localStorage.getItem('sjtech_token')
-      if (token) {
-        try {
-          const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/analytics/performance`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          })
-          if (res.ok) {
-            const data = await res.json()
-            setStats(data)
-          }
-
-          const todayStr = new Date().toISOString().split('T')[0]
-          const dcKey = `jg_dc_${selectedExam || 'jee_main'}_${todayStr}`
-
-          const dcRes = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/ai/daily-challenge?exam=${selectedExam || 'jee_main'}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          })
-          if (dcRes.ok) {
-            const dcData = await dcRes.json()
-            if (dcData.challenge) {
-              setDailyChallenge(dcData.challenge)
-              const answered = localStorage.getItem(dcKey)
-              setChallengeState(answered || null)
-            }
-          }
-        } catch (err) {
-          console.error(err)
+  const fetchAnalytics = async () => {
+    const token = localStorage.getItem('sjtech_token')
+    if (token) {
+      try {
+        const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
+        const res = await fetch(`${apiBase}/api/analytics/performance`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+        if (res.ok) {
+          const data = await res.json()
+          setStats(data)
         }
+
+        const todayStr = new Date().toISOString().split('T')[0]
+        const dcKey = `jg_dc_${selectedExam || 'jee_main'}_${todayStr}`
+
+        const dcRes = await fetch(`${apiBase}/api/ai/daily-challenge?exam=${selectedExam || 'jee_main'}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+        if (dcRes.ok) {
+          const dcData = await dcRes.json()
+          if (dcData.challenge) {
+            setDailyChallenge(dcData.challenge)
+            const answered = localStorage.getItem(dcKey)
+            setChallengeState(answered || null)
+          }
+        }
+      } catch (err) {
+        console.error(err)
       }
     }
+  }
+
+  useEffect(() => {
     fetchAnalytics()
   }, [selectedExam])
 
@@ -110,6 +112,23 @@ export default function Dashboard() {
         const confetti = module.default
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
       })
+    }
+
+    // Log to backend analytics and refresh live counters
+    const token = localStorage.getItem('sjtech_token')
+    if (token) {
+      const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
+      fetch(`${apiBase}/api/analytics/pyq-attempt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          subject: dailyChallenge.subject || 'Physics',
+          chapter: dailyChallenge.topic || 'Daily Challenge',
+          questionId: dailyChallenge.id || `dc_${todayStr}`,
+          isCorrect,
+          timeSpentSeconds: 45
+        })
+      }).then(() => fetchAnalytics()).catch(err => console.error(err))
     }
   }
 

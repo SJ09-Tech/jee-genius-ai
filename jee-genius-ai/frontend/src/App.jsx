@@ -66,7 +66,7 @@ export default function App() {
   useEffect(() => {
     const token = localStorage.getItem('sjtech_token')
     if (token) {
-      fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/auth/me`, {
+      fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/auth/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
         .then(res => res.json())

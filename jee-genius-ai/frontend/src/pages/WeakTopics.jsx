@@ -70,7 +70,7 @@ export default function WeakTopics() {
       const token = localStorage.getItem('sjtech_token')
       if (!token) { setLoading(false); return }
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/analytics/chapter-breakdown`, {
+        const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/analytics/chapter-breakdown`, {
           headers: { 'Authorization': `Bearer ${token}` }
         })
         if (res.ok) {
@@ -128,7 +128,7 @@ Mock test schedule, revision strategy, high-yield formula consolidation
 
 ### Master ${examConfig?.shortName} Strategy
 Key exam strategy for maximizing percentile from weak topics.`
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/ai/generate`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/ai/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ prompt })

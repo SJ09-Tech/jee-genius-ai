@@ -33,7 +33,7 @@ async function callSJTechCore(prompt, type = 'general') {
   const token = localStorage.getItem('sjtech_token')
   if (!token) throw new Error('Please log in to use AI features.')
 
-  const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/ai/generate`, {
+  const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/ai/generate`, {
     method: 'POST',
     headers: { 
       'Content-Type': 'application/json',

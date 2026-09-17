@@ -16,7 +16,7 @@ import models
 Base.metadata.create_all(bind=engine)
 
 # 3. Import all modular routers
-from routers import auth, ai, analytics, notes, system, payments, ncert
+from routers import auth, ai, analytics, notes, system, payments, ncert, knowledge, marketplace
 
 # 4. Initialize the FastAPI Application
 app = FastAPI(
@@ -56,11 +56,17 @@ app.include_router(notes.router)
 app.include_router(system.router)
 app.include_router(payments.router)
 app.include_router(ncert.router)
+app.include_router(knowledge.router)
+app.include_router(marketplace.router)
 
-# 8. Mount Static Files Directory for NCERT PDFs
+# 8. Mount Static Files Directory for NCERT PDFs and Uploaded Resources
 ncert_dir = os.path.join(os.path.dirname(__file__), 'data', 'ncert')
 os.makedirs(ncert_dir, exist_ok=True)
 app.mount("/ncert-pdfs", StaticFiles(directory=ncert_dir), name="ncert-pdfs")
+
+uploads_dir = os.path.join(os.path.dirname(__file__), 'uploads')
+os.makedirs(uploads_dir, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
 # 9. Health & Readiness Probes (For Keep-Alive Cron Pings)
 @app.get("/")

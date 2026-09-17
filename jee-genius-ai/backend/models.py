@@ -28,6 +28,7 @@ class User(Base):
     pyq_attempts = relationship("PYQAttempt", back_populates="user", cascade="all, delete-orphan")
     notes = relationship("Note", back_populates="user", cascade="all, delete-orphan")
     feedback = relationship("Feedback", back_populates="user", cascade="all, delete-orphan")
+    ai_queries = relationship("AIQueryLog", back_populates="user", cascade="all, delete-orphan")
 
 
 # -----------------------------------------------------------------------------
@@ -144,5 +145,36 @@ class AICache(Base):
     hit_count = Column(Integer, default=1) # Tracks tokens/API calls saved
     createdAt = Column(DateTime, server_default=func.now(), index=True)
     updatedAt = Column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+# -----------------------------------------------------------------------------
+# 9. AI QUERY LOGS (For Daily Quota & Analytics Tracking)
+# -----------------------------------------------------------------------------
+class AIQueryLog(Base):
+    __tablename__ = "ai_query_logs"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    userId = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    mode = Column(String, default="tutor")
+    createdAt = Column(DateTime, server_default=func.now(), index=True)
+
+    user = relationship("User", back_populates="ai_queries")
+
+
+
+# -----------------------------------------------------------------------------
+# 10. MARKETPLACE STUDY MATERIALS & PDFS (Library & Admin Panel)
+# -----------------------------------------------------------------------------
+class MarketplaceResource(Base):
+    __tablename__ = "marketplace_resources"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    title = Column(String, nullable=False)
+    fileUrl = Column(String, nullable=False)
+    isFree = Column(Boolean, default=True)
+    price = Column(Float, default=0.0)
+    isDownloadable = Column(Boolean, default=True)
+    createdAt = Column(DateTime, server_default=func.now(), index=True)
+
 
 
