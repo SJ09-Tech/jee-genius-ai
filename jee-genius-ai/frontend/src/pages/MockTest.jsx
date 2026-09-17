@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { generateMockQuestions, canQuery } from '../utils/aiCore'
 import QueryLimitBanner from '../components/QueryLimitBanner'
+import MathRenderer, { InlineMathText } from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
@@ -380,7 +381,9 @@ export default function MockTest() {
             }}>{q.difficulty?.toUpperCase() || 'MEDIUM'}</span>
             <span style={{ padding: '0.18rem 0.55rem', borderRadius: 999, fontSize: '0.7rem', background: 'var(--bg-secondary)', color: 'var(--text-muted)' }}>+{q.marks||4} / {q.negative||-1}</span>
           </div>
-          <p style={{ fontSize: '0.97rem', lineHeight: 1.8, marginBottom: '1.4rem', paddingRight: '2rem' }}>{q.question}</p>
+          <p style={{ fontSize: '0.97rem', lineHeight: 1.8, marginBottom: '1.4rem', paddingRight: '2rem' }}>
+            <InlineMathText text={q.question || q.question_text} />
+          </p>
 
           {type === 'integer' ? (
             <div>
@@ -402,7 +405,7 @@ export default function MockTest() {
                     color: 'var(--text-primary)', transition: 'all 0.18s', fontSize: '0.92rem', lineHeight: 1.6,
                   }}>
                     <div style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isSelected ? 'var(--accent)' : 'var(--bg-card)', color: isSelected ? '#fff' : 'var(--text-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{letter}</div>
-                    {opt.slice(3)}
+                    <InlineMathText text={opt.slice(3)} />
                   </button>
                 )
               })}
@@ -480,7 +483,9 @@ export default function MockTest() {
               <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', paddingRight: '2rem' }}>
                 {res === true ? <CheckCircle size={17} style={{ color: 'var(--success)', flexShrink: 0, marginTop: 3 }} /> : res === false ? <XCircle size={17} style={{ color: 'var(--danger)', flexShrink: 0, marginTop: 3 }} /> : <AlertCircle size={17} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 3 }} />}
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.91rem', marginBottom: '0.3rem' }}>Q{i+1}: {q.question}</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.91rem', marginBottom: '0.3rem' }}>
+                    Q{i+1}: <InlineMathText text={q.question || q.question_text} />
+                  </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     Your answer: <strong style={{ color: 'var(--text-primary)' }}>{answers[q.id] ? String(answers[q.id]) : 'Skipped'}</strong>
                     &nbsp;|&nbsp; Correct: <strong style={{ color: 'var(--success)' }}>{String(q.answer)}</strong>
@@ -489,8 +494,8 @@ export default function MockTest() {
                     {show ? 'Hide' : 'Show'} Solution
                   </button>
                   {show && (
-                    <div style={{ marginTop: '0.65rem', padding: '0.9rem', background: 'var(--bg-secondary)', borderRadius: 10, border: '1px solid var(--border)', fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                      {q.solution}
+                    <div style={{ marginTop: '0.65rem', padding: '0.9rem', background: 'var(--bg-secondary)', borderRadius: 10, border: '1px solid var(--border)' }}>
+                      <MathRenderer content={q.solution} subject={subject} />
                     </div>
                   )}
                 </div>

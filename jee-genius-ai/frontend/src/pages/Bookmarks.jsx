@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { Bookmark, Trash2, PlayCircle } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
+import MathRenderer, { InlineMathText } from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 
 export default function Bookmarks() {
@@ -69,8 +69,8 @@ export default function Bookmarks() {
                   <Trash2 size={14} /> Remove
                 </button>
               </div>
-              <div style={{ fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '1rem' }}>
-                {b.question}
+              <div style={{ fontSize: '0.98rem', lineHeight: 1.7, marginBottom: '1rem' }}>
+                <InlineMathText text={b.question} />
               </div>
               {b.options && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1rem' }}>
@@ -80,17 +80,17 @@ export default function Bookmarks() {
                       background: b.answer && (Array.isArray(b.answer) ? b.answer.includes(opt[0]) : opt[0] === b.answer) ? 'rgba(16,185,129,0.15)' : 'var(--bg-secondary)',
                       border: `1px solid ${b.answer && (Array.isArray(b.answer) ? b.answer.includes(opt[0]) : opt[0] === b.answer) ? 'var(--success)' : 'var(--border)'}`,
                       borderRadius: 8,
-                      fontSize: '0.85rem'
+                      fontSize: '0.88rem'
                     }}>
-                      {opt}
+                      <InlineMathText text={opt} />
                     </div>
                   ))}
                 </div>
               )}
               {b.solution && (
-                <div style={{ padding: '1rem', background: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                <div style={{ padding: '1rem', background: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                   <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>Solution:</div>
-                  <ReactMarkdown>{b.solution}</ReactMarkdown>
+                  <MathRenderer content={b.solution} />
                 </div>
               )}
             </div>

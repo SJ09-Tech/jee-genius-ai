@@ -167,7 +167,16 @@ Structure your answers with precision:
 2. Step-by-Step Mathematical Derivation or Proof
 3. Common Trap / Pitfall to avoid in JEE
 4. Practice Tip / Shortcut
-Use clean LaTeX notation where mathematical equations are required.
+
+CRITICAL MATHEMATICAL & FORMATTING RULES:
+- ALWAYS format standalone or key formulas as display blocks using double dollar signs on their own separate lines:
+  $$
+  \\text{Formula}
+  $$
+- Never cram multiple equations together onto a single sentence or line.
+- For lists of equations or speed formulas, put EACH equation on its own separate bullet point with a blank line between items.
+- Clearly define variables underneath each formula (e.g. "*Where: $m$ = mass, $v$ = velocity*").
+- Use standard LaTeX notation (\\frac, \\sqrt, \\int, \\sum, \\vec, etc.).
 """
 
 class GenerateRequest(BaseModel):

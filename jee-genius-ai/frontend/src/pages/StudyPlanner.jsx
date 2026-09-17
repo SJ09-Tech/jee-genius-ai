@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { canQuery } from '../utils/aiCore'
 import { downloadTextAsPDF } from '../utils/pdfExport'
-import ReactMarkdown from 'react-markdown'
+import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, Calendar, Download, RefreshCw, Target, Clock, Zap } from 'lucide-react'
 import { getSubjectsForExam, EXAMS_CONFIG } from '../utils/chapters'
@@ -271,17 +271,7 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
           </div>
           <div className="pdf-watermark">JEE GENIUS AI</div>
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <ReactMarkdown components={{
-              h2: ({ children }) => <h2 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', fontSize: '1.15rem', margin: '1.5rem 0 0.6rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem' }}>{children}</h2>,
-              h3: ({ children }) => <h3 style={{ color: '#10b981', fontSize: '0.92rem', margin: '1rem 0 0.4rem', fontWeight: 700 }}>{children}</h3>,
-              strong: ({ children }) => <strong style={{ color: 'var(--text-primary)' }}>{children}</strong>,
-              table: ({ children }) => <table style={{ width: '100%', borderCollapse: 'collapse', margin: '0.75rem 0', fontSize: '0.82rem' }}>{children}</table>,
-              th: ({ children }) => <th style={{ background: 'var(--bg-secondary)', padding: '0.45rem 0.6rem', textAlign: 'left', color: 'var(--accent)', fontWeight: 700, border: '1px solid var(--border)' }}>{children}</th>,
-              td: ({ children }) => <td style={{ padding: '0.4rem 0.6rem', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>{children}</td>,
-              ul: ({ children }) => <ul style={{ paddingLeft: '1.3rem', margin: '0.4rem 0' }}>{children}</ul>,
-              li: ({ children }) => <li style={{ marginBottom: '0.35rem', color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.7 }}>{children}</li>,
-              p: ({ children }) => <p style={{ margin: '0.4rem 0', color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.8 }}>{children}</p>,
-            }}>{studyPlan}</ReactMarkdown>
+            <MathRenderer content={studyPlan} />
           </div>
         </div>
       )}

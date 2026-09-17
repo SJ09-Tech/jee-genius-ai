@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { canQuery } from '../utils/aiCore'
-import ReactMarkdown from 'react-markdown'
+import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, TrendingUp, AlertTriangle, CheckCircle, Zap, RefreshCw, Target } from 'lucide-react'
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts'
@@ -338,14 +338,7 @@ Key exam strategy for maximizing percentile from weak topics.`
                 <span style={{ fontWeight: 700, fontSize: '1rem' }}>AI Recovery Plan</span>
                 <button className="btn btn-ghost btn-sm" onClick={() => setAiPlan('')} style={{ marginLeft: 'auto' }}><RefreshCw size={13} /> Regenerate</button>
               </div>
-              <ReactMarkdown components={{
-                h2: ({ children }) => <h2 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', fontSize: '1.15rem', margin: '1.4rem 0 0.6rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem' }}>{children}</h2>,
-                h3: ({ children }) => <h3 style={{ color: '#10b981', fontSize: '0.95rem', margin: '1rem 0 0.4rem', fontWeight: 700 }}>{children}</h3>,
-                strong: ({ children }) => <strong style={{ color: 'var(--text-primary)' }}>{children}</strong>,
-                ul: ({ children }) => <ul style={{ paddingLeft: '1.4rem', margin: '0.4rem 0' }}>{children}</ul>,
-                li: ({ children }) => <li style={{ marginBottom: '0.35rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{children}</li>,
-                p: ({ children }) => <p style={{ margin: '0.4rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.8 }}>{children}</p>,
-              }}>{aiPlan}</ReactMarkdown>
+              <MathRenderer content={aiPlan} />
             </>
           )}
         </div>

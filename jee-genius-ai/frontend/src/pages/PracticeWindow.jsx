@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { generateYearlyPYQs } from '../utils/aiCore'
+import MathRenderer, { InlineMathText } from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, ChevronRight, CheckCircle, XCircle, ArrowRight, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 import { getSubjectsForExam } from '../utils/chapters'
@@ -158,8 +159,8 @@ export default function PracticeWindow() {
           >
             {isBookmarked(q.id || q.question) ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
           </button>
-          <div style={{ fontSize: '1.1rem', lineHeight: 1.6, marginBottom: '2rem', whiteSpace: 'pre-wrap' }}>
-            {q.question}
+          <div style={{ fontSize: '1.05rem', lineHeight: 1.7, marginBottom: '1.75rem' }}>
+            <InlineMathText text={q.question || q.question_text} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -203,7 +204,7 @@ export default function PracticeWindow() {
                     justifyContent: 'space-between'
                   }}
                 >
-                  <span>{opt}</span>
+                  <span><InlineMathText text={opt} /></span>
                   {showSolution && isCorrectAnswer && <CheckCircle size={18} style={{ color: 'var(--success)' }} />}
                   {showSolution && isSelected && !isCorrectAnswer && <XCircle size={18} style={{ color: 'var(--danger)' }} />}
                 </button>
@@ -235,8 +236,8 @@ export default function PracticeWindow() {
                 </div>
               </>
             ) : (
-              <div style={{ fontSize: '0.95rem', lineHeight: 1.6, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
-                {q.solution}
+              <div style={{ fontSize: '0.95rem', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
+                <MathRenderer content={q.solution} subject={subject} />
               </div>
             )}
             

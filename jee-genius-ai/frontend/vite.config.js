@@ -8,6 +8,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      },
       manifest: {
         name: 'JEE Genius AI by SJ Tech',
         short_name: 'JEE Genius AI',
@@ -30,4 +33,16 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          katex: ['katex', 'rehype-katex', 'remark-math'],
+          vendor: ['react', 'react-dom', 'lucide-react'],
+          charts: ['recharts']
+        }
+      }
+    }
+  }
 })

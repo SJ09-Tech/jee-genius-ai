@@ -3,7 +3,7 @@ import { useApp } from '../App'
 import { generateShortNotes, canQuery } from '../utils/aiCore'
 import { downloadTextAsPDF } from '../utils/pdfExport'
 import QueryLimitBanner from '../components/QueryLimitBanner'
-import ReactMarkdown from 'react-markdown'
+import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Download, Zap, Lock } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
@@ -134,16 +134,8 @@ export default function ShortNotes() {
           </div>
           <div className="card" style={{ padding: '2rem', position: 'relative' }}>
             <div className="pdf-watermark">JEE GENIUS AI</div>
-            <div style={{ position: 'relative', zIndex: 1, lineHeight: 1.9, fontSize: '0.93rem' }}>
-              <ReactMarkdown components={{
-                h2: ({ children }) => <h2 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', fontSize: '1.25rem', margin: '1.5rem 0 0.75rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>{children}</h2>,
-                h3: ({ children }) => <h3 style={{ color: COLORS[subject], fontSize: '1rem', margin: '1.1rem 0 0.5rem', fontWeight: 700 }}>{children}</h3>,
-                strong: ({ children }) => <strong style={{ color: 'var(--text-primary)' }}>{children}</strong>,
-                code: ({ children }) => <code style={{ fontFamily: 'JetBrains Mono', background: 'rgba(6,182,212,0.12)', color: '#06b6d4', padding: '3px 8px', borderRadius: 6 }}>{children}</code>,
-                ul: ({ children }) => <ul style={{ paddingLeft: '1.5rem', margin: '0.5rem 0' }}>{children}</ul>,
-                li: ({ children }) => <li style={{ marginBottom: '0.4rem', color: 'var(--text-secondary)' }}>{children}</li>,
-                p: ({ children }) => <p style={{ margin: '0.5rem 0', color: 'var(--text-secondary)' }}>{children}</p>,
-              }}>{content}</ReactMarkdown>
+            <div style={{ position: 'relative', zIndex: 1 }}>
+              <MathRenderer content={content} subject={subject} />
             </div>
           </div>
         </div>

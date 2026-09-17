@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import toast from 'react-hot-toast'
 import { TrendingUp, BarChart3, Target, Zap, Brain } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   BarChart, Bar

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useApp } from '../App'
 import { askJEETutor, canQuery, PLANS } from '../utils/aiCore'
 import QueryLimitBanner from '../components/QueryLimitBanner'
-import ReactMarkdown from 'react-markdown'
+import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Send, RefreshCw, BookOpen, Copy, ThumbsUp, Lock } from 'lucide-react'
 
@@ -142,14 +142,7 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
               </div>
             )}
             <div className={`chat-bubble ${msg.role}`} style={{ maxWidth: '85%' }}>
-              <ReactMarkdown components={{
-                code: ({ children }) => <code style={{ fontFamily: 'JetBrains Mono', background: 'rgba(6,182,212,0.1)', color: '#06b6d4', padding: '2px 6px', borderRadius: 4, fontSize: '0.88em' }}>{children}</code>,
-                strong: ({ children }) => <strong style={{ color: msg.role === 'user' ? '#fff' : 'var(--text-primary)' }}>{children}</strong>,
-                h3: ({ children }) => <h3 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', margin: '0.75rem 0 0.4rem', fontSize: '1rem' }}>{children}</h3>,
-                ul: ({ children }) => <ul style={{ paddingLeft: '1.2rem', margin: '0.5rem 0' }}>{children}</ul>,
-                li: ({ children }) => <li style={{ marginBottom: '0.3rem' }}>{children}</li>,
-                p: ({ children }) => <p style={{ margin: '0.4rem 0' }}>{children}</p>,
-              }}>{msg.content}</ReactMarkdown>
+              <MathRenderer content={msg.content} />
               {msg.role === 'ai' && (
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', opacity: 0.6 }}>
                   <button className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }} onClick={() => { navigator.clipboard.writeText(msg.content); toast.success('Copied!') }}><Copy size={11} /> Copy</button>

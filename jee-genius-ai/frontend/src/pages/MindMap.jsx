@@ -6,6 +6,7 @@ import QueryLimitBanner from '../components/QueryLimitBanner'
 import toast from 'react-hot-toast'
 import { Zap, GitBranch, RefreshCw } from 'lucide-react'
 
+import { InlineMathText } from '../components/MathRenderer'
 import { EXAM_SYLLABUS } from '../utils/chapters'
 
 function MindMapNode({ node, depth = 0 }) {
@@ -22,12 +23,14 @@ function MindMapNode({ node, depth = 0 }) {
         className={`mindmap-node ${isCenter ? 'mindmap-center' : isBranch ? 'mindmap-branch' : 'mindmap-leaf'}`}
         style={isBranch ? { borderColor: node.color, color: node.color } : {}}
       >
-        {isCenter ? node.center : node.name}
+        <InlineMathText text={isCenter ? node.center : node.name} />
       </div>
       {node.leaves && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', justifyContent: 'center', maxWidth: 260 }}>
           {node.leaves.map((leaf, i) => (
-            <span key={i} className="mindmap-node mindmap-leaf">{leaf}</span>
+            <span key={i} className="mindmap-node mindmap-leaf">
+              <InlineMathText text={leaf} />
+            </span>
           ))}
         </div>
       )}
@@ -45,11 +48,13 @@ function MindMapNode({ node, depth = 0 }) {
               gap: '0.6rem',
             }}>
               <div className="mindmap-node mindmap-branch" style={{ borderColor: branch.color, color: branch.color, width: '100%', textAlign: 'center' }}>
-                {branch.name}
+                <InlineMathText text={branch.name} />
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', justifyContent: 'center' }}>
                 {branch.leaves?.map((leaf, j) => (
-                  <span key={j} className="mindmap-node mindmap-leaf" style={{ fontSize: '0.75rem' }}>{leaf}</span>
+                  <span key={j} className="mindmap-node mindmap-leaf" style={{ fontSize: '0.75rem' }}>
+                    <InlineMathText text={leaf} />
+                  </span>
                 ))}
               </div>
             </div>
@@ -176,7 +181,7 @@ export default function MindMap() {
                 boxShadow: '0 0 30px var(--accent-glow)',
                 textAlign: 'center',
               }}>
-                {mapData.center}
+                <InlineMathText text={mapData.center} />
               </div>
 
               {/* Connector line */}
@@ -206,7 +211,7 @@ export default function MindMap() {
                       gap: '0.4rem',
                     }}>
                       <div style={{ width: 8, height: 8, borderRadius: '50%', background: branch.color || 'var(--accent)' }} />
-                      {branch.name}
+                      <InlineMathText text={branch.name} />
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                       {branch.leaves?.map((leaf, j) => (
@@ -218,7 +223,7 @@ export default function MindMap() {
                           borderRadius: 999,
                           fontSize: '0.75rem',
                         }}>
-                          {leaf}
+                          <InlineMathText text={leaf} />
                         </span>
                       ))}
                     </div>

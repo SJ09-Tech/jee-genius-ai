@@ -57,6 +57,14 @@ async function callSJTechCore(prompt, type = 'general', systemInstruction = null
 export function getExamSystemContext(examId) {
   const currentExam = examId || (typeof window !== 'undefined' ? localStorage.getItem('jg_selected_exam') : 'jee_main') || 'jee_main';
   
+  const commonFormattingRules = `
+CRITICAL MATHEMATICAL & LINE FORMATTING RULES:
+1. ALWAYS format key and standalone mathematical equations on their OWN line using display math $$ ... $$. Never cram formulas into single continuous sentences.
+2. Put blank lines before and after every display equation ($$ ... $$) and between bullet points.
+3. In lists, give EACH formula its own distinct bullet point line. Never combine multiple formulas into one paragraph.
+4. Clearly define variables on a new line beneath each equation (e.g., "*Where: $m$ = mass, $v$ = velocity*").
+5. Use standard LaTeX syntax: \\frac{a}{b}, \\sqrt{x}, \\int, \\sum, \\vec{v}, \\rho, \\lambda.`;
+
   if (currentExam === 'jee_adv') {
     return `You are JEE Advanced Genius AI, the premier IIT entrance mentor for JEE Advanced (Physics, Chemistry, and Mathematics).
 Rules:
@@ -64,7 +72,7 @@ Rules:
 2. Structure solutions with: Concept Breakdown, Rigorous Derivation, Multi-Concept Linkages, and Common Trap Analysis.
 3. Always provide multi-correct and numerical integer-type reasoning when applicable.
 4. Always add a "⚛️ JEE Advanced IIT Tip:" at the end with Olympiad & IIT-level exam strategy.
-5. Use clean LaTeX math formulas and standard scientific notations.`;
+${commonFormattingRules}`;
   }
 
   // Default: JEE Main (NTA)
@@ -73,7 +81,7 @@ Rules:
 1. Explain with JEE Main accuracy and speed — derivations, shortcut formulas, and NTA question patterns.
 2. Structure answers with Core Concept, Step-by-Step Numerical Method, and Standard Traps.
 3. Always add a "🚀 JEE Main High-Yield Tip:" at the end with speed-solving strategy.
-4. Use clean LaTeX math formulas for Physics, Chemistry, and Mathematics.`;
+${commonFormattingRules}`;
 }
 
 // ── Exported AI functions (dynamically calibrated to active exam) ─────────────
@@ -89,35 +97,57 @@ export async function askJEETutor(userMessage, history = [], examId) {
 
 export async function generateFormulaSheet(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `Generate a complete revision formula & concept sheet for ${subject} — ${chapter}.
+  const prompt = `Generate a complete, beautifully spaced revision formula & concept sheet for ${subject} — ${chapter}.
 
 ## ${chapter} — Key Formula & Concept Sheet
 
 ### Essential Formulas & Laws
-List every important formula with clear variable definitions.
+For every formula:
+- **[Formula Name]**: Brief concept description.
+- Display equation on its OWN line:
+$$
+[Formula]
+$$
+- *Where: $var_1$ = ..., $var_2$ = ...*
+- Constraints / conditions when applicable.
 
 ### High-Yield Shortcuts & Constants
+Put each shortcut on its own separate bullet point with blank lines in between.
+
 ### Top Traps & Common Exam Mistakes
+Highlight units, sign conventions, and calculation traps as clear distinct points.
+
 ### Most Asked Question Patterns in Recent Exams
 
-Be thorough and use clean mathematical/chemical notation.`
+Formatting: Leave an empty line between each bullet point and equation block so it is clean, spaced, and easy to read.`
   incrementCount()
   return callSJTechCore(prompt, 'formula', context)
 }
 
 export async function generateShortNotes(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `Generate crisp revision notes for ${subject} — ${chapter}.
+  const prompt = `Generate crisp, beautifully structured revision notes for ${subject} — ${chapter}.
 
 ## ${chapter} — Quick Revision Notes
 
-### Core Concepts (5-7 bullet points)
+### Core Concepts (5-7 clear bullet points)
 ### Key Definitions & Principles
 ### Important Relations & Rules
-### High-Weightage Subtopics
+For each relation:
+1. **[Relation / Law Name]**: 1-sentence explanation.
+2. Display formula on its own line:
+$$
+[equation]
+$$
+3. *Where: [variable definitions]*
+
+### Molecular / Numerical Formulas
+Put every formula on its own distinct bullet point. Do NOT bunch formulas into single lines.
+
+### High-Weightage Subtopics & Traps
 ### Rapid Revision Summary (Revise in 10 mins)
 
-Keep it concise, high-yield, and easy to review.`
+Formatting: Leave blank lines between points and formulas so they are comfortable to read.`
   incrementCount()
   return callSJTechCore(prompt, 'notes', context)
 }

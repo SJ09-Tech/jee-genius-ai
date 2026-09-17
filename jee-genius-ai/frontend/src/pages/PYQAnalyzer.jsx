@@ -3,7 +3,7 @@ import { useApp } from '../App'
 import { analyzePYQPattern, canQuery } from '../utils/aiCore'
 import { downloadTextAsPDF } from '../utils/pdfExport'
 import QueryLimitBanner from '../components/QueryLimitBanner'
-import ReactMarkdown from 'react-markdown'
+import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Download, Zap, BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
@@ -229,21 +229,8 @@ export default function PYQAnalyzer() {
             <button className="btn btn-primary btn-sm" onClick={download}><Download size={14} /> Download</button>
           </div>
           <div className="pdf-watermark">JEE GENIUS AI</div>
-          <div style={{ position: 'relative', zIndex: 1, lineHeight: 1.9, fontSize: '0.93rem' }}>
-            <ReactMarkdown
-              components={{
-                h2: ({ children }) => <h2 style={{ fontFamily: 'Space Grotesk', color: 'var(--accent)', fontSize: '1.25rem', margin: '1.5rem 0 0.75rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>{children}</h2>,
-                h3: ({ children }) => <h3 style={{ color: COLORS[subject], fontSize: '1rem', margin: '1.2rem 0 0.5rem', fontWeight: 700 }}>{children}</h3>,
-                strong: ({ children }) => <strong style={{ color: 'var(--text-primary)' }}>{children}</strong>,
-                code: ({ children }) => <code style={{ fontFamily: 'JetBrains Mono', background: 'rgba(6,182,212,0.12)', color: '#06b6d4', padding: '2px 7px', borderRadius: 5 }}>{children}</code>,
-                table: ({ children }) => <table style={{ width: '100%', borderCollapse: 'collapse', margin: '1rem 0', fontSize: '0.88rem' }}>{children}</table>,
-                th: ({ children }) => <th style={{ background: 'var(--bg-secondary)', padding: '0.5rem 0.75rem', textAlign: 'left', color: 'var(--accent)', fontWeight: 700, border: '1px solid var(--border)' }}>{children}</th>,
-                td: ({ children }) => <td style={{ padding: '0.45rem 0.75rem', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>{children}</td>,
-                ul: ({ children }) => <ul style={{ paddingLeft: '1.5rem', margin: '0.5rem 0' }}>{children}</ul>,
-                li: ({ children }) => <li style={{ marginBottom: '0.4rem', color: 'var(--text-secondary)' }}>{children}</li>,
-                p: ({ children }) => <p style={{ margin: '0.5rem 0', color: 'var(--text-secondary)' }}>{children}</p>,
-              }}
-            >{content}</ReactMarkdown>
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <MathRenderer content={content} subject={subject} />
           </div>
         </div>
       )}
