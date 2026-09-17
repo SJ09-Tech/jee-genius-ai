@@ -12,6 +12,8 @@ from security import get_current_user, verify_admin_user, JWT_SECRET, ALGORITHM
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
+from sqlalchemy import func
+
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # Token lasts 30 days for better student UX
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -26,6 +28,13 @@ class UserCreate(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    new_password: str
 
 class UserUpdatePlan(BaseModel):
     plan: Optional[str] = None # 'free', 'pro', 'annual'
@@ -61,15 +70,24 @@ def format_user_response(user: User) -> dict:
 # -----------------------------------------------------------------------------
 
 @router.post("/register")
-def register(user_data: UserCreate, db: Session = Depends(get_db)):
-    existing_user = db.query(User).filter(User.email == user_data.email).first()
+@router.post("/signup")
+def register_or_signup(user_data: UserCreate, db: Session = Depends(get_db)):
+    clean_email = user_data.email.strip().lower()
+    clean_name = user_data.name.strip()
+    
+    if len(clean_name) < 2:
+        raise HTTPException(status_code=400, detail="Name must be at least 2 characters")
+    if len(user_data.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+
+    existing_user = db.query(User).filter(func.lower(User.email) == clean_email).first()
     if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="An account with this email already exists. Please log in.")
 
     hashed_pwd = get_password_hash(user_data.password)
     new_user = User(
-        name=user_data.name,
-        email=user_data.email,
+        name=clean_name,
+        email=clean_email,
         passwordHash=hashed_pwd,
         plan="free",
         isAdmin=False
@@ -82,21 +100,58 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     token = create_access_token(data={"sub": new_user.id})
     return {
         "token": token,
-        "user": format_user_response(new_user)
+        "user": format_user_response(new_user),
+        "message": "Account created successfully! Welcome to JEE Genius AI."
     }
 
 
 @router.post("/login")
 def login(user_data: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == user_data.email).first()
-    if not user or not verify_password(user_data.password, user.passwordHash):
-        raise HTTPException(status_code=400, detail="Invalid email or password")
+    clean_email = user_data.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+    if not user:
+        raise HTTPException(status_code=400, detail="No account found with this email. Please sign up first.")
+    if not verify_password(user_data.password, user.passwordHash):
+        raise HTTPException(status_code=400, detail="Incorrect password. Please try again.")
         
     token = create_access_token(data={"sub": user.id})
     return {
         "token": token,
         "user": format_user_response(user)
     }
+
+
+@router.post("/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    clean_email = payload.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+    if not user:
+        # Don't leak user existence in generic recovery, but provide helpful feedback
+        raise HTTPException(status_code=404, detail="No account found with this email address.")
+    
+    # In self-contained mode, generate a temporary reset token
+    reset_token = create_access_token(data={"sub": user.id, "purpose": "reset"})
+    return {
+        "message": "Password reset instructions generated.",
+        "resetToken": reset_token,
+        "email": clean_email
+    }
+
+
+@router.post("/reset-password")
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    clean_email = payload.email.strip().lower()
+    if len(payload.new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters")
+        
+    user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User account not found")
+        
+    user.passwordHash = get_password_hash(payload.new_password)
+    db.commit()
+    db.refresh(user)
+    return {"message": "Password updated successfully. You can now log in with your new password."}
 
 
 @router.get("/me")

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../App'
 import toast from 'react-hot-toast'
-import { Zap, Brain, BarChart3, FileText, GitBranch, ClipboardList, FlaskConical, Newspaper, ArrowRight, Star, Users, Target, TrendingUp, CheckCircle } from 'lucide-react'
+import { Zap, Brain, BarChart3, FileText, GitBranch, ClipboardList, FlaskConical, Newspaper, ArrowRight, Star, Users, Target, TrendingUp, CheckCircle, Eye, EyeOff, Lock, Mail, User as UserIcon, AlertCircle } from 'lucide-react'
 
 const features = [
   { icon: '🧠', label: 'AI Tutor', desc: 'Ask any JEE topic — get instant, exam-focused explanations', color: '#0d9488', id: 'tutor' },
@@ -49,29 +49,104 @@ const plans = [
 export default function Landing() {
   const { login } = useApp()
   const [showAuth, setShowAuth] = useState(false)
-  const [authMode, setAuthMode] = useState('signup') // 'signup' | 'login'
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [authMode, setAuthMode] = useState('signup') // 'signup' | 'login' | 'forgot' | 'reset'
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', newPassword: '' })
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [authError, setAuthError] = useState('')
+  const [resetSuccess, setResetSuccess] = useState('')
 
   const handleAuth = async (e) => {
     e.preventDefault()
-    if (!form.password || (authMode === 'signup' && !form.name) || !form.email) { toast.error('Fill all fields'); return }
+    setAuthError('')
+    setResetSuccess('')
+
+    const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
+    const cleanEmail = form.email.trim().toLowerCase()
+
+    if (authMode === 'forgot') {
+      if (!cleanEmail) { setAuthError('Please enter your registered email'); return }
+      setLoading(true)
+      try {
+        const res = await fetch(`${apiBase}/api/auth/forgot-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail })
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.detail || data.error || 'Failed to verify email address')
+        setResetSuccess('Account verified! Enter your new password below.')
+        setAuthMode('reset')
+      } catch (err) {
+        setAuthError(err.message)
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
+
+    if (authMode === 'reset') {
+      if (!form.newPassword || form.newPassword.length < 6) {
+        setAuthError('New password must be at least 6 characters')
+        return
+      }
+      setLoading(true)
+      try {
+        const res = await fetch(`${apiBase}/api/auth/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail, new_password: form.newPassword })
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.detail || data.error || 'Failed to update password')
+        toast.success('Password updated successfully! Please log in.')
+        setAuthMode('login')
+        setForm(prev => ({ ...prev, password: '', newPassword: '' }))
+      } catch (err) {
+        setAuthError(err.message)
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
+
+    // Normal Login or Signup
+    if (!cleanEmail) { setAuthError('Please enter your email address'); return }
+    if (!form.password) { setAuthError('Please enter your password'); return }
+
+    if (authMode === 'signup') {
+      if (!form.name.trim()) { setAuthError('Please enter your full name'); return }
+      if (form.name.trim().length < 2) { setAuthError('Name must be at least 2 characters'); return }
+      if (form.password.length < 6) { setAuthError('Password must be at least 6 characters'); return }
+      if (form.password !== form.confirmPassword) { setAuthError('Passwords do not match'); return }
+    }
 
     setLoading(true)
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/auth/${authMode}`, {
+      const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login'
+      const payload = authMode === 'signup'
+        ? { name: form.name.trim(), email: cleanEmail, password: form.password }
+        : { email: cleanEmail, password: form.password }
+
+      const res = await fetch(`${apiBase}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify(payload)
       })
       const data = await res.json()
       
-      if (!res.ok) throw new Error(data.error || 'Auth failed')
+      if (!res.ok) {
+        const msg = data.detail || data.error || data.message || 'Authentication failed'
+        throw new Error(msg)
+      }
       
       localStorage.setItem('sjtech_token', data.token)
       login(data.user)
-      toast.success(`Welcome to SJ Tech! 🚀`)
+      toast.success(authMode === 'signup' ? '🚀 Account created! Welcome to JEE Genius AI' : '⚡ Welcome back!')
+      setShowAuth(false)
     } catch (err) {
+      setAuthError(err.message)
       toast.error(err.message)
     } finally {
       setLoading(false)
@@ -292,82 +367,204 @@ export default function Landing() {
               </p>
             </div>
 
-            {/* Tab Switcher */}
-            <div style={{
-              display: 'flex',
-              background: 'var(--bg-secondary)',
-              borderRadius: 12,
-              padding: 4,
-              marginBottom: '1.75rem',
-              border: '1px solid var(--border)',
-            }}>
-              {['login', 'signup'].map(mode => (
-                <button
-                  key={mode}
-                  onClick={() => { setAuthMode(mode); setForm({ name: '', email: '', password: '' }) }}
-                  style={{
-                    flex: 1,
-                    padding: '0.6rem 0',
-                    borderRadius: 9,
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontFamily: 'Space Grotesk',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    transition: 'all 0.2s ease',
-                    background: authMode === mode
-                      ? 'linear-gradient(135deg, #0d9488, #06b6d4)'
-                      : 'transparent',
-                    color: authMode === mode ? '#fff' : 'var(--text-muted)',
-                    boxShadow: authMode === mode ? '0 4px 12px rgba(13,148,136,0.35)' : 'none',
-                  }}
-                >
-                  {mode === 'login' ? '🔑 Log In' : '🚀 Sign Up'}
-                </button>
-              ))}
-            </div>
+            {/* Tab Switcher (Sign In vs Sign Up) */}
+            {authMode !== 'forgot' && authMode !== 'reset' && (
+              <div style={{
+                display: 'flex',
+                background: 'var(--bg-secondary)',
+                borderRadius: 12,
+                padding: 4,
+                marginBottom: '1.5rem',
+                border: '1px solid var(--border)',
+              }}>
+                {[
+                  { id: 'signup', label: '🚀 Create Account' },
+                  { id: 'login', label: '🔑 Sign In' }
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => { setAuthMode(tab.id); setAuthError(''); setResetSuccess('') }}
+                    style={{
+                      flex: 1,
+                      padding: '0.65rem 0',
+                      borderRadius: 9,
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontFamily: 'Space Grotesk',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      transition: 'all 0.2s ease',
+                      background: authMode === tab.id
+                        ? 'linear-gradient(135deg, #0d9488, #06b6d4)'
+                        : 'transparent',
+                      color: authMode === tab.id ? '#fff' : 'var(--text-muted)',
+                      boxShadow: authMode === tab.id ? '0 4px 12px rgba(13,148,136,0.35)' : 'none',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Error & Success Alerts */}
+            {authError && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)',
+                borderRadius: 8, padding: '0.65rem 0.85rem', marginBottom: '1rem',
+                color: '#fca5a5', fontSize: '0.82rem', fontWeight: 500
+              }}>
+                <AlertCircle size={16} style={{ flexShrink: 0, color: '#ef4444' }} />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            {resetSuccess && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)',
+                borderRadius: 8, padding: '0.65rem 0.85rem', marginBottom: '1rem',
+                color: '#6ee7b7', fontSize: '0.82rem', fontWeight: 500
+              }}>
+                <CheckCircle size={16} style={{ flexShrink: 0, color: '#10b981' }} />
+                <span>{resetSuccess}</span>
+              </div>
+            )}
 
             {/* Form */}
             <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               {authMode === 'signup' && (
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Full Name</label>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <UserIcon size={13} /> Full Name
+                  </label>
                   <input
                     className="input"
                     placeholder="e.g. Arjun Sharma"
                     value={form.name}
-                    onChange={e => setForm({ ...form, name: e.target.value })}
+                    onChange={e => { setForm({ ...form, name: e.target.value }); setAuthError('') }}
                     required
                   />
                 </div>
               )}
-              <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Email Address</label>
-                <input
-                  className="input"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={form.email}
-                  onChange={e => setForm({ ...form, email: e.target.value })}
-                  required
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block', fontWeight: 600 }}>Password</label>
-                <input
-                  className="input"
-                  type="password"
-                  placeholder={authMode === 'signup' ? 'Create a strong password' : 'Enter your password'}
-                  value={form.password}
-                  onChange={e => setForm({ ...form, password: e.target.value })}
-                  required
-                />
-              </div>
+
+              {authMode !== 'reset' && (
+                <div>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <Mail size={13} /> Email Address
+                  </label>
+                  <input
+                    className="input"
+                    type="email"
+                    placeholder="student@example.com"
+                    value={form.email}
+                    onChange={e => { setForm({ ...form, email: e.target.value }); setAuthError('') }}
+                    required
+                  />
+                </div>
+              )}
+
+              {/* Password for Login / Signup */}
+              {(authMode === 'signup' || authMode === 'login') && (
+                <div>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <Lock size={13} /> Password
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className="input"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={authMode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
+                      value={form.password}
+                      onChange={e => { setForm({ ...form, password: e.target.value }); setAuthError('') }}
+                      style={{ paddingRight: '2.5rem' }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      style={{
+                        position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex'
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Confirm Password on Signup */}
+              {authMode === 'signup' && (
+                <div>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <Lock size={13} /> Confirm Password
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className="input"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      placeholder="Repeat your password"
+                      value={form.confirmPassword}
+                      onChange={e => { setForm({ ...form, confirmPassword: e.target.value }); setAuthError('') }}
+                      style={{ paddingRight: '2.5rem' }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      style={{
+                        position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex'
+                      }}
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* New Password input for Reset Mode */}
+              {authMode === 'reset' && (
+                <div>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <Lock size={13} /> Set New Password
+                  </label>
+                  <input
+                    className="input"
+                    type="password"
+                    placeholder="At least 6 characters"
+                    value={form.newPassword}
+                    onChange={e => { setForm({ ...form, newPassword: e.target.value }); setAuthError('') }}
+                    required
+                  />
+                </div>
+              )}
 
               {authMode === 'login' && (
-                <div style={{ textAlign: 'right', marginTop: '-0.4rem' }}>
-                  <button type="button" style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600 }}>
+                <div style={{ textAlign: 'right', marginTop: '-0.3rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthMode('forgot'); setAuthError(''); setResetSuccess('') }}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600 }}
+                  >
                     Forgot password?
+                  </button>
+                </div>
+              )}
+
+              {authMode === 'forgot' && (
+                <div style={{ textAlign: 'left', marginTop: '-0.3rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthMode('login'); setAuthError(''); setResetSuccess('') }}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    ← Back to Sign In
                   </button>
                 </div>
               )}
@@ -378,24 +575,30 @@ export default function Landing() {
                 style={{ justifyContent: 'center', marginTop: '0.5rem' }}
                 disabled={loading}
               >
-                {loading
-                  ? <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Processing...</>
-                  : authMode === 'signup' ? '🚀 Create Free Account' : '🔑 Log In to Dashboard'
-                }
+                {loading ? (
+                  <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> Verifying...</>
+                ) : (
+                  authMode === 'signup' ? '🚀 Create Free Student Account' :
+                  authMode === 'login' ? '🔑 Sign In to Dashboard' :
+                  authMode === 'forgot' ? 'Verify Account Email' :
+                  'Save New Password'
+                )}
               </button>
             </form>
 
             {/* Footer hint */}
             <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              {authMode === 'signup'
-                ? <>Already have an account? <button onClick={() => { setAuthMode('login'); setForm({ name: '', email: '', password: '' }) }} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>Log In</button></>
-                : <>New to JEE Genius? <button onClick={() => { setAuthMode('signup'); setForm({ name: '', email: '', password: '' }) }} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>Create free account →</button></>
-              }
+              {authMode === 'signup' && (
+                <>Already have an account? <button onClick={() => { setAuthMode('login'); setAuthError(''); setResetSuccess('') }} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>Sign In</button></>
+              )}
+              {authMode === 'login' && (
+                <>New to JEE Genius? <button onClick={() => { setAuthMode('signup'); setAuthError(''); setResetSuccess('') }} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>Create free account →</button></>
+              )}
             </p>
 
             {authMode === 'signup' && (
-              <p style={{ textAlign: 'center', marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                🔒 No credit card required · Free forever plan available
+              <p style={{ textAlign: 'center', marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                🔒 100% Free · No credit card required · Instant access
               </p>
             )}
           </div>
