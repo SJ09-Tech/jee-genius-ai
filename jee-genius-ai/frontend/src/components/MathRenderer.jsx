@@ -7,10 +7,55 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 
 /**
+ * Wraps bare LaTeX symbols and commands that are NOT already enclosed in $ or $$
+ * so that symbols like \omega, \theta, \lambda, \frac{a}{b}, \sqrt{x}
+ * are rendered as real mathematical symbols and equations instead of raw text.
+ */
+export function wrapBareLatex(str) {
+  if (!str || typeof str !== 'string') return ''
+
+  // 1. Split text into segments of existing math ($...$ or $$...$$) and plain text
+  const segments = []
+  const mathRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g
+  let lastIdx = 0
+  let m
+  while ((m = mathRegex.exec(str)) !== null) {
+    if (m.index > lastIdx) {
+      segments.push({ isMath: false, text: str.slice(lastIdx, m.index) })
+    }
+    segments.push({ isMath: true, text: m[0] })
+    lastIdx = mathRegex.lastIndex
+  }
+  if (lastIdx < str.length) {
+    segments.push({ isMath: false, text: str.slice(lastIdx) })
+  }
+
+  // Common LaTeX symbols, Greek letters, and operators
+  const greekAndSymbols = 'alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|approx|pm|mp|times|div|cdot|propto|infty|nabla|partial|leq|geq|neq|ll|gg|hbar|ell|degree|angle'
+
+  for (let i = 0; i < segments.length; i++) {
+    if (!segments[i].isMath) {
+      let t = segments[i].text
+      // Wrap bare fractions e.g. \frac{a}{b} or \frac{1}{2}
+      t = t.replace(/(\\frac\{[^{}]+\}\{[^{}]+\})/g, (match) => `$${match}$`)
+      // Wrap bare square roots e.g. \sqrt{x} or \sqrt[n]{x}
+      t = t.replace(/(\\sqrt(?:\[.*?\])?\{[^{}]+\})/g, (match) => `$${match}$`)
+      // Wrap bare Greek letters and symbols e.g. \omega, \theta, \lambda, \Delta
+      const symRegex = new RegExp('(\\\\(' + greekAndSymbols + ')(?![a-zA-Z]))', 'g')
+      t = t.replace(symRegex, (match) => `$${match}$`)
+      segments[i].text = t
+    }
+  }
+
+  return segments.map(s => s.text).join('')
+}
+
+/**
  * Preprocesses markdown and math content so that:
  * 1. \[ ... \] and \( ... \) are normalized to $$ ... $$ and $ ... $
- * 2. Display equations $$ ... $$ have dedicated newlines so they don't bunch into inline sentences
- * 3. Bullet points and sub-formulas have proper spacing and line breaks
+ * 2. Bare LaTeX commands (\omega, \frac, etc.) outside $...$ are wrapped in $
+ * 3. Display equations $$ ... $$ have dedicated newlines so they don't bunch into inline sentences
+ * 4. Bullet points and sub-formulas have proper spacing and line breaks
  */
 export function preprocessMath(content) {
   if (!content || typeof content !== 'string') return ''
@@ -21,10 +66,13 @@ export function preprocessMath(content) {
   text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match, formula) => `\n\n$$\n${formula.trim()}\n$$\n\n`)
   text = text.replace(/\\\(([\s\S]*?)\\\)/g, (match, formula) => `$${formula.trim()}$`)
 
-  // 2. Normalize non-standard list bullets (e.g. "  o " or "  • ") to standard markdown "-"
+  // 2. Wrap bare LaTeX symbols (\omega, \frac{a}{b}, etc.) outside $...$
+  text = wrapBareLatex(text)
+
+  // 3. Normalize non-standard list bullets (e.g. "  o " or "  • ") to standard markdown "-"
   text = text.replace(/^(\s*)[o•](\s+)/gm, '$1-$2')
 
-  // 3. Promote items where a numbered concept or title is followed by a formula and optional variable definitions:
+  // 4. Promote items where a numbered concept or title is followed by a formula and optional variable definitions:
   // e.g. "1. Pressure of an Ideal Gas: $P = ...$ where m is mass..."
   text = text.replace(/^(\s*(?:\d+\.|\-|\*)\s+[^:\n$]+):\s*\$([^$\n]+?(?:=|\\frac|\\sqrt|\\int|\\sum)[^$\n]*?)\$(?:\s+(where|Where|with|where:)\s+([^\n]+))?$/gm,
     (match, title, formula, whereWord, whereClause) => {
@@ -36,10 +84,10 @@ export function preprocessMath(content) {
     }
   )
 
-  // 4. Ensure all $$ ... $$ block math is properly isolated with blank lines before and after
+  // 5. Ensure all $$ ... $$ block math is properly isolated with blank lines before and after
   text = text.replace(/\n*\s*\$\$\s*\n*([\s\S]*?)\n*\s*\$\$\s*\n*/g, (match, formula) => `\n\n$$\n${formula.trim()}\n$$\n\n`)
 
-  // 5. In bullet points, ensure sub-lines starting with formulas or sub-items have clean line breaks
+  // 6. In bullet points, ensure sub-lines starting with formulas or sub-items have clean line breaks
   text = text.replace(/(\n\s*[-*]\s+)(.*?)(?=\n\s*[-*]|\n\n|$)/gs, (match, bullet, item) => {
     return `${bullet}${item.trim()}\n`
   })
@@ -48,48 +96,25 @@ export function preprocessMath(content) {
 }
 
 /**
- * Renders inline text that might contain math (e.g., inside mindmap nodes, options, tags)
+ * Renders inline text that might contain math (e.g., inside mindmap nodes, questions, options, tags).
+ * Uses ReactMarkdown with KaTeX to guarantee 100% robust math typesetting without layout breakage.
  */
-export function InlineMathText({ text, style, className = '' }) {
+export function InlineMathText({ text, style = {}, className = '' }) {
   if (!text) return null
-  if (typeof text !== 'string') return <span>{text}</span>
-
-  // Quick check if text contains math delimiters
-  if (!text.includes('$') && !text.includes('\\')) {
-    return <span style={style} className={className}>{text}</span>
-  }
-
-  // Parse text into segments of math and plain text
-  const parts = []
-  const regex = /\$([^$]+)\$/g
-  let lastIndex = 0
-  let match
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push({ type: 'text', value: text.slice(lastIndex, match.index) })
-    }
-    parts.push({ type: 'math', value: match[1] })
-    lastIndex = regex.lastIndex
-  }
-  if (lastIndex < text.length) {
-    parts.push({ type: 'text', value: text.slice(lastIndex) })
-  }
+  const content = typeof text === 'string' ? wrapBareLatex(text) : String(text)
 
   return (
-    <span style={style} className={className}>
-      {parts.map((p, idx) => {
-        if (p.type === 'text') return <span key={idx}>{p.value}</span>
-        try {
-          const html = katex.renderToString(p.value, {
-            throwOnError: false,
-            displayMode: false
-          })
-          return <span key={idx} dangerouslySetInnerHTML={{ __html: html }} />
-        } catch {
-          return <span key={idx}>${p.value}$</span>
-        }
-      })}
+    <span className={`inline-math-container ${className}`} style={{ display: 'inline', ...style }}>
+      <ReactMarkdown
+        remarkPlugins={[remarkMath]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
+        components={{
+          p: ({ children }) => <span style={{ display: 'inline' }}>{children}</span>,
+          div: ({ children }) => <span style={{ display: 'inline' }}>{children}</span>
+        }}
+      >
+        {content}
+      </ReactMarkdown>
     </span>
   )
 }

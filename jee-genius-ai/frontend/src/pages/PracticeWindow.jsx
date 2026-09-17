@@ -165,7 +165,8 @@ export default function PracticeWindow() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {q.options.map((opt, i) => {
-              const optLetter = opt.charAt(0) // Assuming format "A) option text"
+              const optLetter = opt.match(/^[A-Da-d]/)?.[0]?.toUpperCase() || ['A', 'B', 'C', 'D'][i]
+              const cleanOpt = opt.replace(/^[A-Da-d][\.\)\:\-]\s*/, '')
               const isSelected = selectedOption === optLetter
               const isCorrectAnswer = q.answer === optLetter
               
@@ -201,12 +202,16 @@ export default function PracticeWindow() {
                     color: 'var(--text-primary)',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between'
+                    justifyContent: 'space-between',
+                    gap: '0.75rem'
                   }}
                 >
-                  <span><InlineMathText text={opt} /></span>
-                  {showSolution && isCorrectAnswer && <CheckCircle size={18} style={{ color: 'var(--success)' }} />}
-                  {showSolution && isSelected && !isCorrectAnswer && <XCircle size={18} style={{ color: 'var(--danger)' }} />}
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: 1 }}>
+                    <span style={{ fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.85rem' }}>{optLetter}.</span>
+                    <span style={{ flex: 1 }}><InlineMathText text={cleanOpt} /></span>
+                  </span>
+                  {showSolution && isCorrectAnswer && <CheckCircle size={18} style={{ color: 'var(--success)', flexShrink: 0 }} />}
+                  {showSolution && isSelected && !isCorrectAnswer && <XCircle size={18} style={{ color: 'var(--danger)', flexShrink: 0 }} />}
                 </button>
               )
             })}

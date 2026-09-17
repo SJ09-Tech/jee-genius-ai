@@ -381,9 +381,9 @@ export default function MockTest() {
             }}>{q.difficulty?.toUpperCase() || 'MEDIUM'}</span>
             <span style={{ padding: '0.18rem 0.55rem', borderRadius: 999, fontSize: '0.7rem', background: 'var(--bg-secondary)', color: 'var(--text-muted)' }}>+{q.marks||4} / {q.negative||-1}</span>
           </div>
-          <p style={{ fontSize: '0.97rem', lineHeight: 1.8, marginBottom: '1.4rem', paddingRight: '2rem' }}>
+          <div style={{ fontSize: '1.02rem', lineHeight: 1.8, marginBottom: '1.5rem', paddingRight: '2rem', color: 'var(--text-primary)' }}>
             <InlineMathText text={q.question || q.question_text} />
-          </p>
+          </div>
 
           {type === 'integer' ? (
             <div>
@@ -394,18 +394,21 @@ export default function MockTest() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               {type === 'multiple' && <div className="alert alert-info" style={{ fontSize: '0.78rem', padding: '0.5rem 0.85rem' }}>⚡ Multiple correct — select all that apply</div>}
               {q.options?.map((opt, i) => {
-                const letter = opt[0]
+                const letter = opt.match(/^[A-Da-d]/)?.[0]?.toUpperCase() || ['A', 'B', 'C', 'D'][i]
+                const cleanOpt = opt.replace(/^[A-Da-d][\.\)\:\-]\s*/, '')
                 const isSelected = type === 'multiple' ? (answers[q.id] || []).includes(letter) : answers[q.id] === letter
                 return (
                   <button key={i} onClick={() => selectAnswer(q.id, letter)} style={{
-                    display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
-                    padding: '0.8rem 1rem', borderRadius: 11, cursor: 'pointer', textAlign: 'left', width: '100%',
+                    display: 'flex', alignItems: 'flex-start', gap: '0.85rem',
+                    padding: '0.85rem 1.1rem', borderRadius: 11, cursor: 'pointer', textAlign: 'left', width: '100%',
                     background: isSelected ? 'rgba(13,148,136,0.15)' : 'var(--bg-secondary)',
                     border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
-                    color: 'var(--text-primary)', transition: 'all 0.18s', fontSize: '0.92rem', lineHeight: 1.6,
+                    color: 'var(--text-primary)', transition: 'all 0.18s', fontSize: '0.94rem', lineHeight: 1.6,
                   }}>
-                    <div style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isSelected ? 'var(--accent)' : 'var(--bg-card)', color: isSelected ? '#fff' : 'var(--text-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{letter}</div>
-                    <InlineMathText text={opt.slice(3)} />
+                    <div style={{ width: 24, height: 24, borderRadius: 7, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isSelected ? 'var(--accent)' : 'var(--bg-card)', color: isSelected ? '#fff' : 'var(--text-muted)', fontWeight: 700, fontSize: '0.8rem', marginTop: '2px' }}>{letter}</div>
+                    <div style={{ flex: 1 }}>
+                      <InlineMathText text={cleanOpt} />
+                    </div>
                   </button>
                 )
               })}
