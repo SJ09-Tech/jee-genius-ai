@@ -170,13 +170,17 @@ export default function Landing() {
         borderBottom: '1px solid var(--border)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 10,
-            background: 'linear-gradient(135deg, #0d9488, #06b6d4)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.1rem', boxShadow: '0 4px 15px rgba(13,148,136,0.4)'
-          }}>⚡</div>
-          <span style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1.1rem' }}>JEE Genius AI</span>
+          <img 
+            src="/logo.png" 
+            alt="JEE Genius AI" 
+            style={{ 
+              width: 38, height: 38, borderRadius: 10, 
+              objectFit: 'cover',
+              boxShadow: '0 0 15px rgba(6,182,212,0.4)',
+              border: '1px solid rgba(6,182,212,0.3)'
+            }} 
+          />
+          <span style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1.15rem', letterSpacing: '-0.02em' }}>JEE Genius AI</span>
         </div>
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
           <a href="#features" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Features</a>
@@ -352,13 +356,17 @@ export default function Landing() {
           }}>
             {/* Logo */}
             <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-              <div style={{
-                width: 48, height: 48, borderRadius: 14,
-                background: 'linear-gradient(135deg, #0d9488, #06b6d4)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '1.4rem', margin: '0 auto 0.75rem',
-                boxShadow: '0 8px 20px rgba(13,148,136,0.4)'
-              }}>⚡</div>
+              <img 
+                src="/logo.png" 
+                alt="JEE Genius AI" 
+                style={{ 
+                  width: 56, height: 56, borderRadius: 14, 
+                  objectFit: 'cover', margin: '0 auto 0.75rem',
+                  boxShadow: '0 0 20px rgba(6,182,212,0.4)',
+                  border: '1px solid rgba(6,182,212,0.3)',
+                  display: 'block'
+                }} 
+              />
               <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>
                 JEE Genius AI
               </h2>

@@ -37,19 +37,22 @@ export default function Sidebar({ open, onClose }) {
       {/* Logo */}
       <div style={{ padding: '1.5rem 1.25rem 1rem', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{
-            width: 40, height: 40, borderRadius: 12,
-            background: 'linear-gradient(135deg, var(--accent), var(--accent-2))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.25rem', flexShrink: 0,
-            boxShadow: '0 4px 15px var(--shadow-btn)'
-          }}>{examConfig?.icon || '⚡'}</div>
-          <div>
-            <div style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1rem', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              {examConfig?.name || 'JEE Genius AI'}
+          <img 
+            src="/logo.png" 
+            alt="JEE Genius AI" 
+            style={{
+              width: 40, height: 40, borderRadius: 12,
+              objectFit: 'cover', flexShrink: 0,
+              boxShadow: '0 0 16px rgba(6,182,212,0.4)',
+              border: '1px solid rgba(6,182,212,0.3)'
+            }} 
+          />
+          <div style={{ overflow: 'hidden' }}>
+            <div style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1rem', letterSpacing: '-0.02em', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+              JEE Genius AI
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 1 }}>
-              {examConfig?.tagline || 'AI Prep Platform'}
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {examConfig?.name || 'JEE Prep'} · AI Guru
             </div>
           </div>
         </div>

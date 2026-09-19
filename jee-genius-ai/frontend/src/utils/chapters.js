@@ -5,7 +5,7 @@ export const EXAMS_CONFIG = {
     name: 'JEE Main',
     shortName: 'JEE Main',
     tagline: 'Engineering (NTA - NITs, IIITs, GFTIs)',
-    icon: '🚀',
+    icon: '🎯',
     targetDate: '2026-01-20',
     color: '#0d9488',
     subjects: ['Physics', 'Chemistry', 'Mathematics']

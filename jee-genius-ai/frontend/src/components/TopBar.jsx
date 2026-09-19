@@ -126,7 +126,7 @@ export default function TopBar({ onMenuClick }) {
             onMouseEnter={e => e.currentTarget.style.borderColor = examConfig?.color || 'var(--accent)'}
             onMouseLeave={e => e.currentTarget.style.borderColor = `${examConfig?.color || 'var(--border)'}50`}
           >
-            <span>{examConfig?.icon || '🚀'}</span>
+            <span style={{ fontSize: '0.9rem' }}>{examConfig?.icon || '🎯'}</span>
             <span>{examConfig?.shortName || 'JEE'}</span>
             <span style={{ fontSize: '0.65rem', opacity: 0.6 }}>▼</span>
           </button>

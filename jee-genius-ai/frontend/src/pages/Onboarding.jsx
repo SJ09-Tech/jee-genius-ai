@@ -25,7 +25,7 @@ const STEPS = [
 ]
 
 const EXAMS = [
-  { id: 'jee_main', label: 'JEE Main', icon: '🚀', sub: 'NTA — NITs, IIITs' },
+  { id: 'jee_main', label: 'JEE Main', icon: '🎯', sub: 'NTA — NITs, IIITs' },
   { id: 'jee_adv', label: 'JEE Advanced', icon: '⚛️', sub: 'IIT Entrance' },
 ]
 
@@ -80,8 +80,17 @@ export default function Onboarding({ onComplete }) {
       {/* Top bar */}
       <header className="ob-topbar">
         <div className="ob-logo">
-          <span className="ob-logo-icon" style={{ color: '#5de3f2' }}>🚀</span>
-          <span className="ob-logo-text">JEE Genius</span>
+          <img 
+            src="/logo.png" 
+            alt="JEE Genius AI" 
+            style={{ 
+              width: 34, height: 34, borderRadius: 8, 
+              objectFit: 'cover', 
+              boxShadow: '0 0 12px rgba(6,182,212,0.4)',
+              border: '1px solid rgba(6,182,212,0.3)' 
+            }} 
+          />
+          <span className="ob-logo-text">JEE Genius AI</span>
         </div>
         <span className="ob-step-label">Step {step} of 3</span>
       </header>
