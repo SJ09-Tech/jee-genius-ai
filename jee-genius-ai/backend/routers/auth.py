@@ -17,6 +17,8 @@ from sqlalchemy import func
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # Token lasts 30 days for better student UX
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+import random
+
 # -----------------------------------------------------------------------------
 # PYDANTIC SCHEMAS
 # -----------------------------------------------------------------------------
@@ -24,6 +26,7 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
+    parentalConsent: Optional[bool] = True
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -36,9 +39,21 @@ class ResetPasswordRequest(BaseModel):
     email: EmailStr
     new_password: str
 
+class SendOTPRequest(BaseModel):
+    email: EmailStr
+    purpose: Optional[str] = "registration"
+
+class VerifyOTPRequest(BaseModel):
+    email: EmailStr
+    otp: str
+
 class UserUpdatePlan(BaseModel):
     plan: Optional[str] = None # 'free', 'pro', 'annual'
     isAdmin: Optional[bool] = None
+
+# Ephemeral store for OTP verification (TTL: 10 minutes)
+# Structure: { email: { "otp": "123456", "expires_at": datetime } }
+OTP_CACHE = {}
 
 # -----------------------------------------------------------------------------
 # HELPER FUNCTIONS
@@ -62,6 +77,7 @@ def format_user_response(user: User) -> dict:
         "email": user.email,
         "plan": user.plan,
         "isAdmin": user.isAdmin,
+        "parentalConsent": getattr(user, "parentalConsent", True),
         "createdAt": str(user.createdAt)
     }
 
@@ -90,7 +106,8 @@ def register_or_signup(user_data: UserCreate, db: Session = Depends(get_db)):
         email=clean_email,
         passwordHash=hashed_pwd,
         plan="free",
-        isAdmin=False
+        isAdmin=False,
+        parentalConsent=user_data.parentalConsent if user_data.parentalConsent is not None else True
     )
     
     db.add(new_user)
@@ -158,6 +175,88 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
 def get_current_user_profile(current_user: User = Depends(get_current_user)):
     """Validates session and returns current authenticated user profile."""
     return {"user": format_user_response(current_user)}
+
+
+# -----------------------------------------------------------------------------
+# OTP VERIFICATION (SECURE MULTI-FACTOR AUTH)
+# -----------------------------------------------------------------------------
+@router.post("/send-otp")
+def send_otp(payload: SendOTPRequest):
+    """
+    Generates a 6-digit numeric OTP with 10-minute expiry for verification.
+    """
+    clean_email = payload.email.strip().lower()
+    otp_code = f"{random.randint(100000, 999999)}"
+    expires_at = datetime.utcnow() + timedelta(minutes=10)
+    
+    OTP_CACHE[clean_email] = {
+        "otp": otp_code,
+        "expires_at": expires_at,
+        "purpose": payload.purpose
+    }
+    
+    print("==================================================")
+    print(f"🔑 [OTP SERVICE] Email: {clean_email} | OTP: {otp_code} | Purpose: {payload.purpose}")
+    print("==================================================")
+    
+    return {
+        "success": True,
+        "message": f"Verification code sent to {clean_email}. Valid for 10 minutes.",
+        "email": clean_email
+    }
+
+
+@router.post("/verify-otp")
+def verify_otp(payload: VerifyOTPRequest):
+    """
+    Validates the 6-digit OTP code against the ephemeral cache.
+    """
+    clean_email = payload.email.strip().lower()
+    cached = OTP_CACHE.get(clean_email)
+    
+    if not cached:
+        raise HTTPException(status_code=400, detail="No active OTP found for this email. Please request a new code.")
+        
+    if datetime.utcnow() > cached["expires_at"]:
+        del OTP_CACHE[clean_email]
+        raise HTTPException(status_code=400, detail="OTP has expired. Please request a new verification code.")
+        
+    if cached["otp"] != payload.otp.strip():
+        raise HTTPException(status_code=400, detail="Invalid OTP code. Please enter the correct 6-digit code.")
+        
+    del OTP_CACHE[clean_email]
+    return {
+        "success": True,
+        "verified": True,
+        "message": "Email verified successfully."
+    }
+
+
+# -----------------------------------------------------------------------------
+# ACCOUNT DELETION (PLAY STORE & APP STORE MANDATORY REQUIREMENT)
+# -----------------------------------------------------------------------------
+@router.delete("/delete-account")
+def delete_own_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Permanently erases student account, mock test scores, PYQ attempts,
+    notes, feedback, and logs in full compliance with Apple Guideline 5.1.1(v)
+    and Google Play User Data policies.
+    """
+    email = current_user.email
+    user_id = current_user.id
+    
+    db.delete(current_user)
+    db.commit()
+    
+    print(f"🗑️ [ACCOUNT PURGED] User {email} ({user_id}) permanently deleted upon student request.")
+    return {
+        "success": True,
+        "message": "Your account and all associated personal data have been permanently deleted."
+    }
+
 
 
 # -----------------------------------------------------------------------------

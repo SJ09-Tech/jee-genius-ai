@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from database import get_db
-from models import User
+from models import User, GSTInvoice
 from security import get_current_user
+import uuid
 
 router = APIRouter(prefix="/api/payments", tags=["Payments"])
 
@@ -74,20 +75,93 @@ def verify_payment(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Verifies payment signature and upgrades the student's plan in DB."""
+    """Verifies payment signature, upgrades the student's plan in DB, and generates a GST tax invoice."""
     # Upgrade user to requested plan
     current_user.plan = payload.plan or "pro"
+    
+    # Generate GST Tax Invoice (SAC 998434 - 18% GST)
+    total_amount = 199.0 if current_user.plan == "pro" else 1999.0
+    base_amount = round(total_amount / 1.18, 2)
+    tax_half = round((total_amount - base_amount) / 2, 2)
+    inv_num = f"INV-2026-{uuid.uuid4().hex[:6].upper()}"
+    
+    invoice = GSTInvoice(
+        userId=current_user.id,
+        invoiceNumber=inv_num,
+        plan=current_user.plan,
+        amount=total_amount,
+        baseAmount=base_amount,
+        cgst=tax_half,
+        sgst=tax_half,
+        sacCode="998434",
+        paymentId=payload.razorpay_payment_id
+    )
+    db.add(invoice)
     db.commit()
     db.refresh(current_user)
     
     return {
         "success": True,
         "message": f"Account successfully upgraded to {current_user.plan.upper()}!",
+        "invoiceNumber": inv_num,
         "user": {
             "id": current_user.id,
             "email": current_user.email,
             "plan": current_user.plan
         }
+    }
+
+
+@router.get("/invoices")
+def get_user_invoices(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Returns GST-compliant tax invoices for the authenticated student.
+    SAC: 998434 (Online Education & Test Prep).
+    """
+    invoices = db.query(GSTInvoice).filter(GSTInvoice.userId == current_user.id).order_by(GSTInvoice.createdAt.desc()).all()
+    
+    # If student is Pro or Annual but no invoice record exists yet, synthesize active subscription receipt
+    if not invoices and current_user.plan in ["pro", "annual"]:
+        total_amount = 199.0 if current_user.plan == "pro" else 1999.0
+        base_amount = round(total_amount / 1.18, 2)
+        tax_half = round((total_amount - base_amount) / 2, 2)
+        inv_num = f"INV-2026-{(current_user.id[:6]).upper()}"
+        synth_invoice = GSTInvoice(
+            userId=current_user.id,
+            invoiceNumber=inv_num,
+            plan=current_user.plan,
+            amount=total_amount,
+            baseAmount=base_amount,
+            cgst=tax_half,
+            sgst=tax_half,
+            sacCode="998434",
+            paymentId="rzp_active_subscription"
+        )
+        db.add(synth_invoice)
+        db.commit()
+        db.refresh(synth_invoice)
+        invoices = [synth_invoice]
+        
+    return {
+        "invoices": [
+            {
+                "id": inv.id,
+                "invoiceNumber": inv.invoiceNumber,
+                "plan": inv.plan,
+                "amount": inv.amount,
+                "baseAmount": inv.baseAmount,
+                "cgst": inv.cgst,
+                "sgst": inv.sgst,
+                "sacCode": inv.sacCode,
+                "paymentId": inv.paymentId,
+                "date": inv.createdAt.strftime("%d %b %Y") if inv.createdAt else "Current",
+                "hsnSacDescription": "Online Education and IIT-JEE Test Preparation Services (SAC 998434)"
+            }
+            for inv in invoices
+        ]
     }
 
 

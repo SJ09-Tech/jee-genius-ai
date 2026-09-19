@@ -467,6 +467,9 @@ export default function MockTest() {
             <RefreshCw size={14} /> New Test
           </button>
         </div>
+        <div style={{ marginTop: '1.25rem', padding: '0.75rem 1rem', background: 'rgba(239,68,68,0.06)', borderRadius: 8, border: '1px solid rgba(239,68,68,0.2)', fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.5, textAlign: 'center' }}>
+          ⚠️ <strong>Educational Guidance Only:</strong> Diagnostic scores and percentiles are computer-generated simulations for practice guidance only. JEE Genius AI does not guarantee specific exam outcomes or rank achievements.
+        </div>
       </div>
 
       <h3 style={{ fontWeight: 700, marginBottom: '1rem' }}>📋 All Solutions</h3>

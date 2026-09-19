@@ -3,6 +3,7 @@ import { useApp } from '../App'
 import toast from 'react-hot-toast'
 import { Zap, Brain, BarChart3, FileText, GitBranch, ClipboardList, FlaskConical, Newspaper, ArrowRight, Star, Users, Target, TrendingUp, CheckCircle, Eye, EyeOff, Lock, Mail, User as UserIcon, AlertCircle } from 'lucide-react'
 import { API_BASE_URL } from '../utils/apiConfig'
+import LegalModal from './LegalModal'
 
 const features = [
   { icon: '🧠', label: 'AI Tutor', desc: 'Ask any JEE topic — get instant, exam-focused explanations', color: '#0d9488', id: 'tutor' },
@@ -57,6 +58,8 @@ export default function Landing() {
   const [loading, setLoading] = useState(false)
   const [authError, setAuthError] = useState('')
   const [resetSuccess, setResetSuccess] = useState('')
+  const [parentalConsent, setParentalConsent] = useState(false)
+  const [legalModal, setLegalModal] = useState({ open: false, tab: 'privacy' })
 
   const handleAuth = async (e) => {
     e.preventDefault()
@@ -121,13 +124,14 @@ export default function Landing() {
       if (form.name.trim().length < 2) { setAuthError('Name must be at least 2 characters'); return }
       if (form.password.length < 6) { setAuthError('Password must be at least 6 characters'); return }
       if (form.password !== form.confirmPassword) { setAuthError('Passwords do not match'); return }
+      if (!parentalConsent) { setAuthError('Please confirm parental/guardian consent before creating an account.'); return }
     }
 
     setLoading(true)
     try {
       const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login'
       const payload = authMode === 'signup'
-        ? { name: form.name.trim(), email: cleanEmail, password: form.password }
+        ? { name: form.name.trim(), email: cleanEmail, password: form.password, parentalConsent: true }
         : { email: cleanEmail, password: form.password }
 
       const res = await fetch(`${apiBase}${endpoint}`, {
@@ -347,10 +351,28 @@ export default function Landing() {
           />
           <span style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>JEE Genius AI</span>
         </div>
-        <p>© {new Date().getFullYear()} JEE Genius AI. All rights reserved. | Built by SJ Tech</p>
-        <p style={{ marginTop: '0.5rem' }}>
-          Content is AI-generated for educational purposes only. Always verify with official NTA resources.
-        </p>
+
+        {/* Legal & Policy Quick Navigation */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1.25rem', flexWrap: 'wrap', margin: '0.75rem 0', fontSize: '0.82rem' }}>
+          <button type="button" onClick={() => setLegalModal({ open: true, tab: 'privacy' })} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', font: 'inherit' }}>Privacy Policy</button>
+          <span>·</span>
+          <button type="button" onClick={() => setLegalModal({ open: true, tab: 'terms' })} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', font: 'inherit' }}>Terms of Service</button>
+          <span>·</span>
+          <button type="button" onClick={() => setLegalModal({ open: true, tab: 'refund' })} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', font: 'inherit' }}>Refund &amp; Cancellation</button>
+          <span>·</span>
+          <button type="button" onClick={() => setLegalModal({ open: true, tab: 'disclaimer' })} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', font: 'inherit' }}>Disclaimers</button>
+        </div>
+
+        {/* Prominent Legal Disclaimer Banner */}
+        <div style={{
+          maxWidth: 720, margin: '1rem auto 0.75rem', padding: '0.75rem 1rem',
+          background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)',
+          borderRadius: 10, fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.55
+        }}>
+          ⚠️ <strong>Guidance Only — No Guaranteed Results:</strong> JEE Genius AI is an independent AI-powered study aid. We do not guarantee admission to any IIT, NIT, or university, nor do we guarantee any specific rank, marks, or percentile in JEE Main or Advanced. Not affiliated with, endorsed by, or sponsored by NTA, IIT JAB, or NCERT.
+        </div>
+
+        <p style={{ marginTop: '0.75rem' }}>© {new Date().getFullYear()} JEE Genius AI. All rights reserved. | Built by SJ Tech</p>
       </footer>
 
       {/* Auth Modal */}
@@ -591,6 +613,29 @@ export default function Landing() {
                 </div>
               )}
 
+              {authMode === 'signup' && (
+                <label style={{
+                  display: 'flex', alignItems: 'flex-start', gap: '0.6rem',
+                  fontSize: '0.76rem', color: 'var(--text-secondary)',
+                  cursor: 'pointer', lineHeight: 1.45, margin: '0.6rem 0 0.4rem',
+                  padding: '0.5rem', background: 'rgba(255,255,255,0.02)',
+                  borderRadius: 8, border: '1px solid var(--border)'
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={parentalConsent}
+                    onChange={e => setParentalConsent(e.target.checked)}
+                    style={{ marginTop: 2, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                  />
+                  <span>
+                    I confirm that I am 18 years or older, or I have obtained consent from my parent/legal guardian to use JEE Genius AI and accepted the{' '}
+                    <button type="button" onClick={() => setLegalModal({ open: true, tab: 'terms' })} style={{ color: 'var(--accent)', background: 'none', border: 'none', padding: 0, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Terms of Service</button>
+                    {' '}&amp;{' '}
+                    <button type="button" onClick={() => setLegalModal({ open: true, tab: 'privacy' })} style={{ color: 'var(--accent)', background: 'none', border: 'none', padding: 0, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Privacy Policy</button>.
+                  </span>
+                </label>
+              )}
+
               <button
                 type="submit"
                 className="btn btn-primary btn-lg"
@@ -625,6 +670,14 @@ export default function Landing() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Reusable Legal & Compliance Modal */}
+      {legalModal.open && (
+        <LegalModal
+          initialTab={legalModal.tab}
+          onClose={() => setLegalModal({ open: false, tab: 'privacy' })}
+        />
       )}
     </div>
   )

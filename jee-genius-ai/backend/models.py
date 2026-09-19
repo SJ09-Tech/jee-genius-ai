@@ -21,6 +21,7 @@ class User(Base):
     # Subscription / Role Tracking
     plan = Column(String, default="free", index=True) # 'free', 'pro', 'annual'
     isAdmin = Column(Boolean, default=False)
+    parentalConsent = Column(Boolean, default=True) # Under-18 parental/guardian consent verification
     createdAt = Column(DateTime, server_default=func.now())
     
     # Relationships with cascade deletion
@@ -29,6 +30,7 @@ class User(Base):
     notes = relationship("Note", back_populates="user", cascade="all, delete-orphan")
     feedback = relationship("Feedback", back_populates="user", cascade="all, delete-orphan")
     ai_queries = relationship("AIQueryLog", back_populates="user", cascade="all, delete-orphan")
+    invoices = relationship("GSTInvoice", back_populates="user", cascade="all, delete-orphan")
 
 
 # -----------------------------------------------------------------------------
@@ -175,6 +177,28 @@ class MarketplaceResource(Base):
     price = Column(Float, default=0.0)
     isDownloadable = Column(Boolean, default=True)
     createdAt = Column(DateTime, server_default=func.now(), index=True)
+
+
+# -----------------------------------------------------------------------------
+# 11. GST TAX INVOICES (SAC 998434 - Online Education & Test Prep)
+# -----------------------------------------------------------------------------
+class GSTInvoice(Base):
+    __tablename__ = "gst_invoices"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    userId = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    invoiceNumber = Column(String, unique=True, nullable=False, index=True)
+    plan = Column(String, nullable=False) # 'pro' or 'annual'
+    amount = Column(Float, nullable=False) # In INR
+    baseAmount = Column(Float, nullable=False) # Base price excluding 18% GST
+    cgst = Column(Float, nullable=False) # 9% CGST
+    sgst = Column(Float, nullable=False) # 9% SGST
+    sacCode = Column(String, default="998434") # Online Education Services
+    paymentId = Column(String, nullable=True) # Razorpay Payment ID
+    createdAt = Column(DateTime, server_default=func.now(), index=True)
+
+    user = relationship("User", back_populates="invoices")
+
 
 
 
