@@ -22,6 +22,7 @@ import Library from './pages/Library'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import MobileBottomNav from './components/MobileBottomNav'
+import AntiScreenshotShield from './components/AntiScreenshotShield'
 import { getExamConfig, EXAMS_CONFIG } from './utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from './utils/apiConfig'
 
@@ -154,6 +155,9 @@ export default function App() {
           },
         }}
       />
+
+      {/* Global Anti-Screenshot & Examination Security Shield */}
+      <AntiScreenshotShield user={user} />
 
       {/* Loading state while checking token */}
       {isInitializing && (
