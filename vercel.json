@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd jee-genius-ai/frontend && npm run build",
+  "outputDirectory": "jee-genius-ai/frontend/dist",
+  "installCommand": "cd jee-genius-ai/frontend && npm install",
+  "framework": "vite"
+}
