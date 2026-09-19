@@ -22,6 +22,7 @@ import Library from './pages/Library'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import { getExamConfig, EXAMS_CONFIG } from './utils/chapters'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from './utils/apiConfig'
 
 export const AppContext = createContext(null)
 export const useApp = () => useContext(AppContext)
@@ -64,10 +65,10 @@ export default function App() {
 
   // Verify token on load
   useEffect(() => {
-    const token = localStorage.getItem('sjtech_token')
+    const token = getAuthToken()
     if (token) {
-      fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/auth/me`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      fetch(`${API_BASE_URL}/api/auth/me`, {
+        headers: getAuthHeaders()
       })
         .then(res => res.json())
         .then(data => {

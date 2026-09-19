@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../App'
 import toast from 'react-hot-toast'
 import { Zap, Brain, BarChart3, FileText, GitBranch, ClipboardList, FlaskConical, Newspaper, ArrowRight, Star, Users, Target, TrendingUp, CheckCircle, Eye, EyeOff, Lock, Mail, User as UserIcon, AlertCircle } from 'lucide-react'
+import { API_BASE_URL } from '../utils/apiConfig'
 
 const features = [
   { icon: '🧠', label: 'AI Tutor', desc: 'Ask any JEE topic — get instant, exam-focused explanations', color: '#0d9488', id: 'tutor' },
@@ -62,7 +63,7 @@ export default function Landing() {
     setAuthError('')
     setResetSuccess('')
 
-    const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
+    const apiBase = API_BASE_URL
     const cleanEmail = form.email.trim().toLowerCase()
 
     if (authMode === 'forgot') {

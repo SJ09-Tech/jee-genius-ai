@@ -3,8 +3,7 @@ import { Menu, Bell, Search, Zap, X, MessageSquare, Send } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
 
-const API = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
-const token = () => localStorage.getItem('sjtech_token') || ''
+import { API_BASE_URL as API, getAuthToken as token } from '../utils/apiConfig'
 
 export default function TopBar({ onMenuClick }) {
   const { page, user, selectedExam, setSelectedExam, examConfig, examsConfig } = useApp()

@@ -6,6 +6,7 @@ import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, Calendar, Download, RefreshCw, Target, Clock, Zap } from 'lucide-react'
 import { getSubjectsForExam, EXAMS_CONFIG } from '../utils/chapters'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 const PREP_LEVELS = ['Beginner (Just started)', 'Intermediate (50% syllabus done)', 'Advanced (80%+ done)', 'Revision mode (Exam in <30 days)']
 const FOCUS_HOURS = ['2-3 hours/day', '4-5 hours/day', '6-8 hours/day', '8+ hours/day']
@@ -59,7 +60,9 @@ export default function StudyPlanner() {
     if (!canQuery(plan)) { toast.error('Daily limit reached! Upgrade to Pro.'); navigate('settings'); return }
     setLoading(true); setStudyPlan('')
     try {
-      const token = localStorage.getItem('sjtech_token')
+      const token = getAuthToken()
+      if (!token) throw new Error('Please log in to generate study plan')
+
       const prompt = `You are an elite AI Study Planner specialized in ${examConfig?.name}. Generate a detailed, personalized 4-week preparation plan.
 
 Student Profile:
@@ -93,9 +96,9 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
 ### ⚡ Key Rules for Success & Emergency Catch-up Plan
 5 strict rules tailored specifically for ${examConfig?.name}. Make it actionable and motivating.`
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/ai/generate`, {
+      const res = await fetch(`${API_BASE_URL}/api/ai/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ prompt })
       })
       const data = await res.json()

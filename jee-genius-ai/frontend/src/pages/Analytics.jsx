@@ -6,6 +6,7 @@ import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   BarChart, Bar
 } from 'recharts'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 const SUBJECT_COLORS = { Physics: '#0d9488', Chemistry: '#06b6d4', Mathematics: '#14b8a6' }
 
@@ -18,13 +19,12 @@ export default function Analytics() {
   useEffect(() => {
     const fetchAll = async () => {
       setLoading(true)
-      const token = localStorage.getItem('sjtech_token')
+      const token = getAuthToken()
       if (!token) { setLoading(false); return }
       try {
-        const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
         const [perfRes, trendRes] = await Promise.all([
-          fetch(`${apiBase}/api/analytics/performance`, { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch(`${apiBase}/api/analytics/trend`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`${API_BASE_URL}/api/analytics/performance`, { headers: getAuthHeaders() }),
+          fetch(`${API_BASE_URL}/api/analytics/trend`, { headers: getAuthHeaders() }),
         ])
         const perf = perfRes.ok ? await perfRes.json() : {}
         const trend = trendRes.ok ? await trendRes.json() : { daily: [], subjectBreakdown: [], questionTypes: [] }

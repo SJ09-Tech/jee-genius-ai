@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, Save, Key, User, Bell, Shield, ExternalLink } from 'lucide-react'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 export default function Settings() {
   const { user } = useApp()
@@ -21,15 +22,12 @@ export default function Settings() {
   const handleUpgrade = async (planType) => {
     try {
       setLoading(true)
-      const token = localStorage.getItem('sjtech_token')
+      const token = getAuthToken()
       
       // 1. Create order on backend
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/payments/create-order`, {
+      const res = await fetch(`${API_BASE_URL}/api/payments/create-order`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ plan: planType })
       })
       const order = await res.json()
@@ -44,12 +42,9 @@ export default function Settings() {
         order_id: order.id,
         handler: async function (response) {
           // 3. Verify on backend
-          const verifyRes = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/payments/verify`, {
+          const verifyRes = await fetch(`${API_BASE_URL}/api/payments/verify`, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,

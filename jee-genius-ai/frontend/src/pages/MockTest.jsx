@@ -6,6 +6,7 @@ import MathRenderer, { InlineMathText } from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 const COLORS = {
   Physics: '#3b82f6',
@@ -157,12 +158,11 @@ export default function MockTest() {
   // Save score to DB for analytics
   const saveScoreToDB = async (scored, max) => {
     try {
-      const token = localStorage.getItem('sjtech_token')
+      const token = getAuthToken()
       if (!token) return
-      const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
-      await fetch(`${apiBase}/api/analytics/save-score`, {
+      await fetch(`${API_BASE_URL}/api/analytics/save-score`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           subject,
           chapter: chapters.length > 0 ? chapters.join(', ') : 'Full Syllabus',
@@ -176,9 +176,9 @@ export default function MockTest() {
         const ans = answers[q.id]
         if (ans !== undefined) {
           const correct = isCorrect(q)
-          fetch(`${apiBase}/api/analytics/pyq-attempt`, {
+          fetch(`${API_BASE_URL}/api/analytics/pyq-attempt`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            headers: getAuthHeaders(),
             body: JSON.stringify({
               subject: q.subject || subject,
               chapter: q.chapter || (chapters[0] || 'Mock Test'),

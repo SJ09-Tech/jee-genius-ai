@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { Brain, FlaskConical, BarChart3, ClipboardList, GitBranch, FileText, Newspaper, TrendingUp, Target, Zap, BookOpen, ChevronRight } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 const quickActions = [
   { id: 'tutor', icon: Brain, label: 'Ask AI Tutor', desc: 'Get instant doubt solutions', color: '#0d9488', bg: 'rgba(13,148,136,0.1)' },
@@ -62,12 +63,11 @@ export default function Dashboard() {
   const daysToExam = Math.max(0, Math.ceil((targetExamDate - new Date()) / msPerDay))
 
   const fetchAnalytics = async () => {
-    const token = localStorage.getItem('sjtech_token')
+    const token = getAuthToken()
     if (token) {
       try {
-        const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
-        const res = await fetch(`${apiBase}/api/analytics/performance`, {
-          headers: { 'Authorization': `Bearer ${token}` }
+        const res = await fetch(`${API_BASE_URL}/api/analytics/performance`, {
+          headers: getAuthHeaders()
         })
         if (res.ok) {
           const data = await res.json()
@@ -115,12 +115,11 @@ export default function Dashboard() {
     }
 
     // Log to backend analytics and refresh live counters
-    const token = localStorage.getItem('sjtech_token')
+    const token = getAuthToken()
     if (token) {
-      const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
-      fetch(`${apiBase}/api/analytics/pyq-attempt`, {
+      fetch(`${API_BASE_URL}/api/analytics/pyq-attempt`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           subject: dailyChallenge.subject || 'Physics',
           chapter: dailyChallenge.topic || 'Daily Challenge',

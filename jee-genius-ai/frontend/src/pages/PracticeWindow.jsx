@@ -5,6 +5,7 @@ import MathRenderer, { InlineMathText } from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, ChevronRight, CheckCircle, XCircle, ArrowRight, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 import { getSubjectsForExam } from '../utils/chapters'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 export default function PracticeWindow() {
   const { user, selectedExam, examConfig } = useApp()
@@ -96,15 +97,11 @@ export default function PracticeWindow() {
 
     // Save attempt to backend
     try {
-      const token = localStorage.getItem('sjtech_token')
+      const token = getAuthToken()
       if (token) {
-        const apiBase = import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'
-        await fetch(`${apiBase}/api/analytics/pyq-attempt`, {
+        await fetch(`${API_BASE_URL}/api/analytics/pyq-attempt`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
+          headers: getAuthHeaders(),
           body: JSON.stringify({
             subject,
             chapter: questions[currentIndex]?.chapter || `PYQ ${year}`,

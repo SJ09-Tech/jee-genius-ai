@@ -28,17 +28,15 @@ export function canQuery(plan = 'free') {
   return getTodayCount() < limit
 }
 
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from './apiConfig'
+
 // Core SJ Tech Core call
 async function callSJTechCore(prompt, type = 'general', systemInstruction = null) {
-  const token = localStorage.getItem('sjtech_token')
-  if (!token) throw new Error('Please log in to use AI features.')
+  if (!getAuthToken()) throw new Error('Please log in to use AI features.')
 
-  const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/ai/generate`, {
+  const res = await fetch(`${API_BASE_URL}/api/ai/generate`, {
     method: 'POST',
-    headers: { 
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({ prompt, type, systemInstruction }),
   })
 

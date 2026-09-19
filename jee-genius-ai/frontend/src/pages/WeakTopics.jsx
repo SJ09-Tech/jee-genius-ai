@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { Brain, TrendingUp, AlertTriangle, CheckCircle, Zap, RefreshCw, Target } from 'lucide-react'
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { EXAM_SYLLABUS } from '../utils/chapters'
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 function getStrengthLabel(acc) {
   if (acc === null) return { label: 'Not Attempted', color: '#475569', bg: 'rgba(71,85,105,0.12)', emoji: '⬜' }
@@ -67,11 +68,11 @@ export default function WeakTopics() {
   useEffect(() => {
     const fetchStats = async () => {
       setLoading(true)
-      const token = localStorage.getItem('sjtech_token')
+      const token = getAuthToken()
       if (!token) { setLoading(false); return }
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/analytics/chapter-breakdown`, {
-          headers: { 'Authorization': `Bearer ${token}` }
+        const res = await fetch(`${API_BASE_URL}/api/analytics/chapter-breakdown`, {
+          headers: getAuthHeaders()
         })
         if (res.ok) {
           const data = await res.json()
@@ -128,9 +129,9 @@ Mock test schedule, revision strategy, high-yield formula consolidation
 
 ### Master ${examConfig?.shortName} Strategy
 Key exam strategy for maximizing percentile from weak topics.`
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://jee-genius-ai-backend.onrender.com'}/api/ai/generate`, {
+      const res = await fetch(`${API_BASE_URL}/api/ai/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ prompt })
       })
       const data = await res.json()
