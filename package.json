@@ -1,0 +1,10 @@
+{
+  "name": "saas-ai-antigravity",
+  "private": true,
+  "workspaces": [
+    "jee-genius-ai/frontend"
+  ],
+  "scripts": {
+    "build": "npm --prefix jee-genius-ai/frontend run build"
+  }
+}
