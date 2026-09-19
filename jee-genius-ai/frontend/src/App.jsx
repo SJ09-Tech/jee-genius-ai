@@ -21,6 +21,7 @@ import MyNotes from './pages/MyNotes'
 import Library from './pages/Library'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
+import MobileBottomNav from './components/MobileBottomNav'
 import { getExamConfig, EXAMS_CONFIG } from './utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from './utils/apiConfig'
 
@@ -177,6 +178,13 @@ export default function App() {
             <TopBar onMenuClick={() => setSidebarOpen(true)} />
             <PageComponent />
           </div>
+          {!sidebarOpen && (
+            <MobileBottomNav
+              activePage={page}
+              onNavigate={navigate}
+              onOpenMenu={() => setSidebarOpen(true)}
+            />
+          )}
           {sidebarOpen && (
             <div
               onClick={() => setSidebarOpen(false)}

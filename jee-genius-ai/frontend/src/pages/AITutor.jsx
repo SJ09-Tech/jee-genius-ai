@@ -105,46 +105,46 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
   const handleKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 65px)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 65px)', position: 'relative' }}>
       {/* Header */}
-      <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.05rem', flexShrink: 0 }}>
             {examConfig?.icon || '🧠'}
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{examConfig?.name} AI Mentor</div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{examConfig?.name} AI Mentor</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', display: 'inline-block' }} />
               Online — Calibrated for {examConfig?.name}
             </div>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           {plan === 'free' && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '0.3rem 0.75rem', borderRadius: 999 }}>
-              Free: {Math.max(0, PLANS.free.queriesPerDay - (typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('jg_usage') || '{}').count || 0 : 0))} queries left today
+            <div className="topbar-hide-mobile" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '0.25rem 0.65rem', borderRadius: 999 }}>
+              Free: {Math.max(0, PLANS.free.queriesPerDay - (typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('jg_usage') || '{}').count || 0 : 0))} left
             </div>
           )}
-          <button className="btn btn-ghost btn-sm" onClick={clearChat} title="Clear conversation for this exam"><RefreshCw size={14} /> Clear</button>
+          <button className="btn btn-ghost btn-sm" onClick={clearChat} title="Clear conversation for this exam" style={{ padding: '0.4rem 0.6rem' }}><RefreshCw size={14} /> Clear</button>
         </div>
       </div>
 
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <QueryLimitBanner />
         {messages.map((msg, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
             {msg.role === 'ai' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem' }}>⚡</div>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{examConfig?.shortName || 'AI'} Mentor</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.62rem' }}>⚡</div>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>{examConfig?.shortName || 'AI'} Mentor</span>
               </div>
             )}
-            <div className={`chat-bubble ${msg.role}`} style={{ maxWidth: '85%' }}>
+            <div className={`chat-bubble ${msg.role}`} style={{ maxWidth: '92%', wordBreak: 'break-word' }}>
               <MathRenderer content={msg.content} />
               {msg.role === 'ai' && (
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', opacity: 0.6 }}>
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', opacity: 0.7, flexWrap: 'wrap' }}>
                   <button className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }} onClick={() => { navigator.clipboard.writeText(msg.content); toast.success('Copied!') }}><Copy size={11} /> Copy</button>
                   <button className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }} onClick={() => toast.success('Glad it helped! 🎯')}><ThumbsUp size={11} /> Helpful</button>
                 </div>
@@ -165,9 +165,9 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
 
       {/* Suggestions */}
       {messages.length <= 1 && (
-        <div style={{ padding: '0 1.5rem 0.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          {SUGGESTED.slice(0, 4).map((s, i) => (
-            <button key={i} className="btn btn-secondary btn-sm" style={{ fontSize: '0.78rem' }} onClick={() => send(s)}>
+        <div style={{ padding: '0 1rem 0.5rem', display: 'flex', gap: '0.4rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          {SUGGESTED.map((s, i) => (
+            <button key={i} className="btn btn-secondary btn-sm" style={{ fontSize: '0.75rem', flexShrink: 0 }} onClick={() => send(s)}>
               <BookOpen size={12} /> {s}
             </button>
           ))}
@@ -175,7 +175,7 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
       )}
 
       {/* Input */}
-      <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', background: 'var(--bg-secondary)' }}>
+      <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border)', background: 'var(--bg-secondary)', flexShrink: 0 }}>
         {!canQuery(plan) ? (
           <div style={{ textAlign: 'center', padding: '1rem', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--radius)' }}>
             <Lock size={18} style={{ color: 'var(--danger)', marginBottom: '0.4rem' }} />
@@ -183,12 +183,12 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
             <button className="btn btn-primary btn-sm" onClick={() => navigate('settings')}>Upgrade to Pro — ₹299/month</button>
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end' }}>
-            <textarea className="input" placeholder="Ask any JEE doubt… (Enter to send)" value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKey} rows={2} style={{ resize: 'none', flex: 1, minHeight: 52, maxHeight: 120 }} />
-            <button className="btn btn-primary" onClick={() => send()} disabled={loading || !input.trim()} style={{ height: 52, minWidth: 52, justifyContent: 'center' }}><Send size={18} /></button>
+          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-end' }}>
+            <textarea className="input" placeholder="Ask doubt (Enter to send)…" value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKey} rows={2} style={{ resize: 'none', flex: 1, minHeight: 48, maxHeight: 110, fontSize: '0.9rem' }} />
+            <button className="btn btn-primary" onClick={() => send()} disabled={loading || !input.trim()} style={{ height: 48, minWidth: 48, justifyContent: 'center' }} aria-label="Send Doubt"><Send size={18} /></button>
           </div>
         )}
-        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.4rem', textAlign: 'center' }}>
+        <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
           JEE Genius AI may make mistakes. Verify critical answers with NCERT.
         </div>
       </div>

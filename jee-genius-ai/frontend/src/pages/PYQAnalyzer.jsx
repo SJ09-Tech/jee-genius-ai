@@ -128,7 +128,7 @@ export default function PYQAnalyzer() {
       <QueryLimitBanner />
 
       {/* Overview charts */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
+      <div className="pyq-overview-grid">
         <div className="card">
           <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '1rem' }}>
             📈 Chapter Weightage — {subject} (avg. questions per exam)
@@ -196,7 +196,7 @@ export default function PYQAnalyzer() {
       {/* AI Deep Analysis */}
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
         <div style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '0.95rem' }}>🤖 AI Deep Analysis for Specific Chapter</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr auto auto', gap: '1rem', alignItems: 'end' }}>
+        <div className="generator-toolbar-grid">
           <div>
             <select className="input" value={chapter} onChange={e => setChapter(e.target.value)}>
               <option value="">Select Chapter for AI Analysis...</option>

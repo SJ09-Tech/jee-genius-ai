@@ -221,25 +221,25 @@ export default function Library() {
           {/* Modal Header */}
           <div style={{
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            padding: '1rem 2rem', background: 'var(--bg-secondary)',
-            borderBottom: '1px solid var(--border)'
+            padding: '0.75rem 1rem', background: 'var(--bg-secondary)',
+            borderBottom: '1px solid var(--border)', gap: '0.75rem'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>{activePdf.title}</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden', minWidth: 0 }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activePdf.title}</h3>
               {activePdf.isLocked && (
-                <span style={{ background: 'rgba(239,68,68,0.15)', color: 'var(--danger)', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Lock size={12} /> PREVIEW MODE
+                <span style={{ background: 'rgba(239,68,68,0.15)', color: 'var(--danger)', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+                  <Lock size={11} /> PREVIEW
                 </span>
               )}
             </div>
             
-            <div style={{ display: 'flex', gap: '1rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexShrink: 0 }}>
               {activePdf.isDownloadable && !activePdf.isLocked && (
-                <button className="btn btn-primary btn-sm" onClick={downloadDirect}>
-                  <Download size={16} /> Download PDF
+                <button className="btn btn-primary btn-sm" onClick={downloadDirect} style={{ padding: '0.4rem 0.75rem' }}>
+                  <Download size={15} /> <span className="topbar-hide-mobile">Download</span>
                 </button>
               )}
-              <button className="btn btn-ghost btn-sm" onClick={closeViewer} style={{ padding: '0.4rem' }}>
+              <button className="btn btn-ghost btn-sm" onClick={closeViewer} style={{ padding: '0.4rem' }} aria-label="Close viewer">
                 <X size={20} />
               </button>
             </div>

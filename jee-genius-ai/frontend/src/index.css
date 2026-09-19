@@ -738,9 +738,95 @@ textarea.input { resize: vertical; min-height: 100px; }
   }
 }
 
+/* ─── Mobile Bottom Navigation Bar & Touch Ergonomics ───────────────────── */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn, .nav-item, .mobile-nav-tab {
+  touch-action: manipulation;
+}
+
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(62px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(15, 15, 26, 0.94);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border);
+  z-index: 95;
+  align-items: center;
+  justify-content: space-around;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5);
+}
+
+.mobile-nav-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px 0;
+  transition: all 0.18s ease;
+  position: relative;
+}
+
+.mobile-nav-tab:active {
+  transform: scale(0.92);
+}
+
+.mobile-nav-tab.active {
+  color: var(--accent);
+}
+
+.mobile-nav-tab.active::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.mobile-nav-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-family: var(--font-main);
+  letter-spacing: -0.01em;
+}
+
+/* PYQ Overview Responsive Grid */
+.pyq-overview-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 860px) {
+  .pyq-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
 @media (max-width: 768px) {
   .hamburger { display: flex; }
   .mobile-close-btn { display: flex; align-items: center; justify-content: center; }
+  .mobile-bottom-nav { display: flex; }
+  .main-content { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   .page-body { padding: 1rem 0.85rem; }
   .page-header { padding: 1rem 0.85rem; }
   .landing-stats-grid {
