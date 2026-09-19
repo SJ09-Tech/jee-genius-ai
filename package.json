@@ -1,10 +1,7 @@
 {
   "name": "saas-ai-antigravity",
   "private": true,
-  "workspaces": [
-    "jee-genius-ai/frontend"
-  ],
   "scripts": {
-    "build": "npm --prefix jee-genius-ai/frontend run build"
+    "build": "npm --prefix jee-genius-ai/frontend install --legacy-peer-deps && npm --prefix jee-genius-ai/frontend run build"
   }
 }

@@ -109,9 +109,16 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
       {/* Header */}
       <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.05rem', flexShrink: 0 }}>
-            {examConfig?.icon || '🧠'}
-          </div>
+          <img 
+            src="/logo.png" 
+            alt="AI Mentor" 
+            style={{ 
+              width: 36, height: 36, borderRadius: 10, 
+              objectFit: 'cover', flexShrink: 0,
+              boxShadow: '0 0 12px rgba(6,182,212,0.4)',
+              border: '1px solid rgba(6,182,212,0.3)'
+            }} 
+          />
           <div>
             <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{examConfig?.name} AI Mentor</div>
             <div style={{ fontSize: '0.7rem', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -137,7 +144,16 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
             {msg.role === 'ai' && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.62rem' }}>⚡</div>
+                <img 
+                  src="/logo.png" 
+                  alt="AI Mentor" 
+                  style={{ 
+                    width: 20, height: 20, borderRadius: '50%', 
+                    objectFit: 'cover', flexShrink: 0,
+                    boxShadow: '0 0 8px rgba(6,182,212,0.3)',
+                    border: '1px solid rgba(6,182,212,0.25)'
+                  }} 
+                />
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>{examConfig?.shortName || 'AI'} Mentor</span>
               </div>
             )}
@@ -154,7 +170,16 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
         ))}
         {loading && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'linear-gradient(135deg, #0d9488, #06b6d4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem' }}>⚡</div>
+            <img 
+              src="/logo.png" 
+              alt="AI Mentor" 
+              style={{ 
+                width: 22, height: 22, borderRadius: '50%', 
+                objectFit: 'cover', flexShrink: 0,
+                boxShadow: '0 0 8px rgba(6,182,212,0.3)',
+                border: '1px solid rgba(6,182,212,0.25)'
+              }} 
+            />
             <div style={{ display: 'flex', gap: '5px', padding: '0.75rem 1rem', background: 'var(--bg-card)', borderRadius: 16, border: '1px solid var(--border)' }}>
               {[0,1,2].map(j => <div key={j} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', animation: `pulse-glow 1s ease-in-out ${j*0.15}s infinite` }} />)}
             </div>

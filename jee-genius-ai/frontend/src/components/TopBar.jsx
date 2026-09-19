@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 import { API_BASE_URL as API, getAuthToken as token } from '../utils/apiConfig'
 
 export default function TopBar({ onMenuClick }) {
-  const { page, user, selectedExam, setSelectedExam, examConfig, examsConfig } = useApp()
+  const { page, user, selectedExam, setSelectedExam, examConfig, examsConfig, navigate } = useApp()
   const [notifications, setNotifications] = useState([])
   const [showNotifs, setShowNotifs] = useState(false)
   const [showFeedback, setShowFeedback] = useState(false)
@@ -100,12 +100,25 @@ export default function TopBar({ onMenuClick }) {
         <Menu size={22} />
       </button>
 
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '1.25rem', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden' }}>
+        <img 
+          src="/logo.png" 
+          alt="JEE Genius AI" 
+          style={{
+            width: 32, height: 32, borderRadius: 8,
+            objectFit: 'cover', flexShrink: 0,
+            boxShadow: '0 0 10px rgba(6,182,212,0.3)',
+            border: '1px solid rgba(6,182,212,0.3)',
+            cursor: 'pointer'
+          }}
+          onClick={() => navigate?.('dashboard')}
+          title="JEE Genius AI Dashboard"
+        />
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontFamily: 'Space Grotesk', fontSize: '1.1rem', fontWeight: 700, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <h1 style={{ fontFamily: 'Space Grotesk', fontSize: '1.05rem', fontWeight: 700, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {titles[page] || 'JEE Genius AI'}
           </h1>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             Target: <strong style={{ color: examConfig?.color || 'var(--accent)' }}>{examConfig?.name || 'JEE Main'}</strong>
           </div>
         </div>

@@ -333,7 +333,20 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', borderTop: '1px solid var(--border)' }}>
+      <footer style={{ padding: '2.5rem 2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', borderTop: '1px solid var(--border)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', marginBottom: '0.75rem' }}>
+          <img 
+            src="/logo.png" 
+            alt="JEE Genius AI" 
+            style={{ 
+              width: 28, height: 28, borderRadius: 8, 
+              objectFit: 'cover',
+              boxShadow: '0 0 10px rgba(6,182,212,0.3)',
+              border: '1px solid rgba(6,182,212,0.3)'
+            }} 
+          />
+          <span style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>JEE Genius AI</span>
+        </div>
         <p>© {new Date().getFullYear()} JEE Genius AI. All rights reserved. | Built by SJ Tech</p>
         <p style={{ marginTop: '0.5rem' }}>
           Content is AI-generated for educational purposes only. Always verify with official NTA resources.
