@@ -655,17 +655,126 @@ textarea.input { resize: vertical; min-height: 100px; }
 /* Hamburger */
 .hamburger {
   display: none;
-  flex-direction: column;
-  gap: 5px;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 0.5rem;
+  padding: 0.4rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  transition: all 0.2s ease;
 }
-.hamburger span { width: 24px; height: 2px; background: var(--text-primary); border-radius: 2px; transition: all 0.3s; }
+.hamburger:hover {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+}
+
+/* Mobile close button inside sidebar header */
+.mobile-close-btn {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+.mobile-close-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-bright);
+  background: var(--bg-card-hover);
+}
+
+/* Responsive grid helpers */
+.landing-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+  margin-top: 4rem;
+  max-width: 700px;
+  width: 100%;
+}
+
+.landing-why-grid {
+  max-width: 900px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.landing-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.dashboard-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 1.5rem;
+}
+
+.dashboard-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.generator-toolbar-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+@media (max-width: 992px) {
+  .dashboard-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 @media (max-width: 768px) {
   .hamburger { display: flex; }
-  .page-body { padding: 1rem; }
-  .page-header { padding: 1rem; }
+  .mobile-close-btn { display: flex; align-items: center; justify-content: center; }
+  .page-body { padding: 1rem 0.85rem; }
+  .page-header { padding: 1rem 0.85rem; }
+  .landing-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .landing-why-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .landing-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+  .generator-toolbar-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+  .generator-toolbar-grid .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .topbar-hide-mobile {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-nav-links {
+    display: none !important;
+  }
+  .dashboard-actions-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Print styles */

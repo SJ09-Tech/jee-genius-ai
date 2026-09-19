@@ -172,11 +172,11 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '1.5rem' }}>
+      <div className="dashboard-main-grid">
         <div>
           {/* Quick Actions */}
           <h3 style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '1rem' }}>Quick Actions</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
+          <div className="dashboard-actions-grid">
             {quickActions.map((a, i) => {
               const Icon = a.icon
               return (

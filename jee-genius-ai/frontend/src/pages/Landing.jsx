@@ -183,9 +183,9 @@ export default function Landing() {
           />
           <span style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1.15rem', letterSpacing: '-0.02em' }}>JEE Genius AI</span>
         </div>
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <a href="#features" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Features</a>
-          <a href="#pricing" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Pricing</a>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <a href="#features" className="btn btn-ghost landing-nav-links" style={{ fontSize: '0.85rem' }}>Features</a>
+          <a href="#pricing" className="btn btn-ghost landing-nav-links" style={{ fontSize: '0.85rem' }}>Pricing</a>
           <button className="btn btn-secondary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('login') }}>Log in</button>
           <button className="btn btn-primary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('signup') }}>Get Started →</button>
         </div>
@@ -218,7 +218,7 @@ export default function Landing() {
         </div>
 
         {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem', marginTop: '4rem', maxWidth: 700, width: '100%' }}>
+        <div className="landing-stats-grid">
           {stats.map((s, i) => (
             <div key={i} style={{ textAlign: 'center' }} className="fade-in">
               <div style={{ color: s.color, marginBottom: '0.3rem', display: 'flex', justifyContent: 'center' }}>{s.icon}</div>
@@ -250,7 +250,7 @@ export default function Landing() {
 
       {/* Why section */}
       <section style={{ padding: '4rem 2rem', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem', alignItems: 'center' }}>
+        <div className="landing-why-grid">
           <div>
             <h2 className="section-title">Why students <span className="gradient-text-gold">get addicted</span> to JEE Genius AI</h2>
             <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -291,7 +291,7 @@ export default function Landing() {
           <h2 className="section-title">Simple, <span className="gradient-text">Affordable</span> Pricing</h2>
           <p className="section-subtitle">Less than the cost of one coaching class. Cancel anytime.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem' }}>
+        <div className="landing-pricing-grid">
           {plans.map((plan, i) => (
             <div key={i} className={`pricing-card ${plan.featured ? 'featured' : ''}`}>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.5rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{plan.name}</div>

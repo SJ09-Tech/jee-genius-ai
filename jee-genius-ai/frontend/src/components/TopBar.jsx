@@ -96,22 +96,22 @@ export default function TopBar({ onMenuClick }) {
       padding: '0.75rem 1.5rem',
       display: 'flex', alignItems: 'center', gap: '1rem'
     }}>
-      <button className="hamburger" onClick={onMenuClick} style={{ display: 'flex' }}>
+      <button className="hamburger" onClick={onMenuClick} aria-label="Toggle menu">
         <Menu size={22} />
       </button>
 
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-        <div>
-          <h1 style={{ fontFamily: 'Space Grotesk', fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '1.25rem', overflow: 'hidden' }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ fontFamily: 'Space Grotesk', fontSize: '1.1rem', fontWeight: 700, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {titles[page] || 'JEE Genius AI'}
           </h1>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-            Target: <strong style={{ color: examConfig?.color || 'var(--accent)' }}>{examConfig?.name || 'JEE Main'}</strong> ({examConfig?.tagline})
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            Target: <strong style={{ color: examConfig?.color || 'var(--accent)' }}>{examConfig?.name || 'JEE Main'}</strong>
           </div>
         </div>
 
         {/* ── Dynamic Multi-Exam Switcher Pill ── */}
-        <div style={{ position: 'relative' }} ref={examRef}>
+        <div style={{ position: 'relative', flexShrink: 0 }} ref={examRef}>
           <button 
             onClick={() => setShowExamDropdown(!showExamDropdown)}
             style={{
@@ -185,9 +185,9 @@ export default function TopBar({ onMenuClick }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
         {user?.plan === 'free' && (
-          <div style={{
+          <div className="topbar-hide-mobile" style={{
             display: 'flex', alignItems: 'center', gap: '0.4rem',
             background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)',
             padding: '0.3rem 0.75rem', borderRadius: '999px',
@@ -197,7 +197,7 @@ export default function TopBar({ onMenuClick }) {
             Free Plan
           </div>
         )}
-        <button className="btn btn-secondary btn-sm" onClick={() => setShowFeedback(true)} style={{ marginRight: '0.5rem' }}>
+        <button className="btn btn-secondary btn-sm topbar-hide-mobile" onClick={() => setShowFeedback(true)} style={{ marginRight: '0.5rem' }}>
           <MessageSquare size={14} /> Feedback
         </button>
         <div style={{ position: 'relative' }} ref={notifRef}>

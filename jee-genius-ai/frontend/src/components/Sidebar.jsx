@@ -3,11 +3,21 @@ import {
   LayoutDashboard, Brain, FlaskConical, BarChart3,
   ClipboardList, GitBranch, FileText, Newspaper,
   Settings, LogOut, Zap, ChevronRight, BookOpen,
-  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library
+  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library, X
 } from 'lucide-react'
 
 export default function Sidebar({ open, onClose }) {
   const { page, navigate, user, logout, examConfig } = useApp()
+
+  const handleNav = (id) => {
+    navigate(id)
+    onClose?.()
+  }
+
+  const handleLogout = () => {
+    onClose?.()
+    logout()
+  }
 
   const studentNav = [
     { id: 'dashboard',  label: 'Dashboard',     icon: LayoutDashboard },
@@ -47,7 +57,7 @@ export default function Sidebar({ open, onClose }) {
               border: '1px solid rgba(6,182,212,0.3)'
             }} 
           />
-          <div style={{ overflow: 'hidden' }}>
+          <div style={{ overflow: 'hidden', flex: 1 }}>
             <div style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: '1rem', letterSpacing: '-0.02em', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
               JEE Genius AI
             </div>
@@ -55,6 +65,13 @@ export default function Sidebar({ open, onClose }) {
               {examConfig?.name || 'JEE Prep'} · AI Guru
             </div>
           </div>
+          <button 
+            className="mobile-close-btn"
+            onClick={onClose}
+            aria-label="Close Sidebar"
+          >
+            <X size={18} />
+          </button>
         </div>
       </div>
 
@@ -91,7 +108,7 @@ export default function Sidebar({ open, onClose }) {
             <button
               key={item.id}
               className={`nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => navigate(item.id)}
+              onClick={() => handleNav(item.id)}
             >
               <Icon size={17} />
               <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -115,7 +132,7 @@ export default function Sidebar({ open, onClose }) {
                 <button
                   key={item.id}
                   className={`nav-item ${isActive ? 'active' : ''}`}
-                  onClick={() => navigate(item.id)}
+                  onClick={() => handleNav(item.id)}
                 >
                   <Icon size={17} />
                   <span style={{ flex: 1 }}>{item.label}</span>
@@ -142,12 +159,12 @@ export default function Sidebar({ open, onClose }) {
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.6rem' }}>
               Unlimited AI queries, live PYQs & mock tests
             </div>
-            <button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }} onClick={() => navigate('settings')}>
+            <button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }} onClick={() => handleNav('settings')}>
               ₹199/month →
             </button>
           </div>
         )}
-        <button className="nav-item" onClick={logout} style={{ color: 'var(--danger)' }}>
+        <button className="nav-item" onClick={handleLogout} style={{ color: 'var(--danger)' }}>
           <LogOut size={17} />
           Logout
         </button>

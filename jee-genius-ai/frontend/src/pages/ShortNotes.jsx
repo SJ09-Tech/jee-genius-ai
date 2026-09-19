@@ -82,7 +82,7 @@ export default function ShortNotes() {
       <QueryLimitBanner />
 
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto auto', gap: '1rem', alignItems: 'end' }}>
+        <div className="generator-toolbar-grid">
           <div>
             <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.5rem' }}>SUBJECT</label>
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
