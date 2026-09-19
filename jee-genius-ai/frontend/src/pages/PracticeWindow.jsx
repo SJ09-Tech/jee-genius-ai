@@ -151,7 +151,8 @@ export default function PracticeWindow() {
           <span style={{ color: 'var(--success)' }}>Score: +{score.correct * 4} / -{score.incorrect}</span>
         </div>
 
-        <div className="card" style={{ padding: '2rem', marginBottom: '1.5rem', position: 'relative' }}>
+        <div className="card" style={{ padding: '2rem', marginBottom: '1.5rem', position: 'relative', overflow: 'hidden' }}>
+          <div className="pdf-watermark" aria-hidden="true" />
           <button 
             style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'none', border: 'none', cursor: 'pointer', color: isBookmarked(q.id || q.question) ? 'var(--accent)' : 'var(--text-muted)' }}
             onClick={() => toggleBookmark({ ...q, id: q.id || q.question })}

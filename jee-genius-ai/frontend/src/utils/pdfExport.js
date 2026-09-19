@@ -1,6 +1,7 @@
 // PDF Export utility with JEE Genius AI watermark
 import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
+import { WATERMARK_DATA_URI } from '../assets/watermarkBase64'
 
 const WATERMARK_TEXT = 'JEE Genius AI'
 const WATERMARK_URL = 'jeegenius.ai'
@@ -64,19 +65,25 @@ function addWatermark(pdf, pageWidth, pageHeight) {
   const brand = getActiveExamBrand()
   pdf.saveGraphicsState()
 
-  // Diagonal watermark
-  pdf.setGState(new pdf.GState({ opacity: 0.06 }))
-  pdf.setFontSize(38)
-  pdf.setTextColor(99, 102, 241)
-  pdf.setFont('helvetica', 'bold')
-
-  const centerX = pageWidth / 2
-  const centerY = pageHeight / 2
-
-  pdf.text(brand, centerX, centerY, {
-    align: 'center',
-    angle: 30,
-  })
+  try {
+    // Graphic Watermark Image centered on page
+    pdf.setGState(new pdf.GState({ opacity: 0.08 }))
+    const wmWidth = 120
+    const wmHeight = (602 / 673) * wmWidth
+    const wmX = (pageWidth - wmWidth) / 2
+    const wmY = (pageHeight - wmHeight) / 2
+    pdf.addImage(WATERMARK_DATA_URI, 'PNG', wmX, wmY, wmWidth, wmHeight, undefined, 'FAST')
+  } catch (err) {
+    // Diagonal fallback watermark
+    pdf.setGState(new pdf.GState({ opacity: 0.06 }))
+    pdf.setFontSize(38)
+    pdf.setTextColor(99, 102, 241)
+    pdf.setFont('helvetica', 'bold')
+    pdf.text(brand, pageWidth / 2, pageHeight / 2, {
+      align: 'center',
+      angle: 30,
+    })
+  }
 
   // Footer watermark
   pdf.setGState(new pdf.GState({ opacity: 0.35 }))
@@ -116,10 +123,18 @@ export function downloadTextAsPDF(content, title, subject, chapter) {
   // Logo area
   pdf.setFillColor(20, 20, 35)
   pdf.rect(0, 0, pageWidth, 22, 'F')
-  pdf.setFontSize(13)
-  pdf.setTextColor(241, 245, 249)
-  pdf.setFont('helvetica', 'bold')
-  pdf.text(`⚡ ${brand}`, margin, 12)
+  try {
+    pdf.addImage(WATERMARK_DATA_URI, 'PNG', margin, 3.5, 16, 14.3, undefined, 'FAST')
+    pdf.setFontSize(13)
+    pdf.setTextColor(241, 245, 249)
+    pdf.setFont('helvetica', 'bold')
+    pdf.text(brand, margin + 19, 13)
+  } catch (e) {
+    pdf.setFontSize(13)
+    pdf.setTextColor(241, 245, 249)
+    pdf.setFont('helvetica', 'bold')
+    pdf.text(brand, margin, 12)
+  }
   pdf.setFontSize(9)
   pdf.setTextColor(148, 163, 184)
   pdf.setFont('helvetica', 'normal')

@@ -363,7 +363,8 @@ export default function MockTest() {
           ))}
         </div>
 
-        <div className="card" style={{ padding: '2rem', marginBottom: '1.25rem', position: 'relative' }}>
+        <div className="card" style={{ padding: '2rem', marginBottom: '1.25rem', position: 'relative', overflow: 'hidden' }}>
+          <div className="pdf-watermark" aria-hidden="true" />
           <button 
             style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'none', border: 'none', cursor: 'pointer', color: isBookmarked(q.id) ? 'var(--accent)' : 'var(--text-muted)' }}
             onClick={() => toggleBookmark(q)}

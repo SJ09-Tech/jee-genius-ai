@@ -93,7 +93,7 @@ graph TD
 * Database connectivity check: `python -c "from database import engine; print(engine.url)"` in `backend/`.
 
 ### Manual User Verification
-1. Log in on `http://localhost:5173` with student or admin account.
+1. Log in on `jee-genius-ai.vercel.app` with student or admin account.
 2. Verify that formula sheets and mind maps load instantly from cache.
 3. Verify that free accounts receive one-sentence answers and upgrade prompts for detailed derivations.
 4. Verify that Razorpay modal opens with the correct pricing upon clicking "Upgrade".
