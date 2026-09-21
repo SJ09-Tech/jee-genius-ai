@@ -151,7 +151,7 @@ async def call_gemini_api(full_prompt: str, is_json: bool = False) -> Optional[s
         try:
             model = genai.GenerativeModel(
                 model_name=model_name,
-                generation_config=gen_config
+                generation_config=gen_config  # type: ignore
             )
             response = await asyncio.to_thread(model.generate_content, full_prompt)
             if response and response.text:
