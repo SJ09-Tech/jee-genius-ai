@@ -9,11 +9,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # 2. Import database engine and Base to ensure tables are created
+from sqlalchemy import text
 from database import engine, Base
 import models
 
 # Create all database tables (idempotent, safe across restarts)
 Base.metadata.create_all(bind=engine)
+
+# Safe auto-migration for column additions to existing tables
+try:
+    with engine.connect() as conn:
+        conn.execute(text('ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "parentalConsent" BOOLEAN DEFAULT TRUE;'))
+        conn.commit()
+except Exception as e:
+    print(f"[DB AUTO-MIGRATION] Note: {e}")
 
 # 3. Import all modular routers
 from routers import auth, ai, analytics, notes, system, payments, ncert, knowledge, marketplace
