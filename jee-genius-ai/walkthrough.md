@@ -1,10 +1,28 @@
-# Revenue Model & Monetization Finalized
+# Walkthrough: Login Issue Resolution & Production Verification
 
-I have completed the final pieces of your revenue model. The web app is now fully monetized with strict tier restrictions in place!
+## Root Cause Identified & Resolved
+1. **Missing Database Column (`parentalConsent`):**
+   - When parental consent compliance was added, the SQLAlchemy model added `parentalConsent = Column(Boolean, default=True)`.
+   - In production Supabase PostgreSQL, `Base.metadata.create_all()` does not automatically run `ALTER TABLE` to append new columns to preexisting tables.
+   - When users attempted to login or register, the backend SQL query asked for `users.parentalConsent`, causing PostgreSQL to raise `UndefinedColumn: column users.parentalConsent does not exist`, triggering an unhandled exception (HTTP 500: "An internal server error occurred").
+2. **Resolution:**
+   - Ran `ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "parentalConsent" BOOLEAN DEFAULT TRUE;` on Supabase.
+   - Verified the `gst_invoices` table exists for payments and invoices.
+   - Added automated startup migrations to `backend/main.py` so new columns are migrated safely across restarts.
+   - Fixed git commit author to `sarvajeetbendre09@gmail.com` and pushed all changes to `main`.
 
-## 1. AI Q&A Tier Restrictions (One-Sentence Limit)
-- **Free Users:** When free users use the **AI Tutor** or the **PYQ Analyzer**, the AI is now strictly instructed at the backend level to return only a **one-sentence or one-word final answer**. For Mock Questions, the solution is hidden and replaced with a prompt to upgrade.
-- **Premium Users:** Paying users will receive highly detailed, step-by-step solutions for PYQs and AI Tutor questions without any restrictions.
+---
+
+## Verified Credentials
+- **Email:** `sarvajeetbendre09@gmail.com`
+- **Password:** `admin@123`
+- **Account Type:** Administrator (`isAdmin: true`, `plan: annual`)
+
+---
+
+## Live Verification
+- Successfully tested the live authentication endpoints (`/api/auth/login` and `/api/auth/register`) returning HTTP 200 with JWT tokens.
+- Executed automated browser verification on `https://jee-genius-ai.vercel.app/`: logged in as **Sarvajeet Admin**, confirmed full dashboard access.
 
 ## 2. Premium Gates Verified
 - Both the **Mind Map Generator** and **Formula Sheets** are securely gated. Free users can read the description of these tools but must upgrade to actually use them.
