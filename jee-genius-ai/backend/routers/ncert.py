@@ -123,7 +123,7 @@ def get_ncert_books(current_user: dict = Depends(get_current_user)):
                     "isPremium": False,
                     "officialPortalUrl": "https://ncert.nic.in/textbook.php",
                     "disclaimer": "Original study guide by JEE Genius AI. Not affiliated with NCERT/NTA.",
-                    "notesUrl": f"/notes?subject={urllib.parse.quote(subject.title())}&topic={urllib.parse.quote(ch['title'])}"
+                    "notesUrl": f"/notes?subject={urllib.parse.quote(str(subject.title()))}&topic={urllib.parse.quote(str(ch['title']))}"
                 })
 
     return response_data

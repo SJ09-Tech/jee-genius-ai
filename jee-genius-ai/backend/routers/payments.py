@@ -5,7 +5,7 @@ import hashlib
 from fastapi import APIRouter, Depends, HTTPException, Request, Body
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Optional, Any
 
 from database import get_db
 from models import User, GSTInvoice
@@ -42,7 +42,7 @@ def create_order(
     amount = PLAN_PRICES.get(plan_name, 49900)
 
     try:
-        client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+        client: Any = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
         order = client.order.create({
             "amount": amount,
             "currency": "INR",
@@ -77,7 +77,7 @@ def verify_payment(
 ):
     """Verifies payment signature, upgrades the student's plan in DB, and generates a GST tax invoice."""
     # Upgrade user to requested plan
-    current_user.plan = payload.plan or "pro"
+    setattr(current_user, "plan", payload.plan or "pro")
     
     # Generate GST Tax Invoice (SAC 998434 - 18% GST)
     total_amount = 199.0 if current_user.plan == "pro" else 1999.0
@@ -173,7 +173,7 @@ def create_subscription(
 ):
     """Creates a recurring subscription link for the user."""
     try:
-        client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+        client: Any = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
         subscription = client.subscription.create({
             "plan_id": plan_id,
             "customer_notify": 1,

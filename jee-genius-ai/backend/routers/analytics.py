@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
 from typing import List, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from database import get_db
 from models import User, MockTestScore, PYQAttempt, AIQueryLog, Note, AICache, DocumentChunk
@@ -127,7 +127,7 @@ def get_user_performance(
     if current_user.createdAt:
         activity_dates.add(current_user.createdAt.date())
 
-    today = datetime.utcnow().date()
+    today = datetime.now(timezone.utc).date()
     yesterday = today - timedelta(days=1)
 
     streak = 0
@@ -147,7 +147,7 @@ def get_user_performance(
         streak = 1 if current_user.createdAt and current_user.createdAt.date() == today else 0
 
     # 3. AI Queries Used Today
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = datetime.now(timezone.utc).replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
     queries_used_today = sum(1 for q in ai_queries if q.createdAt and q.createdAt >= today_start)
 
     # 4. Subject Breakdown

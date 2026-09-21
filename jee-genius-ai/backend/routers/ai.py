@@ -4,10 +4,10 @@ import hashlib
 import google.generativeai as genai
 from fastapi import APIRouter, Depends, HTTPException, Body
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Any
 from sqlalchemy.orm import Session
 
-from datetime import datetime
+from datetime import datetime, timezone
 from database import get_db
 from security import get_current_user
 from models import User, AICache, AIQueryLog
@@ -138,7 +138,7 @@ def normalize_questions_json(data: dict, fallback_topic: str) -> dict:
 async def call_gemini_api(full_prompt: str, is_json: bool = False) -> Optional[str]:
     if not GEMINI_API_KEY or GEMINI_API_KEY == "your_actual_gemini_api_key_here":
         return None
-    gen_config = {
+    gen_config: dict[str, Any] = {
         "temperature": 0.4 if is_json else 0.7,
         "top_p": 0.95,
         "top_k": 40,
@@ -208,7 +208,7 @@ async def generate_ai_response(
     except Exception as log_err:
         db.rollback()
 
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = datetime.now(timezone.utc).replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
     queries_used_today = db.query(AIQueryLog).filter(
         AIQueryLog.userId == current_user.id,
         AIQueryLog.createdAt >= today_start

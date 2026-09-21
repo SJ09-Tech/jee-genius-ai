@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
-from jose import jwt
-from datetime import datetime, timedelta
+from jose import jwt  # type: ignore
+from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 
 from database import get_db
@@ -66,7 +66,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=ALGORITHM)
 
@@ -187,7 +187,7 @@ def send_otp(payload: SendOTPRequest):
     """
     clean_email = payload.email.strip().lower()
     otp_code = f"{random.randint(100000, 999999)}"
-    expires_at = datetime.utcnow() + timedelta(minutes=10)
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
     
     OTP_CACHE[clean_email] = {
         "otp": otp_code,
@@ -217,7 +217,7 @@ def verify_otp(payload: VerifyOTPRequest):
     if not cached:
         raise HTTPException(status_code=400, detail="No active OTP found for this email. Please request a new code.")
         
-    if datetime.utcnow() > cached["expires_at"]:
+    if datetime.now(timezone.utc) > cached["expires_at"]:
         del OTP_CACHE[clean_email]
         raise HTTPException(status_code=400, detail="OTP has expired. Please request a new verification code.")
         

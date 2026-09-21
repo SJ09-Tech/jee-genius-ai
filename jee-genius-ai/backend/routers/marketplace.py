@@ -40,7 +40,7 @@ def list_resources(
 ):
     """Returns all study materials & PDFs available in the library marketplace."""
     resources = db.query(MarketplaceResource).order_by(MarketplaceResource.createdAt.desc()).all()
-    user_plan = current_user.plan if current_user else "free"
+    user_plan = str(current_user.plan or "free") if current_user else "free"
     return [format_resource(r, user_plan) for r in resources]
 
 
@@ -54,11 +54,11 @@ def upload_resource(
     admin: User = Depends(verify_admin_user),
     db: Session = Depends(get_db)
 ):
-    """Admin endpoint to upload study materials & PDFs to the marketplace library."""
-    if not document.filename.lower().endswith(('.pdf', '.txt', '.epub')):
+    if not document.filename or not document.filename.lower().endswith(('.pdf', '.txt', '.epub')):
         raise HTTPException(status_code=400, detail="Only PDF and text study materials are supported.")
 
-    unique_filename = f"{uuid.uuid4().hex[:8]}_{document.filename}"
+    safe_filename = document.filename or "document.pdf"
+    unique_filename = f"{uuid.uuid4().hex[:8]}_{safe_filename}"
     file_path = os.path.join(UPLOAD_DIR, unique_filename)
 
     with open(file_path, "wb") as buffer:

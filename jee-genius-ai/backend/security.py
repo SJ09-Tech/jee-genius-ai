@@ -1,7 +1,8 @@
 import os
+from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+from jose import JWTError, jwt  # type: ignore
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -24,7 +25,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
-        user_id: str = payload.get("sub")
+        user_id: Optional[str] = payload.get("sub")
         if user_id is None:
             raise credentials_exception
     except JWTError:
@@ -72,7 +73,7 @@ def get_optional_user(token: Optional[str] = Depends(oauth2_optional_scheme), db
         return None
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
-        user_id: str = payload.get("sub")
+        user_id: Optional[str] = payload.get("sub")
         if not user_id:
             return None
         return db.query(User).filter(User.id == user_id).first()
