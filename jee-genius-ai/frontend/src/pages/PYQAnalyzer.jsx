@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { analyzePYQPattern, canQuery } from '../utils/aiCore'
-import { downloadTextAsPDF } from '../utils/pdfExport'
+import { downloadElementAsPDF } from '../utils/pdfExport'
 import QueryLimitBanner from '../components/QueryLimitBanner'
 import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
@@ -110,10 +110,14 @@ export default function PYQAnalyzer() {
     } catch (e) { toast.error(e.message) } finally { setLoading(false) }
   }
 
-  const download = () => {
+  const download = async () => {
     if (!content) return
-    downloadTextAsPDF(content, `${chapter} — PYQ Analysis`, subject, chapter)
-    toast.success('Downloading analysis PDF...')
+    toast.success(`Exporting ${examConfig?.name} PYQ Analysis PDF...`)
+    await downloadElementAsPDF('pyq-export-card', `${chapter} — PYQ Analysis.pdf`, {
+      title: `${chapter} — PYQ Analysis`,
+      subject,
+      chapter
+    })
   }
 
   const chartData = STATIC_DATA[subject] || STATIC_DATA.Physics
@@ -220,15 +224,30 @@ export default function PYQAnalyzer() {
       )}
 
       {content && !loading && (
-        <div className="card" style={{ padding: '2rem', position: 'relative' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <TrendingUp size={18} style={{ color: 'var(--accent)' }} />
-              <span style={{ fontWeight: 700 }}>PYQ Analysis: {chapter}</span>
+        <div id="pyq-export-card" className="card" style={{ padding: '2rem', position: 'relative' }}>
+          {/* Branded Header for PDF Export */}
+          <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <img src="/logo.png" alt="Logo" style={{ width: 24, height: 24, objectFit: 'contain' }} />
+                <span style={{ fontFamily: 'Space Grotesk', fontWeight: 800, fontSize: '1.15rem', color: 'var(--accent)' }}>
+                  {examConfig?.name || 'JEE GENIUS AI'}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Generated: {new Date().toLocaleDateString('en-IN')}
+              </div>
             </div>
-            <button className="btn btn-primary btn-sm" onClick={download}><Download size={14} /> Download</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span className={`badge ${subject === 'Physics' ? 'badge-physics' : subject === 'Chemistry' ? 'badge-chemistry' : 'badge-maths'}`}>{subject}</span>
+                <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{chapter} — PYQ Pattern Analysis</span>
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={download}><Download size={14} /> Download PDF</button>
+            </div>
           </div>
-          <div className="pdf-watermark">JEE GENIUS AI</div>
+
+          <div className="pdf-watermark">{examConfig?.name || 'JEE GENIUS AI'}</div>
           <div style={{ position: 'relative', zIndex: 1 }}>
             <MathRenderer content={content} subject={subject} />
           </div>

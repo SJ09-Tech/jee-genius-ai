@@ -121,10 +121,14 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
     } catch (e) { toast.error(e.message) } finally { setLoading(false) }
   }
 
-  const download = () => {
+  const download = async () => {
     if (!studyPlan) return
-    downloadTextAsPDF(studyPlan, `${examConfig?.name} Study Plan — ${examTarget}`, 'Study Planner', examTarget)
-    toast.success('Downloading PDF…')
+    toast.success(`Exporting ${examConfig?.name} Study Plan PDF...`)
+    await downloadElementAsPDF('studyplan-export-card', `${examConfig?.name} Study Plan — ${examTarget}.pdf`, {
+      title: `${examConfig?.name} Study Plan — ${examTarget}`,
+      subject: 'Study Roadmap',
+      chapter: examTarget
+    })
   }
 
   // Mini weekly calendar view
@@ -261,18 +265,33 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
 
       {/* Generated plan */}
       {studyPlan && !loading && (
-        <div className="card" style={{ padding: '2rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <Brain size={18} style={{ color: 'var(--accent)' }} />
-              <span style={{ fontWeight: 700, fontSize: '1rem' }}>Your AI Study Roadmap — {examTarget}</span>
+        <div id="studyplan-export-card" className="card" style={{ padding: '2rem', position: 'relative' }}>
+          {/* Branded Header for PDF Export */}
+          <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <img src="/logo.png" alt="Logo" style={{ width: 24, height: 24, objectFit: 'contain' }} />
+                <span style={{ fontFamily: 'Space Grotesk', fontWeight: 800, fontSize: '1.15rem', color: 'var(--accent)' }}>
+                  {examConfig?.name || 'JEE GENIUS AI'}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Generated: {new Date().toLocaleDateString('en-IN')}
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button className="btn btn-ghost btn-sm" onClick={generatePlan}><RefreshCw size={13} /> Regenerate</button>
-              <button className="btn btn-primary btn-sm" onClick={download}><Download size={13} /> PDF</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span className="badge badge-physics">Study Plan</span>
+                <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{examTarget} — 4-Week AI Roadmap</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button className="btn btn-ghost btn-sm" onClick={generatePlan}><RefreshCw size={13} /> Regenerate</button>
+                <button className="btn btn-primary btn-sm" onClick={download}><Download size={13} /> Download PDF</button>
+              </div>
             </div>
           </div>
-          <div className="pdf-watermark">JEE GENIUS AI</div>
+
+          <div className="pdf-watermark">{examConfig?.name || 'JEE GENIUS AI'}</div>
           <div style={{ position: 'relative', zIndex: 1 }}>
             <MathRenderer content={studyPlan} />
           </div>

@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react'
 import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { generateMindMap, canQuery } from '../utils/aiCore'
+import { downloadElementAsPDF } from '../utils/pdfExport'
 import QueryLimitBanner from '../components/QueryLimitBanner'
 import toast from 'react-hot-toast'
-import { Zap, GitBranch, RefreshCw } from 'lucide-react'
+import { Zap, GitBranch, RefreshCw, Download } from 'lucide-react'
 
 import { InlineMathText } from '../components/MathRenderer'
 import { EXAM_SYLLABUS } from '../utils/chapters'
@@ -115,6 +116,16 @@ export default function MindMap() {
     } finally { setLoading(false) }
   }
 
+  const download = async () => {
+    if (!mapData) { toast.error('Generate a mind map first'); return }
+    if (plan === 'free') { toast.error('Upgrade to Pro to download PDF!'); navigate('settings'); return }
+    toast.success(`Exporting ${examConfig?.name} Mind Map PDF...`)
+    await downloadElementAsPDF('mindmap-export-card', `${topic} — Mind Map.pdf`, {
+      orientation: 'landscape',
+      title: `${topic} — Mind Map`
+    })
+  }
+
   return (
     <PremiumGate featureName="Visual Mind Maps" description="Visual breakdown of JEE chapters into high-yield interactive concept trees.">
       <div className="page-body" style={{ maxWidth: 1100 }}>
@@ -159,15 +170,28 @@ export default function MindMap() {
 
         {/* Mind Map Display */}
         {mapData && !loading && (
-          <div className="card" style={{ padding: '2rem', overflow: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-              <div style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)' }}>
-                🗺️ {mapData.center}
+          <div id="mindmap-export-card" className="card" style={{ padding: '2rem', overflow: 'auto' }}>
+            {/* Header for Display & PDF Export */}
+            <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1rem', marginBottom: '1.5rem', width: '100%' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <img src="/logo.png" alt="Logo" style={{ width: 24, height: 24, objectFit: 'contain' }} />
+                  <span style={{ fontFamily: 'Space Grotesk', fontWeight: 800, fontSize: '1.15rem', color: 'var(--accent)' }}>
+                    {examConfig?.name || 'JEE GENIUS AI'}
+                  </span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>• Visual Mind Map</span>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <button className="btn btn-secondary btn-sm" onClick={() => generate(topic)}>
+                    <RefreshCw size={14} /> Regenerate
+                  </button>
+                  <button className="btn btn-primary btn-sm" onClick={download}>
+                    <Download size={14} /> Download PDF
+                  </button>
+                </div>
               </div>
-              <button className="btn btn-secondary btn-sm" onClick={() => generate(topic)}>
-                <RefreshCw size={14} /> Regenerate
-              </button>
             </div>
+
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
               {/* Center node */}
               <div style={{

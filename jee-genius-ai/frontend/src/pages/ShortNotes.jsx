@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../App'
 import { generateShortNotes, canQuery } from '../utils/aiCore'
-import { downloadTextAsPDF } from '../utils/pdfExport'
+import { downloadElementAsPDF } from '../utils/pdfExport'
 import QueryLimitBanner from '../components/QueryLimitBanner'
 import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
@@ -22,28 +22,24 @@ export default function ShortNotes() {
   
   const subjectsList = getSubjectsForExam(selectedExam)
   const [subject, setSubject] = useState(subjectsList[0] || 'Physics')
-  const [chapter, setChapter] = useState('')
+  const chaptersList = getChaptersForSubject(selectedExam, subject)
+  const [chapter, setChapter] = useState(chaptersList[0] || '')
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(false)
 
+  // Auto-select first chapter when subject changes
   useEffect(() => {
-    const newSubs = getSubjectsForExam(selectedExam)
-    setSubject(newSubs[0] || 'Physics')
-    setChapter('')
-    setContent('')
-  }, [selectedExam])
-
-  const chaptersList = getChaptersForSubject(selectedExam, subject)
-
-  // Load cached short notes when changing chapter or exam
-  useEffect(() => {
-    if (!chapter) {
-      setContent('')
-      return
+    const chs = getChaptersForSubject(selectedExam, subject)
+    if (chs.length > 0 && !chs.includes(chapter)) {
+      setChapter(chs[0])
     }
+  }, [subject, selectedExam])
+
+  // Restore cached short notes when exam/subject/chapter changes
+  useEffect(() => {
     const cacheKey = `jg_shortnotes_${selectedExam}_${subject}_${chapter}`
     const cached = localStorage.getItem(cacheKey)
-    if (cached && !cached.includes('GEMINI_API_KEY') && !cached.includes('Topic: You are JEE Genius AI')) {
+    if (cached && !cached.includes('Topic: You are JEE Genius AI') && !cached.includes('GEMINI_API_KEY')) {
       setContent(cached)
     } else {
       localStorage.removeItem(cacheKey)
@@ -65,11 +61,15 @@ export default function ShortNotes() {
     } finally { setLoading(false) }
   }
 
-  const download = () => {
+  const download = async () => {
     if (!content) { toast.error('Generate notes first'); return }
     if (plan === 'free') { toast.error('Upgrade to Pro to download!'); navigate('settings'); return }
-    downloadTextAsPDF(content, `${chapter} — Short Notes`, subject, chapter)
-    toast.success('Downloading PDF...')
+    toast.success(`Exporting ${examConfig?.name} Short Notes PDF...`)
+    await downloadElementAsPDF('shortnotes-export-card', `${chapter} — Short Notes.pdf`, {
+      title: `${chapter} — Short Notes`,
+      subject,
+      chapter
+    })
   }
 
   return (
@@ -132,8 +132,27 @@ export default function ShortNotes() {
               {plan === 'free' ? <><Lock size={13} /> Pro Only</> : <><Download size={13} /> Download PDF</>}
             </button>
           </div>
-          <div className="card" style={{ padding: '2rem', position: 'relative' }}>
-            <div className="pdf-watermark">JEE GENIUS AI</div>
+          <div id="shortnotes-export-card" className="card" style={{ padding: '2rem', position: 'relative' }}>
+            {/* Branded Header for PDF Export */}
+            <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <img src="/logo.png" alt="Logo" style={{ width: 24, height: 24, objectFit: 'contain' }} />
+                  <span style={{ fontFamily: 'Space Grotesk', fontWeight: 800, fontSize: '1.15rem', color: 'var(--accent)' }}>
+                    {examConfig?.name || 'JEE GENIUS AI'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Generated: {new Date().toLocaleDateString('en-IN')}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span className={`badge ${subject === 'Physics' ? 'badge-physics' : subject === 'Chemistry' ? 'badge-chemistry' : 'badge-maths'}`}>{subject}</span>
+                <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{chapter} — Short Notes</span>
+              </div>
+            </div>
+
+            <div className="pdf-watermark">{examConfig?.name || 'JEE GENIUS AI'}</div>
             <div style={{ position: 'relative', zIndex: 1 }}>
               <MathRenderer content={content} subject={subject} />
             </div>

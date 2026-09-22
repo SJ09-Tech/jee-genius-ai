@@ -30,8 +30,8 @@ export function wrapBareLatex(str) {
     segments.push({ isMath: false, text: str.slice(lastIdx) })
   }
 
-  // Common LaTeX symbols, Greek letters, and operators
-  const greekAndSymbols = 'alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|approx|pm|mp|times|div|cdot|propto|infty|nabla|partial|leq|geq|neq|ll|gg|hbar|ell|degree|angle'
+  // Common LaTeX symbols, Greek letters, arrows, and operators
+  const greekAndSymbols = 'alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|approx|pm|mp|times|div|cdot|propto|infty|nabla|partial|leq|geq|neq|ll|gg|hbar|ell|degree|angle|leftrightarrow|rightarrow|leftarrow|Rightarrow|Leftarrow|Leftrightarrow'
 
   for (let i = 0; i < segments.length; i++) {
     if (!segments[i].isMath) {
@@ -40,6 +40,13 @@ export function wrapBareLatex(str) {
       t = t.replace(/(\\frac\{[^{}]+\}\{[^{}]+\})/g, (match) => `$${match}$`)
       // Wrap bare square roots e.g. \sqrt{x} or \sqrt[n]{x}
       t = t.replace(/(\\sqrt(?:\[.*?\])?\{[^{}]+\})/g, (match) => `$${match}$`)
+      // Wrap bare vectors e.g. \vec{r}, \vec{\tau}, \vec{L}
+      t = t.replace(/(\\vec\{[^{}]+\})/g, (match) => `$${match}$`)
+      // Wrap bare unit vectors e.g. \hat{n}, \hat{i}
+      t = t.replace(/(\\hat\{[^{}]+\})/g, (match) => `$${match}$`)
+      // Wrap bare summations and integrals e.g. \sum_{i=1}^n, \int r^2 dm
+      t = t.replace(/(\\sum(?:_\{[^{}]+\})?(?:\^\{[^{}]+\})?)/g, (match) => `$${match}$`)
+      t = t.replace(/(\\int(?:_\{[^{}]+\})?(?:\^\{[^{}]+\})?)/g, (match) => `$${match}$`)
       // Wrap bare Greek letters and symbols e.g. \omega, \theta, \lambda, \Delta
       const symRegex = new RegExp('(\\\\(' + greekAndSymbols + ')(?![a-zA-Z]))', 'g')
       t = t.replace(symRegex, (match) => `$${match}$`)
