@@ -77,9 +77,30 @@ export const EXAM_SYLLABUS = {
 // ── Backward Compatible SUBJECTS constant (defaults to JEE Main) ─────────────
 export const SUBJECTS = EXAM_SYLLABUS.jee_main;
 
-// ── Helper Selectors ──────────────────────────────────────────────────────────
 export function getExamConfig(examId = 'jee_main') {
-  return EXAMS_CONFIG[examId] || EXAMS_CONFIG.jee_main;
+  const base = EXAMS_CONFIG[examId] || EXAMS_CONFIG.jee_main;
+  const now = new Date();
+  const currentYear = now.getFullYear();
+
+  let targetYear = currentYear;
+  if (examId === 'jee_adv') {
+    if (now.getMonth() > 4 || (now.getMonth() === 4 && now.getDate() > 28)) {
+      targetYear = currentYear + 1;
+    }
+    return {
+      ...base,
+      targetDate: `${targetYear}-05-24`
+    };
+  } else {
+    // JEE Main Session 1 is in late January
+    if (now.getMonth() > 0 || (now.getMonth() === 0 && now.getDate() > 30)) {
+      targetYear = currentYear + 1;
+    }
+    return {
+      ...base,
+      targetDate: `${targetYear}-01-24`
+    };
+  }
 }
 
 export function getSubjectsForExam(examId = 'jee_main') {

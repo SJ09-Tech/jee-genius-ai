@@ -221,15 +221,28 @@ async def generate_ai_response(
     try:
         cached_entry = db.query(AICache).filter_by(query_hash=query_hash).first()
         if cached_entry:
-            cached_entry.hit_count = (cached_entry.hit_count or 1) + 1
-            db.commit()
-            return {
-                "response": cached_entry.response,
-                "text": cached_entry.response,
-                "cached": True,
-                "hits": cached_entry.hit_count,
-                "queriesUsed": queries_used_today
-            }
+            # Time-sensitive TTL check for live news updates (NTA frequency: 24h-48h)
+            is_stale = False
+            if req_type == "news":
+                entry_time = cached_entry.updatedAt or cached_entry.createdAt
+                if entry_time:
+                    if entry_time.tzinfo is None:
+                        entry_time = entry_time.replace(tzinfo=timezone.utc)
+                    age_hours = (datetime.now(timezone.utc) - entry_time).total_seconds() / 3600
+                    # Expire news cache after 24 hours so daily/weekly NTA updates are kept up-to-date
+                    if age_hours > 24:
+                        is_stale = True
+
+            if not is_stale:
+                cached_entry.hit_count = (cached_entry.hit_count or 1) + 1
+                db.commit()
+                return {
+                    "response": cached_entry.response,
+                    "text": cached_entry.response,
+                    "cached": True,
+                    "hits": cached_entry.hit_count,
+                    "queriesUsed": queries_used_today
+                }
     except Exception as cache_err:
         print("Cache lookup warning (proceeding to generator):", cache_err)
 
@@ -384,14 +397,19 @@ Always verify physical/mathematical dimensions and test limiting boundary cases 
     # ── 3. SAVE TO GLOBAL CACHE ONLY IF GENUINE LIVE GENERATION ──────────────
     if is_live_generation and ai_text:
         try:
-            new_cache = AICache(
-                query_hash=query_hash,
-                prompt=clean_prompt,
-                response=ai_text,
-                type=req_type,
-                hit_count=1
-            )
-            db.add(new_cache)
+            existing_cache = db.query(AICache).filter_by(query_hash=query_hash).first()
+            if existing_cache:
+                existing_cache.response = ai_text
+                existing_cache.updatedAt = datetime.now(timezone.utc)
+            else:
+                new_cache = AICache(
+                    query_hash=query_hash,
+                    prompt=clean_prompt,
+                    response=ai_text,
+                    type=req_type,
+                    hit_count=1
+                )
+                db.add(new_cache)
             db.commit()
         except Exception as save_err:
             db.rollback()
