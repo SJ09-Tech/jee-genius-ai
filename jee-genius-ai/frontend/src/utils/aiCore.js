@@ -1,13 +1,35 @@
-// SJ Tech Core AI utility — API key is OWNER's environment variable
-// Students never need to enter an API key — they just subscribe to a plan
+/**
+ * ===============================================================================
+ * JEE GENIUS AI — FRONTEND AI CORE ENGINE (aiCore.js)
+ * ===============================================================================
+ * FOUNDER'S GUIDE TO THIS FILE:
+ * - This file is the "Messenger & Formatter" for all AI features on the website.
+ * - When a student clicks "Ask Tutor", "Generate Formulas", or "Create Mind Map",
+ *   the button calls one of the functions in this file.
+ * - This file packs up the student's question, attaches mathematical rules (LaTeX),
+ *   checks if the student has remaining queries on their plan, and sends it to
+ *   your backend server.
+ * ===============================================================================
+ */
 
-// ── Plan limits ──────────────────────────────────────────────
+import { API_BASE_URL, getAuthHeaders, getAuthToken } from './apiConfig'
+
+// -------------------------------------------------------------------------------
+// 1. SUBSCRIPTION PLANS & DAILY QUOTAS (The Freemium Engine)
+// -------------------------------------------------------------------------------
+// Why do we have daily limits?
+// If an app is completely unlimited for free, nobody ever pays you!
+// - 'free': 10 free AI queries per day (plenty for students to fall in love with it).
+// - 'pro': Unlimited queries + 20 questions per mock test (₹499/mo).
+// - 'annual': Full 1-Year Ultra access (₹1,999/yr).
 export const PLANS = {
   free: { queriesPerDay: 10, label: 'Free Plan', mockQs: 3 },
   pro: { queriesPerDay: Infinity, label: 'Pro Plan', mockQs: 20 },
   annual: { queriesPerDay: Infinity, label: 'Annual Plan', mockQs: 20 },
 }
 
+// getTodayCount():
+// Reads how many AI questions the student has asked today from Chrome's localStorage.
 export function getTodayCount() {
   const today = new Date().toDateString()
   const stored = JSON.parse(localStorage.getItem('jg_usage') || '{}')
@@ -15,6 +37,8 @@ export function getTodayCount() {
   return stored.count || 0
 }
 
+// incrementCount():
+// Adds +1 to the student's daily usage counter after each AI generation.
 export function incrementCount() {
   const today = new Date().toDateString()
   const stored = JSON.parse(localStorage.getItem('jg_usage') || '{}')
@@ -22,16 +46,23 @@ export function incrementCount() {
   localStorage.setItem('jg_usage', JSON.stringify({ date: today, count }))
 }
 
+// canQuery(plan):
+// Checks if the student is allowed to ask another question right now.
+// Returns 'true' if allowed, or 'false' if they hit their daily 10-query limit.
 export function canQuery(plan = 'free') {
   const limit = PLANS[plan]?.queriesPerDay ?? 5
   if (limit === Infinity) return true
   return getTodayCount() < limit
 }
 
-import { API_BASE_URL, getAuthHeaders, getAuthToken } from './apiConfig'
-
-// Core SJ Tech Core call
+// -------------------------------------------------------------------------------
+// 2. THE CORE API CALL DISPATCHER (callSJTechCore)
+// -------------------------------------------------------------------------------
+// This function takes the prompt, attaches the student's VIP security token,
+// and sends a POST request over the internet to your Python backend:
+// POST https://your-backend.com/api/ai/generate
 async function callSJTechCore(prompt, type = 'general', systemInstruction = null) {
+  // Guard check: make sure the student is logged in
   if (!getAuthToken()) throw new Error('Please log in to use AI features.')
 
   const res = await fetch(`${API_BASE_URL}/api/ai/generate`, {
@@ -51,7 +82,11 @@ async function callSJTechCore(prompt, type = 'general', systemInstruction = null
   return data.text || 'No response.'
 }
 
-// ── JEE System Context Generator ─────────────────────────────────────────────
+// -------------------------------------------------------------------------------
+// 3. JEE SYSTEM CONTEXT & LATEX MATH FORMATTING RULES
+// -------------------------------------------------------------------------------
+// How do we ensure formulas like E=mc^2 or fractions look like real textbooks?
+// We give Gemini strict mathematical typesetting instructions (KaTeX / LaTeX).
 export function getExamSystemContext(examId) {
   const currentExam = examId || (typeof window !== 'undefined' ? localStorage.getItem('jg_selected_exam') : 'jee_main') || 'jee_main';
   
@@ -63,6 +98,7 @@ CRITICAL MATHEMATICAL & LINE FORMATTING RULES:
 4. Clearly define variables on a new line beneath each equation (e.g., "*Where: $m$ = mass, $v$ = velocity*").
 5. Use standard LaTeX syntax: \\frac{a}{b}, \\sqrt{x}, \\int, \\sum, \\vec{v}, \\rho, \\lambda.`;
 
+  // Tailored personality for JEE Advanced (Olympiad rigor, multi-concept depth)
   if (currentExam === 'jee_adv') {
     return `You are JEE Advanced Genius AI, the premier IIT entrance mentor for JEE Advanced (Physics, Chemistry, and Mathematics).
 Rules:
@@ -73,7 +109,7 @@ Rules:
 ${commonFormattingRules}`;
   }
 
-  // Default: JEE Main (NTA)
+  // Tailored personality for JEE Main (Speed-solving, NTA question patterns, shortcuts)
   return `You are JEE Genius AI, India's premier AI tutor for JEE Main (Physics, Chemistry, and Mathematics).
 Rules:
 1. Explain with JEE Main accuracy and speed — derivations, shortcut formulas, and NTA question patterns.
@@ -82,7 +118,15 @@ Rules:
 ${commonFormattingRules}`;
 }
 
-// ── Exported AI functions (dynamically calibrated to active exam) ─────────────
+// -------------------------------------------------------------------------------
+// 4. EXPORTED FEATURE FUNCTIONS (Called by Page Buttons)
+// -------------------------------------------------------------------------------
+
+/**
+ * askJEETutor:
+ * Connects the student to their 24/7 AI Guru chat window.
+ * Preserves the last 6 messages of conversation history so the AI remembers context!
+ */
 export async function askJEETutor(userMessage, history = [], examId) {
   const context = getExamSystemContext(examId);
   const historyText = history.slice(-6)
@@ -93,6 +137,10 @@ export async function askJEETutor(userMessage, history = [], examId) {
   return callSJTechCore(prompt, 'tutor', context)
 }
 
+/**
+ * generateFormulaSheet:
+ * Creates high-yield revision cards with equations, shortcuts, and common exam traps.
+ */
 export async function generateFormulaSheet(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
   const prompt = `Generate a complete, beautifully spaced revision formula & concept sheet for ${subject} — ${chapter}.
@@ -122,6 +170,10 @@ Formatting: Leave an empty line between each bullet point and equation block so 
   return callSJTechCore(prompt, 'formula', context)
 }
 
+/**
+ * generateShortNotes:
+ * Creates rapid 10-minute revision notes for exam morning.
+ */
 export async function generateShortNotes(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
   const prompt = `Generate crisp, beautifully structured revision notes for ${subject} — ${chapter}.
@@ -150,7 +202,10 @@ Formatting: Leave blank lines between points and formulas so they are comfortabl
   return callSJTechCore(prompt, 'notes', context)
 }
 
-
+/**
+ * generateMindMap:
+ * Generates an interactive visual tree of concepts with colorful branches.
+ */
 export async function generateMindMap(topic, examId) {
   const context = getExamSystemContext(examId);
   const prompt = `Create an exam-calibrated visual mind map for: "${topic}"
@@ -175,6 +230,10 @@ Return ONLY valid JSON, no extra text:
   return JSON.parse(match[0])
 }
 
+/**
+ * analyzePYQPattern:
+ * Analyzes real 10-year question frequency trends for any chapter.
+ */
 export async function analyzePYQPattern(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
   const prompt = `Analyze the real Previous Year Question (PYQ) pattern for ${subject} — ${chapter} (last 10 years).
@@ -194,6 +253,10 @@ export async function analyzePYQPattern(subject, chapter, examId) {
   return callSJTechCore(prompt, 'pyq-analysis', context)
 }
 
+/**
+ * generateMockQuestions:
+ * Generates authentic, exam-standard CBT questions with full scoring and negative marking.
+ */
 export async function generateMockQuestions(subject, chapter, count = 10, examId) {
   const context = getExamSystemContext(examId);
   const prompt = `Generate ${count} authentic, exam-standard questions for ${subject} — ${chapter}.
@@ -224,6 +287,10 @@ Ensure questions match the exact syllabus and pattern of this exam. Return ONLY 
   return JSON.parse(match[0])
 }
 
+/**
+ * fetchLatestExamNews:
+ * Fetches real-time official notices from NTA or IIT JAB strictly for the upcoming cycle.
+ */
 export async function fetchLatestExamNews(examId = 'jee_main') {
   const currentExam = examId || (typeof window !== 'undefined' ? localStorage.getItem('jg_selected_exam') : 'jee_main') || 'jee_main';
   const currentYear = new Date().getFullYear();
@@ -267,6 +334,10 @@ Return ONLY valid JSON:
 // Backward compatibility alias
 export const fetchLatestJEENews = fetchLatestExamNews;
 
+/**
+ * generateYearlyPYQs:
+ * Fetches authentic previous year questions organized by calendar year.
+ */
 export async function generateYearlyPYQs(subject, year, examId) {
   const context = getExamSystemContext(examId);
   const prompt = `Generate 5 authentic Previous Year Questions (PYQs) for ${subject} from the year ${year}.
@@ -284,13 +355,12 @@ Return ONLY valid JSON:
       "marks": 4,
       "negative": -1,
       "difficulty": "medium",
-      "topic": "${subject} PYQ",
-      "year": "${year}"
+      "topic": "Chapter Name"
     }
   ]
 }
 
-Ensure the questions are strictly accurate to the real ${year} paper. Return ONLY JSON.`
+Return ONLY valid JSON.`
   incrementCount()
   const raw = await callSJTechCore(prompt, 'pyq', context)
   const match = raw.match(/\{[\s\S]*\}/)

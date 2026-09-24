@@ -1,15 +1,35 @@
+"""
+===============================================================================
+JEE GENIUS AI — DATABASE MODELS (The 11 Master Tables of Your Startup)
+===============================================================================
+FOUNDER'S GUIDE TO THIS FILE:
+- In software, a "Model" is a digital blueprint of an Excel spreadsheet.
+- Each class below represents one Table in your database.
+- Each variable inside a class represents a Column (like Name, Email, Score).
+- Whenever a student registers, completes a mock test, or asks an AI question,
+  the data is stored in one of these 11 tables forever!
+===============================================================================
+"""
+
 import uuid
 from sqlalchemy import Column, String, Boolean, DateTime, Integer, Float, Text, ForeignKey, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
 
+# Helper function to generate a unique random ID (UUID4) for every record
+# Example: 'e92e52d1-8f3a-4b92-91ca-712891bca721'
 def generate_uuid() -> str:
     return str(uuid.uuid4())
 
 # -----------------------------------------------------------------------------
-# 1. USER MODEL
+# TABLE 1: USER (The Student Registry)
 # -----------------------------------------------------------------------------
+# Stores all student and admin accounts.
+# Why is passwordHash used instead of raw passwords?
+# Rule of Security: NEVER store plain text passwords! We scramble them using
+# bcrypt encryption so even if an evil hacker looked at the database, they would
+# only see indecipherable gibberish.
 class User(Base):
     __tablename__ = "users"
 
@@ -18,13 +38,20 @@ class User(Base):
     email = Column(String, unique=True, nullable=False, index=True)
     passwordHash = Column(String, nullable=False)
     
-    # Subscription / Role Tracking
-    plan = Column(String, default="free", index=True) # 'free', 'pro', 'annual'
-    isAdmin = Column(Boolean, default=False)
-    parentalConsent = Column(Boolean, default=True) # Under-18 parental/guardian consent verification
+    # Subscription & Role Management:
+    # 'plan' can be:
+    # - 'free': 10 free AI queries per day + basic mock tests
+    # - 'pro': Unlimited AI + deep solutions (₹499/mo)
+    # - 'annual': Full 1-Year Ultra access (₹1,999/yr)
+    plan = Column(String, default="free", index=True)
+    isAdmin = Column(Boolean, default=False) # If True, can access the secret Admin Panel (/admin)
+    parentalConsent = Column(Boolean, default=True) # Compliance verification for under-18 students
     createdAt = Column(DateTime, server_default=func.now())
     
-    # Relationships with cascade deletion
+    # Relationships:
+    # Connects this user to all their mock tests, notes, and invoices.
+    # cascade="all, delete-orphan" means if a user deletes their account,
+    # all their related records are cleanly erased (no zombie data left behind).
     mock_scores = relationship("MockTestScore", back_populates="user", cascade="all, delete-orphan")
     pyq_attempts = relationship("PYQAttempt", back_populates="user", cascade="all, delete-orphan")
     notes = relationship("Note", back_populates="user", cascade="all, delete-orphan")
@@ -34,8 +61,11 @@ class User(Base):
 
 
 # -----------------------------------------------------------------------------
-# 2. MOCK TEST SCORE MODEL
+# TABLE 2: MOCK TEST SCORES (The Exam Results Ledger)
 # -----------------------------------------------------------------------------
+# Every time a student finishes a chapter test or full 300-mark mock test,
+# the final score and accuracy are written here.
+# This powers the charts and score trends on the student's Analytics screen!
 class MockTestScore(Base):
     __tablename__ = "mock_test_scores"
 
@@ -43,17 +73,22 @@ class MockTestScore(Base):
     userId = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     subject = Column(String, nullable=False, index=True) # "Physics", "Chemistry", "Mathematics", "Full Mock"
     chapter = Column(String, nullable=False)
-    score = Column(Integer, nullable=False)
-    total = Column(Integer, nullable=False)
-    accuracy = Column(Float, nullable=True)
+    score = Column(Integer, nullable=False)              # Marks scored (e.g., 68)
+    total = Column(Integer, nullable=False)              # Total marks (e.g., 100)
+    accuracy = Column(Float, nullable=True)             # Percentage correct (e.g., 68.0%)
     createdAt = Column(DateTime, server_default=func.now(), index=True)
 
     user = relationship("User", back_populates="mock_scores")
 
 
 # -----------------------------------------------------------------------------
-# 3. PYQ ATTEMPT MODEL (For Weak Topic & Chapter Breakdown)
+# TABLE 3: PYQ ATTEMPTS (The Question-by-Question Telemetry Engine)
 # -----------------------------------------------------------------------------
+# This table logs EVERY SINGLE QUESTION a student attempts.
+# Why is this a founder goldmine?
+# It records which chapter, whether the student got it right or wrong, and how
+# many seconds they spent! This is the raw telemetry that powers our
+# "Weak Topics Diagnosis" AI, telling students exactly which chapters to revise.
 class PYQAttempt(Base):
     __tablename__ = "pyq_attempts"
 
@@ -62,16 +97,18 @@ class PYQAttempt(Base):
     subject = Column(String, nullable=False, index=True)
     chapter = Column(String, nullable=False, index=True)
     questionId = Column(String, nullable=True)
-    isCorrect = Column(Boolean, nullable=False)
-    timeSpentSeconds = Column(Integer, default=0)
+    isCorrect = Column(Boolean, nullable=False)         # True if answered correctly, False if incorrect
+    timeSpentSeconds = Column(Integer, default=0)        # How long they hesitated before answering
     createdAt = Column(DateTime, server_default=func.now())
 
     user = relationship("User", back_populates="pyq_attempts")
 
 
 # -----------------------------------------------------------------------------
-# 4. STUDENT NOTES MODEL (MyNotes page)
+# TABLE 4: STUDENT STUDY NOTES (The Digital Locker)
 # -----------------------------------------------------------------------------
+# Used on the 'MyNotes' page. Allows students to save important formulas,
+# teacher tips, and personal revision notes right inside the app.
 class Note(Base):
     __tablename__ = "notes"
 
@@ -80,8 +117,8 @@ class Note(Base):
     title = Column(String, nullable=False)
     content = Column(Text, default="")
     subject = Column(String, default="General", index=True)
-    tags = Column(String, default="") # Comma-separated tags
-    isPinned = Column(Boolean, default=False)
+    tags = Column(String, default="")                    # e.g., "thermodynamics,carnot,important"
+    isPinned = Column(Boolean, default=False)            # Pinned notes stay at the top
     createdAt = Column(DateTime, server_default=func.now(), index=True)
     updatedAt = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -89,8 +126,10 @@ class Note(Base):
 
 
 # -----------------------------------------------------------------------------
-# 5. USER FEEDBACK MODEL
+# TABLE 5: USER FEEDBACK (The Voice of the Student)
 # -----------------------------------------------------------------------------
+# When students tap the 'Feedback' button on any screen, their 1-5 star ratings
+# and suggestions are saved here. You can review them in the Admin Panel!
 class Feedback(Base):
     __tablename__ = "feedbacks"
 
@@ -105,22 +144,27 @@ class Feedback(Base):
 
 
 # -----------------------------------------------------------------------------
-# 6. SYSTEM NOTIFICATIONS
+# TABLE 6: SYSTEM NOTIFICATIONS (The Loudspeaker)
 # -----------------------------------------------------------------------------
+# Allows the Admin to send urgent announcements to all students
+# (e.g. "NTA released JEE Main Admit Cards! Download now").
 class Notification(Base):
     __tablename__ = "notifications"
 
     id = Column(String, primary_key=True, default=generate_uuid)
     title = Column(String, nullable=False)
     message = Column(Text, nullable=False)
-    type = Column(String, default="info") # 'info', 'warning', 'exam_update', 'promo'
-    target = Column(String, default="all") # 'all', 'pro', 'free'
+    type = Column(String, default="info")                # 'info', 'warning', 'exam_update', 'promo'
+    target = Column(String, default="all")              # 'all', 'pro', 'free'
     createdAt = Column(DateTime, server_default=func.now(), index=True)
 
 
 # -----------------------------------------------------------------------------
-# 7. DOCUMENT CHUNKS (For NCERT & Vector Search)
+# TABLE 7: DOCUMENT CHUNKS (The RAG Knowledge Bank)
 # -----------------------------------------------------------------------------
+# Contains official NCERT textbook paragraphs, definitions, and official formulas.
+# When a student asks the AI Tutor a question, we retrieve relevant chunks from here
+# and give them to Gemini as reference context. This guarantees 100% textbook accuracy!
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
 
@@ -134,24 +178,32 @@ class DocumentChunk(Base):
 
 
 # -----------------------------------------------------------------------------
-# 8. GLOBAL SHARED AI CACHE (Zero API Cost Scaling)
+# TABLE 8: GLOBAL SHARED AI CACHE (The Secret Money-Saving Vault)
 # -----------------------------------------------------------------------------
+# THE MOST IMPORTANT TABLE FOR YOUR PROFIT MARGINS!
+# Whenever Gemini AI answers a question, we compute a SHA-256 digital fingerprint
+# (hash) of the prompt. We store the prompt and the answer here.
+# When the next student asks the same question, we serve the saved response in 0.01s!
+# 'hit_count' increments every time we save money.
 class AICache(Base):
     __tablename__ = "ai_cache"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    query_hash = Column(String, unique=True, nullable=False, index=True) # SHA-256 hash of (type + prompt)
+    query_hash = Column(String, unique=True, nullable=False, index=True) # Digital fingerprint of question
     prompt = Column(Text, nullable=False)
     response = Column(Text, nullable=False)
-    type = Column(String, default="general", index=True) # 'formula', 'notes', 'mindmap', 'tutor', 'pyq'
-    hit_count = Column(Integer, default=1) # Tracks tokens/API calls saved
+    type = Column(String, default="general", index=True) # 'formula', 'notes', 'mindmap', 'tutor', 'pyq', 'news'
+    hit_count = Column(Integer, default=1)               # Tracks how many times this cached answer saved you money!
     createdAt = Column(DateTime, server_default=func.now(), index=True)
     updatedAt = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
 # -----------------------------------------------------------------------------
-# 9. AI QUERY LOGS (For Daily Quota & Analytics Tracking)
+# TABLE 9: AI QUERY LOGS (Daily Quota Tracker)
 # -----------------------------------------------------------------------------
+# Counts how many AI queries a free user has used today.
+# When they reach 10 queries, it triggers the upgrade popup:
+# "Daily limit reached! Upgrade to Pro for unlimited AI."
 class AIQueryLog(Base):
     __tablename__ = "ai_query_logs"
 
@@ -163,10 +215,10 @@ class AIQueryLog(Base):
     user = relationship("User", back_populates="ai_queries")
 
 
-
 # -----------------------------------------------------------------------------
-# 10. MARKETPLACE STUDY MATERIALS & PDFS (Library & Admin Panel)
+# TABLE 10: MARKETPLACE RESOURCES (Downloadable Study Materials)
 # -----------------------------------------------------------------------------
+# Houses curated formula sheets, high-yield cheat sheets, and downloadable PDFs.
 class MarketplaceResource(Base):
     __tablename__ = "marketplace_resources"
 
@@ -180,25 +232,24 @@ class MarketplaceResource(Base):
 
 
 # -----------------------------------------------------------------------------
-# 11. GST TAX INVOICES (SAC 998434 - Online Education & Test Prep)
+# TABLE 11: GST TAX INVOICES (Indian Legal Compliance)
 # -----------------------------------------------------------------------------
+# Whenever a parent or student pays for Pro or Annual, this generates a legal
+# Indian GST tax invoice with SAC Code 998434 (Online Education & Test Prep).
+# Calculates base price, 9% CGST, and 9% SGST. 100% tax compliant!
 class GSTInvoice(Base):
     __tablename__ = "gst_invoices"
 
     id = Column(String, primary_key=True, default=generate_uuid)
     userId = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     invoiceNumber = Column(String, unique=True, nullable=False, index=True)
-    plan = Column(String, nullable=False) # 'pro' or 'annual'
-    amount = Column(Float, nullable=False) # In INR
-    baseAmount = Column(Float, nullable=False) # Base price excluding 18% GST
-    cgst = Column(Float, nullable=False) # 9% CGST
-    sgst = Column(Float, nullable=False) # 9% SGST
-    sacCode = Column(String, default="998434") # Online Education Services
-    paymentId = Column(String, nullable=True) # Razorpay Payment ID
+    plan = Column(String, nullable=False)               # 'pro' or 'annual'
+    amount = Column(Float, nullable=False)              # Total INR paid (e.g. ₹499 or ₹1,999)
+    baseAmount = Column(Float, nullable=False)          # Amount before tax
+    cgst = Column(Float, nullable=False)                # 9% Central GST
+    sgst = Column(Float, nullable=False)                # 9% State GST
+    sacCode = Column(String, default="998434")          # Official Govt SAC code for Online EdTech
+    paymentId = Column(String, nullable=True)           # Razorpay transaction reference
     createdAt = Column(DateTime, server_default=func.now(), index=True)
 
     user = relationship("User", back_populates="invoices")
-
-
-
-

@@ -1,5 +1,22 @@
+/**
+ * ===============================================================================
+ * JEE GENIUS AI — MASTER FRONTEND APPLICATION CONTROLLER (App.jsx)
+ * ===============================================================================
+ * FOUNDER'S GUIDE TO THIS FILE:
+ * - This file is the "Main Control Tower" of your entire website.
+ * - It decides what the student sees on their screen:
+ *   1. If they are NOT logged in -> Shows the shiny Landing Page.
+ *   2. If they just signed up -> Takes them through the 3-step Onboarding setup.
+ *   3. If they ARE logged in -> Draws the Sidebar navigation, TopBar, and whatever
+ *      page they clicked on (Dashboard, AI Tutor, Mock Test, Formula Sheets, etc.).
+ * - It also manages the Global Theme (switching between JEE Main teal & JEE Adv electric blue).
+ * ===============================================================================
+ */
+
 import { useState, createContext, useContext, useEffect } from 'react'
 import { Toaster } from 'react-hot-toast'
+
+// All Page Components
 import Landing from './pages/Landing'
 import Dashboard from './pages/Dashboard'
 import AITutor from './pages/AITutor'
@@ -19,16 +36,31 @@ import Bookmarks from './pages/Bookmarks'
 import AdminKnowledgeBase from './pages/AdminKnowledgeBase'
 import MyNotes from './pages/MyNotes'
 import Library from './pages/Library'
+
+// Layout & Security Components
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import MobileBottomNav from './components/MobileBottomNav'
 import AntiScreenshotShield from './components/AntiScreenshotShield'
+
+// Utilities & Config
 import { getExamConfig, EXAMS_CONFIG } from './utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from './utils/apiConfig'
 
+// -------------------------------------------------------------------------------
+// 1. GLOBAL CONTEXT (The Company Walkie-Talkie)
+// -------------------------------------------------------------------------------
+// What is React Context?
+// Without Context, if the Dashboard wanted to know the student's name, you'd have
+// to pass it down through 10 files like a game of telephone!
+// AppContext is like a company walkie-talkie: any screen in the entire app can
+// simply call `useApp()` to find out who is logged in, switch pages, or upgrade plan.
 export const AppContext = createContext(null)
 export const useApp = () => useContext(AppContext)
 
+// -------------------------------------------------------------------------------
+// 2. THE PAGE REGISTRY (The Menu of Screens)
+// -------------------------------------------------------------------------------
 const PAGES = {
   landing: Landing, dashboard: Dashboard, tutor: AITutor,
   formulas: FormulaSheet, pyq: PYQAnalyzer, mock: MockTest,
@@ -39,19 +71,22 @@ const PAGES = {
 }
 
 export default function App() {
-  const [page, setPage] = useState('landing')
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [user, setUser] = useState(null)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [needsOnboarding, setNeedsOnboarding] = useState(false)
-  const [isInitializing, setIsInitializing] = useState(true)
+  // ── Short-term memory (State Variables) ──────────────────────────────────────
+  const [page, setPage] = useState('landing')          // Which screen is currently open?
+  const [isLoggedIn, setIsLoggedIn] = useState(false)  // Has the student logged in?
+  const [user, setUser] = useState(null)               // Who is the current student? (name, email, plan)
+  const [sidebarOpen, setSidebarOpen] = useState(false)// Is the mobile drawer open?
+  const [needsOnboarding, setNeedsOnboarding] = useState(false) // First-time user setup?
+  const [isInitializing, setIsInitializing] = useState(true)    // Checking saved login on boot?
   
-  // JEE Exam State (defaults to 'jee_main' or 'jee_adv')
+  // ── Selected Exam State ('jee_main' or 'jee_adv') ───────────────────────────
+  // Remembers if the student is studying for JEE Main or JEE Advanced.
   const [selectedExam, setSelectedExamState] = useState(() => {
     const saved = localStorage.getItem('jg_selected_exam')
     return (saved && EXAMS_CONFIG[saved]) ? saved : 'jee_main'
   })
 
+  // Function to switch exams and change app theme colors dynamically
   const setSelectedExam = (examId) => {
     const validId = EXAMS_CONFIG[examId] ? examId : 'jee_main'
     setSelectedExamState(validId)
@@ -59,13 +94,18 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', validId)
   }
 
-  // Set initial and reactive theme
+  // Reactive theme trigger whenever selectedExam changes
   useEffect(() => {
     const validTheme = EXAMS_CONFIG[selectedExam] ? selectedExam : 'jee_main'
     document.documentElement.setAttribute('data-theme', validTheme)
   }, [selectedExam])
 
-  // Verify token on load
+  // -----------------------------------------------------------------------------
+  // 3. AUTOMATIC LOGIN VERIFICATION (Checking the VIP Wristband)
+  // -----------------------------------------------------------------------------
+  // When a student refreshes their browser, this useEffect runs automatically.
+  // It checks Chrome's localStorage for 'sjtech_token'. If found, it asks the backend:
+  // "Is this wristband still valid?" If yes, logs them in instantly with zero typing!
   useEffect(() => {
     const token = getAuthToken()
     if (token) {
@@ -77,7 +117,7 @@ export default function App() {
           if (data.user) {
             setUser(data.user)
             setIsLoggedIn(true)
-            // Check if returning user has already completed onboarding
+            // Check if returning user has completed initial onboarding
             const hasOnboarded = !!localStorage.getItem('jg_onboarding')
             setNeedsOnboarding(!hasOnboarded)
             if (hasOnboarded) setPage('dashboard')
@@ -92,12 +132,12 @@ export default function App() {
     }
   }, [])
 
+  // ── Navigation helpers ───────────────────────────────────────────────────────
   const navigate = (p) => { setPage(p); setSidebarOpen(false) }
 
   const login = (userData) => {
     setUser(userData)
     setIsLoggedIn(true)
-    // New login → check if they need onboarding
     const hasOnboarded = !!localStorage.getItem('jg_onboarding')
     if (!hasOnboarded) {
       setNeedsOnboarding(true)
@@ -126,8 +166,11 @@ export default function App() {
     navigate('dashboard')
   }
 
+  // ── Determine which screen component to display ─────────────────────────────
   let PageComponent = PAGES[page] || Landing
   
+  // Security guard for the Founder's Admin Panel:
+  // If a student tries to open '/admin-kb' without isAdmin: true, show Unauthorized!
   if (page === 'admin-kb' && !user?.isAdmin) {
     PageComponent = () => (
       <div className="page-body" style={{ textAlign: 'center', marginTop: '10vh' }}>
@@ -140,11 +183,15 @@ export default function App() {
 
   const examConfig = getExamConfig(selectedExam)
 
+  // -----------------------------------------------------------------------------
+  // 4. THE RENDER TREE (What Gets Drawn on the Screen)
+  // -----------------------------------------------------------------------------
   return (
     <AppContext.Provider value={{ 
       page, navigate, isLoggedIn, user, login, logout, upgradeToPro,
       selectedExam, setSelectedExam, examConfig, examsConfig: EXAMS_CONFIG
     }}>
+      {/* Toast Notifications (the little popups in the corner like "Copied!" or "Score saved!") */}
       <Toaster
         position="top-right"
         toastOptions={{
@@ -156,25 +203,25 @@ export default function App() {
         }}
       />
 
-      {/* Global Anti-Screenshot & Examination Security Shield */}
+      {/* Global Anti-Screenshot & Exam Integrity Shield (Prevents Cheating) */}
       <AntiScreenshotShield user={user} />
 
-      {/* Loading state while checking token */}
+      {/* 1. Loading state while verifying login */}
       {isInitializing && (
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
           <span className="spinner" style={{ width: 30, height: 30, borderWidth: 3 }} />
         </div>
       )}
 
-      {/* Not logged in → show Landing */}
+      {/* 2. Not logged in → Show the Landing Page */}
       {!isInitializing && !isLoggedIn && <Landing />}
 
-      {/* Logged in but needs onboarding → 3-step flow */}
+      {/* 3. Logged in but first time → Show the 3-Step Onboarding */}
       {!isInitializing && isLoggedIn && needsOnboarding && (
         <Onboarding onComplete={handleOnboardingComplete} />
       )}
 
-      {/* Logged in & onboarded → normal app */}
+      {/* 4. Logged in and ready → Draw the full application layout */}
       {!isInitializing && isLoggedIn && !needsOnboarding && (
         <div className="page-wrapper">
           <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
@@ -200,4 +247,3 @@ export default function App() {
     </AppContext.Provider>
   )
 }
-

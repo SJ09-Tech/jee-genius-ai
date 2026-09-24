@@ -70,5 +70,7 @@ Thumbs.db
 desktop.ini
 .vscode/settings.json
 *.swp
-*~
+# ── 👑 Founder Private Manuals — NEVER COMMIT ─────────────
+FOUNDER_MASTER_MANUAL.md
+FOUNDER_*.md
 
