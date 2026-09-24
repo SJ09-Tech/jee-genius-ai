@@ -257,7 +257,7 @@ async def generate_ai_response(
     else:
         sys_prompt = payload.systemInstruction or DEFAULT_SYSTEM_PROMPT
 
-    if not is_paid and req_type in ("pyq", "pyq-solve", "mock-solution"):
+    if not is_paid and req_type in ("pyq-solve", "mock-solution"):
         sys_prompt += "\n\nNote: The student is on the FREE plan. Provide ONLY the final answer and a 1-sentence hint, followed by: '\n\n🔒 *Upgrade to Pro (₹199/mo) for full multi-step derivations, JEE traps & shortcuts.*'"
 
     full_prompt = f"{sys_prompt}\n\nUser Request: {clean_prompt}"
@@ -269,18 +269,25 @@ async def generate_ai_response(
     ai_text = await call_gemini_api(full_prompt, is_json=is_json)
     if ai_text:
         is_live_generation = True
+        import json, re
         if req_type == "mindmap":
-            import json
             try:
-                raw_json = json.loads(ai_text)
+                clean_json_str = ai_text.strip()
+                if clean_json_str.startswith("```"):
+                    clean_json_str = re.sub(r"^```(?:json)?\s*", "", clean_json_str, flags=re.IGNORECASE)
+                    clean_json_str = re.sub(r"\s*```$", "", clean_json_str).strip()
+                raw_json = json.loads(clean_json_str)
                 normalized = normalize_mindmap_json(raw_json, clean_topic)
                 ai_text = json.dumps(normalized)
             except Exception as norm_err:
                 print("Mindmap normalization error:", norm_err)
         elif req_type in ("mock", "pyq"):
-            import json
             try:
-                raw_json = json.loads(ai_text)
+                clean_json_str = ai_text.strip()
+                if clean_json_str.startswith("```"):
+                    clean_json_str = re.sub(r"^```(?:json)?\s*", "", clean_json_str, flags=re.IGNORECASE)
+                    clean_json_str = re.sub(r"\s*```$", "", clean_json_str).strip()
+                raw_json = json.loads(clean_json_str)
                 normalized = normalize_questions_json(raw_json, clean_topic)
                 ai_text = json.dumps(normalized)
             except Exception as json_err:

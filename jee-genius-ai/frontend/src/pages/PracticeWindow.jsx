@@ -8,7 +8,7 @@ import { getSubjectsForExam } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 export default function PracticeWindow() {
-  const { user, selectedExam, examConfig } = useApp()
+  const { user, navigate, selectedExam, examConfig } = useApp()
   const subjectsList = getSubjectsForExam(selectedExam)
   const [subject, setSubject] = useState(subjectsList[0] || 'Physics')
   const [year, setYear] = useState(2024)
@@ -67,6 +67,9 @@ export default function PracticeWindow() {
     try {
       setLoading(true)
       const data = await generateYearlyPYQs(subject, year, selectedExam)
+      if (!data?.questions?.length) {
+        throw new Error('No questions available for this selection')
+      }
       setQuestions(data.questions)
       setCurrentIndex(0)
       setSelectedOption(null)
@@ -74,7 +77,7 @@ export default function PracticeWindow() {
       setScore({ correct: 0, incorrect: 0 })
       toast.success(`Loaded ${data.questions.length} ${examConfig?.name} PYQs for ${year}`)
     } catch (err) {
-      toast.error('Failed to load PYQs. Please try again.')
+      toast.error(err.message || 'Failed to load PYQs. Please try again.')
       console.error(err)
     } finally {
       setLoading(false)

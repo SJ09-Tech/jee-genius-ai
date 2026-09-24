@@ -77,7 +77,7 @@ export default function Dashboard() {
         const todayStr = new Date().toISOString().split('T')[0]
         const dcKey = `jg_dc_${selectedExam || 'jee_main'}_${todayStr}`
 
-        const dcRes = await fetch(`${apiBase}/api/ai/daily-challenge?exam=${selectedExam || 'jee_main'}`, {
+        const dcRes = await fetch(`${API_BASE_URL}/api/ai/daily-challenge?exam=${selectedExam || 'jee_main'}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         })
         if (dcRes.ok) {

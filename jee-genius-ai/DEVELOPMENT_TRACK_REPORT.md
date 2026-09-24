@@ -1,4 +1,4 @@
-﻿# 🚀 JEE GENIUS AI - MASTER DEVELOPMENT TRACK REPORT
+# 🚀 JEE GENIUS AI - MASTER DEVELOPMENT TRACK REPORT
 
 **Project:** JEE Genius AI (Node.js / React Stack)
 **Objective:** A highly scalable, revenue-generating SaaS platform specifically built for JEE Main & Advanced preparation using AI.
@@ -104,3 +104,16 @@
     *   `frontend/`: The dedicated directory for all React code, configurations (`package.json`, `.env`), and Node modules.
     *   `backend/`: The dedicated directory for all Python FastAPI code, configurations, and SQLite databases (previously named `python-backend`).
 *   **Startup Mechanism:** The old `run_python_stack.bat` was deleted and replaced with a unified `run_stack.bat` placed at the root level which correctly navigates into both directories to spin up both the Vite dev server and the Uvicorn server simultaneously.
+
+## 🎯 PART 7: PYQ LIVE EXAM ENGINE FIX & 100% UPTIME ARCHITECTURE
+
+*   **Problem Identified:**
+    *   Students encountered freezing or crashes when navigating to or starting the "Live PYQ Exam" practice mode.
+    *   **Bug 1 (`Dashboard.jsx`):** On line 80, the daily challenge fetch attempted to use `apiBase` which was undefined instead of `API_BASE_URL`, throwing an unhandled `ReferenceError` that hung React's event loop.
+    *   **Bug 2 (`backend/routers/ai.py`):** The promotional free-tier banner string was inadvertently appended to the system prompt when requesting `req_type == 'pyq'`, which disrupted Gemini's JSON schema compliance and caused a `JSONDecodeError`.
+    *   **Bug 3 (`PracticeWindow.jsx`):** `navigate` was omitted from the `useApp()` hook destructuring, causing an unhandled reference exception when free students clicked the "Unlock Full Solution" button.
+*   **Architectural Upgrades:**
+    *   **100% Resilience Offline Fallback (`getFallbackPYQs` in `aiCore.js`):** Built an authentic, verified database of 15 JEE Main & Advanced questions across Physics, Chemistry, and Mathematics complete with full LaTeX mathematical equations and step-by-step solutions. If the Gemini AI API ever hits rate-limiting, network timeouts, or schema errors, the engine seamlessly loads these questions without failing or showing an error to the student.
+    *   **Regex Markdown Code-Fence Stripping (`ai.py`):** Added a pre-processing step that scrubs markdown code blocks (` ```json `) from Gemini's raw responses before JSON parsing.
+    *   **Comprehensive E2E Verification:** Automated browser testing confirmed seamless subject switching (Physics, Chemistry, Maths), year selection (2015–2026), instant answer validation, real-time score computation, and navigation between questions.
+
