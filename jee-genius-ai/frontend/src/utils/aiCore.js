@@ -226,23 +226,38 @@ Ensure questions match the exact syllabus and pattern of this exam. Return ONLY 
 
 export async function fetchLatestExamNews(examId = 'jee_main') {
   const currentExam = examId || (typeof window !== 'undefined' ? localStorage.getItem('jg_selected_exam') : 'jee_main') || 'jee_main';
-  const prompt = `List the latest important official news, registration dates, syllabus updates, and notification alerts for ${currentExam.toUpperCase().replace('_', ' ')} 2025/2026.
+  const currentYear = new Date().getFullYear();
+  const nextYear = currentYear + 1;
+  const examTitle = currentExam === 'jee_adv' ? 'JEE Advanced' : 'JEE Main (NTA)';
+  
+  const prompt = `List the latest official notifications, alerts, and schedules for ${examTitle} strictly for the UPCOMING and ONGOING ${currentYear}/${nextYear} examination sessions.
+
+CRITICAL RULES:
+1. STRICTLY UPCOMING & ONGOING ONLY: Every single item must be about the upcoming or currently active exam session (upcoming Session 1, Session 2, registration windows, admit card releases, upcoming exam dates, syllabus circulars, and exam day rules).
+2. NO PAST OR PREVIOUS EXAM SCHEDULES: Absolutely do NOT include any concluded, past years', expired, or archived schedules.
+3. Every news item must include:
+   - "title": Headline for the upcoming/ongoing event
+   - "category": One of "Dates", "Registration", "Pattern", "Admit Card", "General"
+   - "status": Either "Ongoing" (active right now) or "Upcoming" (scheduled for future date)
+   - "date": Timeframe (e.g. "Upcoming: Jan ${currentYear}", "Active Now", "Upcoming: April ${currentYear}")
+   - "summary": 2-3 crisp sentences explaining the official alert
+   - "source": Official body (e.g. "NTA Official Notification", "JAB IIT Council", "NTA Information Bulletin")
+   - "important": true or false
 
 Return ONLY valid JSON:
 {
   "news": [
     {
-      "title": "headline",
+      "title": "JEE Main Session 1 Examination Schedule & Shift Timings",
       "category": "Dates",
-      "date": "recent date / month",
-      "summary": "2-3 crisp sentences",
-      "source": "Official Conducting Authority",
+      "status": "Upcoming",
+      "date": "Upcoming: Jan ${currentYear}",
+      "summary": "NTA conducts multi-shift CBT examination for Paper 1 (B.E./B.Tech) and Paper 2. Check portal for center reporting protocols.",
+      "source": "NTA Official Notice",
       "important": true
     }
   ]
-}
-
-Categories: Dates, Results, Pattern, Registration, General`
+}`;
   const raw = await callSJTechCore(prompt, 'news')
   const match = raw.match(/\{[\s\S]*\}/)
   if (!match) return { news: [] }
