@@ -1036,14 +1036,14 @@ p .katex, li .katex {
   }
 }
 
-/* ─── Text Drag & Copy Lock on Examination Surfaces ───────────────────────── */
+/* ─── Natural Text Selection Enabled for Student Note-Taking ─────────────── */
 .content-protected,
 .mock-container,
 .practice-container,
 .question-content {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
 }
 
