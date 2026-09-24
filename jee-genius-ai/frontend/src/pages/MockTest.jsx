@@ -46,6 +46,8 @@ export default function MockTest() {
   const [timeLeft, setTimeLeft] = useState(0)
   const [showSolution, setShowSolution] = useState({})
   const [bookmarks, setBookmarks] = useState([])
+  const [savingScore, setSavingScore] = useState(false)
+  const [scoreSaved, setScoreSaved] = useState(false)
 
   const bookmarkStorageKey = `jg_bookmarks_${selectedExam || 'jee_main'}`
 
@@ -89,6 +91,8 @@ export default function MockTest() {
     if (testMode === 'Custom' && chapters.length === 0) { toast.error('Select at least one chapter'); return }
     if (!canQuery(plan)) { toast.error('Daily limit reached! Upgrade to Pro for unlimited mock tests.'); navigate('settings'); return }
     setStep('loading')
+    setScoreSaved(false)
+    setSavingScore(false)
     try {
       const targetChapter = testMode === 'Full Paper' ? 'Full Syllabus' : chapters.join(', ')
       // We pass difficulty and type inside the chapter string for the AI prompt (aiCore handles this simply if we just append it)
@@ -155,41 +159,79 @@ export default function MockTest() {
     return String(ans).trim().toUpperCase() === String(q.answer).trim().toUpperCase()
   }
 
-  // Save score to DB for analytics
+  // Save score to DB for analytics and cache locally
   const saveScoreToDB = async (scored, max) => {
+    if (scoreSaved || savingScore) return
+    setSavingScore(true)
     try {
       const token = getAuthToken()
-      if (!token) return
-      await fetch(`${API_BASE_URL}/api/analytics/save-score`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
+      const acc = max > 0 ? Math.round((Math.max(0, scored) / max) * 100) : 0
+      const chName = chapters.length > 0 ? chapters.join(', ') : 'Full Syllabus'
+
+      // Always save to localStorage immediately so Analytics has zero-delay access
+      try {
+        const localHistory = JSON.parse(localStorage.getItem('jg_recent_mock_tests') || '[]')
+        const newRecord = {
+          id: `mock_${Date.now()}`,
           subject,
-          chapter: chapters.length > 0 ? chapters.join(', ') : 'Full Syllabus',
+          chapter: chName,
           score: Math.round(scored),
           total: max,
-        })
-      })
-
-      // Also log each answered question to pyq-attempt so accuracy and chapter breakdown reflect immediately
-      questions.forEach(q => {
-        const ans = answers[q.id]
-        if (ans !== undefined) {
-          const correct = isCorrect(q)
-          fetch(`${API_BASE_URL}/api/analytics/pyq-attempt`, {
-            method: 'POST',
-            headers: getAuthHeaders(),
-            body: JSON.stringify({
-              subject: q.subject || subject,
-              chapter: q.chapter || (chapters[0] || 'Mock Test'),
-              questionId: q.id,
-              isCorrect: !!correct,
-              timeSpentSeconds: 60
-            })
-          }).catch(err => console.error('Question attempt log error:', err))
+          accuracy: acc,
+          date: new Date().toISOString()
         }
-      })
-    } catch (e) { console.error('Score save error:', e) }
+        localStorage.setItem('jg_recent_mock_tests', JSON.stringify([newRecord, ...localHistory].slice(0, 30)))
+      } catch (err) {
+        console.warn('Local storage save error', err)
+      }
+
+      if (token) {
+        const res = await fetch(`${API_BASE_URL}/api/analytics/save-score`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            subject,
+            chapter: chName,
+            score: Math.round(scored),
+            total: max,
+            accuracy: acc
+          })
+        })
+
+        if (res.ok) {
+          setScoreSaved(true)
+          toast.success('Mock test result saved to your Analytics!')
+        }
+
+        // Also log each answered question to pyq-attempt so accuracy and chapter breakdown reflect immediately
+        const attemptPromises = questions
+          .filter(q => answers[q.id] !== undefined)
+          .map(q => {
+            const correct = isCorrect(q)
+            return fetch(`${API_BASE_URL}/api/analytics/pyq-attempt`, {
+              method: 'POST',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                subject: q.subject || subject,
+                chapter: q.chapter || (chapters[0] || 'Mock Test'),
+                questionId: q.id,
+                isCorrect: !!correct,
+                timeSpentSeconds: 60
+              })
+            }).catch(err => console.warn('Question attempt log error:', err))
+          })
+
+        await Promise.allSettled(attemptPromises)
+      } else {
+        setScoreSaved(true)
+        toast.success('Mock test score saved locally!')
+      }
+    } catch (e) {
+      console.error('Score save error:', e)
+      toast.error('Saved locally. Could not sync with server.')
+    } finally {
+      setSavingScore(false)
+    }
   }
 
   const mins = Math.floor(timeLeft / 60)
@@ -343,7 +385,17 @@ export default function MockTest() {
                 <Clock size={15} /> {String(mins).padStart(2,'0')}:{String(secs).padStart(2,'0')}
               </div>
             )}
-            <button className="btn btn-primary btn-sm" onClick={() => setStep('result')}>Submit Test</button>
+            <button 
+              className="btn btn-primary btn-sm" 
+              onClick={() => {
+                const answered = Object.keys(answers).length
+                if (window.confirm(`Are you ready to submit your test?\nYou answered ${answered} of ${questions.length} questions.`)) {
+                  setStep('result')
+                }
+              }}
+            >
+              Submit Test
+            </button>
           </div>
         </div>
 
@@ -427,19 +479,19 @@ export default function MockTest() {
 
   // ── RESULT ────────────────────────────────────────────
   const { scored, max } = getScore()
-  const pct = Math.round((scored / max) * 100)
+  const pct = max > 0 ? Math.round((scored / max) * 100) : 0
   const correct = questions.filter(q => isCorrect(q) === true).length
   const wrong = questions.filter(q => isCorrect(q) === false).length
   const skipped = questions.length - correct - wrong
 
-  // Auto-save score to DB once (guarded by a flag)
+  // Auto-save score to DB once
   useEffect(() => {
-    if (step === 'result' && questions.length > 0) {
+    if (step === 'result' && questions.length > 0 && !scoreSaved && !savingScore) {
       const { scored: s, max: m } = getScore()
       saveScoreToDB(s, m)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step])
+  }, [step, scoreSaved, savingScore])
 
   return (
     <div className="page-body" style={{ maxWidth: 860 }}>
@@ -459,14 +511,25 @@ export default function MockTest() {
             </div>
           ))}
         </div>
-        <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', gap: '1rem' }}>
-          <button className="btn btn-secondary btn-sm" onClick={() => navigate('analytics')}>
-            View Analytics
+        <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <button className="btn btn-secondary btn-sm" onClick={() => navigate('analytics')} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            📈 View in Analytics
           </button>
-          <button className="btn btn-primary btn-sm" onClick={() => setStep('setup')}>
+          <button className="btn btn-primary btn-sm" onClick={() => { setStep('setup'); setScoreSaved(false); setSavingScore(false); }}>
             <RefreshCw size={14} /> New Test
           </button>
         </div>
+        {savingScore && (
+          <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontSize: '0.82rem', color: 'var(--accent)' }}>
+            <div className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+            Syncing test results with your Analytics profile...
+          </div>
+        )}
+        {scoreSaved && (
+          <div style={{ marginTop: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: 'var(--success)', background: 'rgba(16,185,129,0.1)', padding: '0.3rem 0.8rem', borderRadius: 999, fontWeight: 600 }}>
+            <CheckCircle size={14} /> Result saved & reflected in Analytics
+          </div>
+        )}
         <div style={{ marginTop: '1.25rem', padding: '0.75rem 1rem', background: 'rgba(239,68,68,0.06)', borderRadius: 8, border: '1px solid rgba(239,68,68,0.2)', fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.5, textAlign: 'center' }}>
           ⚠️ <strong>Educational Guidance Only:</strong> Diagnostic scores and percentiles are computer-generated simulations for practice guidance only. JEE Genius AI does not guarantee specific exam outcomes or rank achievements.
         </div>

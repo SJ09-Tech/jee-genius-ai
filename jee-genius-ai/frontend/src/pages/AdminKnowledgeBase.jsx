@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   Upload, FileText, Trash2, CheckCircle, AlertCircle,
   Users, Database, Zap, TrendingUp, RefreshCw,
-  BookOpen, Server, ShieldCheck, ChevronRight, MessageSquare, Send
+  BookOpen, Server, ShieldCheck, ChevronRight, MessageSquare, Send, Crown
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -54,6 +54,14 @@ export default function AdminDashboard() {
   // Users state
   const [users, setUsers] = useState([])
   const [loadingUsers, setLoadingUsers] = useState(false)
+
+  // Plan Modification Modal state
+  const [planModal, setPlanModal] = useState({
+    isOpen: false,
+    user: null,
+    targetPlan: 'free',
+    loading: false
+  })
 
   useEffect(() => { fetchStats(); fetchDocuments(); fetchMarketResources(); fetchUsers(); }, [])
 
@@ -126,6 +134,50 @@ export default function AdminDashboard() {
       }
     } catch (e) {
       toast.error('Network error')
+    }
+  }
+
+  const handleOpenPlanModal = (targetUser, newPlan) => {
+    setPlanModal({
+      isOpen: true,
+      user: targetUser,
+      targetPlan: newPlan,
+      loading: false
+    })
+  }
+
+  const handleConfirmPlanChange = async () => {
+    if (!planModal.user) return
+    setPlanModal(prev => ({ ...prev, loading: true }))
+    try {
+      const res = await fetch(`${API}/api/auth/users/${planModal.user.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}`
+        },
+        body: JSON.stringify({ plan: planModal.targetPlan })
+      })
+
+      if (res.ok) {
+        const planLabels = {
+          annual: 'Premium 1 Year Access',
+          pro: 'Pro (Monthly Paid)',
+          free: 'Free Tier'
+        }
+        const planName = planLabels[planModal.targetPlan] || planModal.targetPlan.toUpperCase()
+        toast.success(`Plan updated to ${planName} for ${planModal.user.name || planModal.user.email}!`)
+        setUsers(prev => (Array.isArray(prev) ? prev.map(u => u.id === planModal.user.id ? { ...u, plan: planModal.targetPlan } : u) : []))
+        fetchStats()
+        setPlanModal({ isOpen: false, user: null, targetPlan: 'free', loading: false })
+      } else {
+        const err = await res.json()
+        toast.error(err.detail || err.message || 'Failed to update user plan')
+        setPlanModal(prev => ({ ...prev, loading: false }))
+      }
+    } catch (e) {
+      toast.error('Network error while updating user plan')
+      setPlanModal(prev => ({ ...prev, loading: false }))
     }
   }
 
@@ -650,31 +702,80 @@ export default function AdminDashboard() {
                         </td>
                         <td style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{u.email}</td>
                         <td style={{ padding: '1rem' }}>
-                          <span style={{ 
-                            background: u.plan !== 'free' ? 'rgba(16,185,129,0.1)' : 'var(--bg-secondary)', 
-                            color: u.plan !== 'free' ? 'var(--success)' : 'var(--text-muted)', 
-                            padding: '0.25rem 0.6rem', 
-                            borderRadius: 999, 
-                            fontSize: '0.75rem', 
-                            fontWeight: 700,
-                            textTransform: 'uppercase'
-                          }}>
-                            {u.plan || 'FREE'}
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                            <span style={{ 
+                              background: u.plan === 'annual' ? 'rgba(245,158,11,0.15)' : u.plan === 'pro' ? 'rgba(13,148,136,0.15)' : 'var(--bg-secondary)', 
+                              color: u.plan === 'annual' ? '#f59e0b' : u.plan === 'pro' ? 'var(--accent)' : 'var(--text-muted)', 
+                              border: `1px solid ${u.plan === 'annual' ? 'rgba(245,158,11,0.3)' : u.plan === 'pro' ? 'rgba(13,148,136,0.3)' : 'var(--border)'}`,
+                              padding: '0.25rem 0.6rem', 
+                              borderRadius: 999, 
+                              fontSize: '0.72rem', 
+                              fontWeight: 700,
+                              textTransform: 'uppercase',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem'
+                            }}>
+                              {u.plan === 'annual' ? '👑 Premium 1Yr' : u.plan === 'pro' ? '⚡ Pro Paid' : 'Free'}
+                            </span>
+                            <select
+                              value={u.plan || 'free'}
+                              onChange={(e) => handleOpenPlanModal(u, e.target.value)}
+                              title="Change Plan Access"
+                              style={{
+                                padding: '0.25rem 0.5rem',
+                                borderRadius: 6,
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                background: 'var(--bg-card)',
+                                border: '1px solid var(--border)',
+                                color: 'var(--text-secondary)',
+                                cursor: 'pointer',
+                                outline: 'none'
+                              }}
+                            >
+                              <option value="free">Free Tier</option>
+                              <option value="pro">Pro (Monthly)</option>
+                              <option value="annual">Premium 1 Year</option>
+                            </select>
+                          </div>
                         </td>
                         <td style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                           {dateFormatted}
                         </td>
                         <td style={{ padding: '1rem', textAlign: 'right' }}>
-                          <button
-                            onClick={() => handleDeleteUser(u.id, u.name || u.email)}
-                            title="Remove user"
-                            style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.2)'; e.currentTarget.style.borderColor = 'var(--danger)' }}
-                            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)' }}
-                          >
-                            <Trash2 size={14} style={{ color: 'var(--danger)' }} />
-                          </button>
+                          <div style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <button
+                              onClick={() => handleOpenPlanModal(u, u.plan === 'annual' ? 'free' : 'annual')}
+                              title={u.plan === 'annual' ? "Downgrade to Free" : "Grant 1 Year Premium"}
+                              style={{ 
+                                height: 30, 
+                                padding: '0 0.6rem', 
+                                borderRadius: 8, 
+                                background: u.plan === 'annual' ? 'rgba(245,158,11,0.1)' : 'rgba(13,148,136,0.1)', 
+                                border: `1px solid ${u.plan === 'annual' ? 'rgba(245,158,11,0.3)' : 'rgba(13,148,136,0.3)'}`, 
+                                color: u.plan === 'annual' ? '#f59e0b' : 'var(--accent)',
+                                cursor: 'pointer', 
+                                display: 'inline-flex', 
+                                alignItems: 'center', 
+                                gap: '0.35rem', 
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                transition: 'all 0.2s' 
+                              }}
+                            >
+                              <Crown size={13} /> {u.plan === 'annual' ? 'Set Free' : 'Give 1Yr'}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteUser(u.id, u.name || u.email)}
+                              title="Remove user"
+                              style={{ width: 30, height: 30, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.2)'; e.currentTarget.style.borderColor = 'var(--danger)' }}
+                              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)' }}
+                            >
+                              <Trash2 size={14} style={{ color: 'var(--danger)' }} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )
@@ -851,6 +952,111 @@ export default function AdminDashboard() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL: Plan Change Confirmation ───────────────────────────── */}
+      {planModal.isOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(6px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '1rem'
+        }}>
+          <div className="card" style={{
+            maxWidth: 480,
+            width: '100%',
+            padding: '2rem',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+            border: '1px solid rgba(13,148,136,0.3)',
+            animation: 'fadeIn 0.2s ease-out'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+              <div style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                background: planModal.targetPlan === 'annual' ? 'rgba(245,158,11,0.15)' : 'rgba(13,148,136,0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: planModal.targetPlan === 'annual' ? '#f59e0b' : 'var(--accent)'
+              }}>
+                {planModal.targetPlan === 'annual' ? <Crown size={24} /> : <ShieldCheck size={24} />}
+              </div>
+              <div>
+                <h3 style={{ fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>Confirm Plan Change</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>Administrator Access Control</p>
+              </div>
+            </div>
+
+            <div style={{
+              background: 'var(--bg-secondary)',
+              borderRadius: 12,
+              padding: '1rem',
+              marginBottom: '1.5rem',
+              border: '1px solid var(--border)'
+            }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.3rem', fontWeight: 600 }}>STUDENT ACCOUNT</div>
+              <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>{planModal.user?.name || 'Student'}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>{planModal.user?.email}</div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', background: 'var(--bg-card)', borderRadius: 8 }}>
+                <div style={{ flex: 1, textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>CURRENT PLAN</div>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                    {planModal.user?.plan || 'FREE'}
+                  </span>
+                </div>
+                <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
+                <div style={{ flex: 1, textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>NEW PLAN</div>
+                  <span style={{
+                    fontSize: '0.85rem',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    color: planModal.targetPlan === 'annual' ? '#f59e0b' : planModal.targetPlan === 'pro' ? 'var(--accent)' : 'var(--text-primary)'
+                  }}>
+                    {planModal.targetPlan === 'annual' ? '👑 PREMIUM 1 YR' : planModal.targetPlan === 'pro' ? '⚡ PRO (PAID)' : 'FREE TIER'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+              Are you sure you want to update this user's subscription access? The student will immediately receive all benefits, quotas, and limits of the <strong>{planModal.targetPlan === 'annual' ? 'Premium 1 Year' : planModal.targetPlan === 'pro' ? 'Pro Monthly' : 'Free Tier'}</strong> plan.
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => setPlanModal({ isOpen: false, user: null, targetPlan: 'free', loading: false })}
+                disabled={planModal.loading}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={handleConfirmPlanChange}
+                disabled={planModal.loading}
+                style={{
+                  background: planModal.targetPlan === 'annual' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : undefined,
+                  border: 'none',
+                  color: '#fff'
+                }}
+              >
+                {planModal.loading ? 'Updating Plan...' : 'Yes, Confirm & Update'}
+              </button>
+            </div>
           </div>
         </div>
       )}

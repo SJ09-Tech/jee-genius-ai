@@ -92,7 +92,7 @@ def get_user_performance(
     - AI Queries Used Today
     - Granular Subject & 14-Day Progression Breakdown
     """
-    scores = db.query(MockTestScore).filter(MockTestScore.userId == current_user.id).all()
+    scores = db.query(MockTestScore).filter(MockTestScore.userId == current_user.id).order_by(MockTestScore.createdAt.desc()).all()
     attempts = db.query(PYQAttempt).filter(PYQAttempt.userId == current_user.id).all()
     ai_queries = db.query(AIQueryLog).filter(AIQueryLog.userId == current_user.id).all()
     notes = db.query(Note).filter(Note.userId == current_user.id).all()
@@ -171,7 +171,7 @@ def get_user_performance(
             "accuracy": sub_acc
         }
 
-    # 5. Recent Mock Test Scores
+    # 5. Recent Mock Test Scores (Latest 25)
     recent = [
         {
             "id": s.id,
@@ -179,10 +179,10 @@ def get_user_performance(
             "chapter": s.chapter,
             "score": s.score,
             "total": s.total,
-            "accuracy": s.accuracy,
-            "date": str(s.createdAt)
+            "accuracy": round(s.accuracy, 1) if s.accuracy is not None else (round((s.score / s.total) * 100, 1) if s.total > 0 else 0.0),
+            "date": s.createdAt.isoformat() if s.createdAt else datetime.now(timezone.utc).isoformat()
         }
-        for s in scores[-10:]
+        for s in scores[:25]
     ]
 
     # 6. Daily 14-Day Activity Trend
