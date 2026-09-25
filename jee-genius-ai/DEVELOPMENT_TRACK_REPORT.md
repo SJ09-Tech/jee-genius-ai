@@ -132,4 +132,20 @@
         *   Updated `PracticeWindow.jsx` with an auto-fit responsive grid (`repeat(auto-fit, minmax(130px, 1fr))`) for subject buttons.
     *   **Automated Mobile Verification:** End-to-end simulated mobile browser audit (412px x 850px) verified zero horizontal overflow, seamless drawer transitions, responsive touch targets, and full LaTeX rendering fidelity.
 
+## 💰 PART 9: REVENUE-MAXIMIZING FREEMIUM ARCHITECTURE & PAYWALL ENGINE
+
+*   **Objective:** Maximize Monthly Recurring Revenue (MRR) through a calibrated "Hook $\rightarrow$ Habit $\rightarrow$ Paywall" product matrix.
+*   **Key Implementations:**
+    *   **High-Converting Paywall Engine (`PremiumGate.jsx`):**
+        *   Replaced generic access block with an interactive, high-converting paywall card.
+        *   Displays transparent pricing cards: **Monthly Pro (₹199/mo · ₹6.6/day)** and **Full Year Pass (₹1,499/yr · Save 37%)**.
+        *   Included social proof banner (*"Join 2,400+ Serious Aspirants Cracking JEE"*) and a 5-point feature checklist.
+        *   Direct 1-tap call-to-action button: *"Upgrade to Pro — ₹199 $\rightarrow$"*.
+    *   **Freemium Product Division Refinements:**
+        *   **Unlocked Formula Sheets (`Sidebar.jsx`):** Removed artificial premium locks from formula sheets to empower word-of-mouth student sharing.
+        *   **Gated High-Value Analytics (`Analytics.jsx`, `StudyPlanner.jsx`, `WeakTopics.jsx`, `MindMap.jsx`):** Protected deep performance diagnostic tools behind `PremiumGate`.
+        *   **Dynamic Daily AI Limit Banner (`QueryLimitBanner.jsx`):** Dynamically reflects 10 daily queries with clear ₹199 upgrade CTA when limit is reached.
+    *   **Automated Verification:** Verified in browser that visiting premium routes as a free student seamlessly presents the paywall and redirects to the payment settings screen on tap.
+
+
 

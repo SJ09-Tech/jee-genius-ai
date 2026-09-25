@@ -31,7 +31,7 @@ export default function Sidebar({ open, onClose }) {
     { id: 'analytics', label: 'Analytics',      icon: BarChart3, isPremium: true },
     { id: 'weak',      label: 'Weak Topics',     icon: Brain, isPremium: true },
     { id: 'planner',   label: 'Study Planner',   icon: Pencil, isPremium: true },
-    { id: 'formulas',  label: 'Formula Sheets',  icon: FlaskConical, isPremium: true },
+    { id: 'formulas',  label: 'Formula Sheets',  icon: FlaskConical },
     { id: 'mindmap',   label: 'Mind Maps',       icon: GitBranch, isPremium: true },
     { id: 'notes',     label: 'Short Notes',     icon: BookOpen },
     { id: 'my-notes',  label: 'My Notes',        icon: FileText, isPremium: true },

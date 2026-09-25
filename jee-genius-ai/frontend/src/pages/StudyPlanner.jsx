@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { canQuery } from '../utils/aiCore'
 import { downloadTextAsPDF } from '../utils/pdfExport'
@@ -141,7 +142,11 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
   }))
 
   return (
-    <div className="page-body" style={{ maxWidth: 1000 }}>
+    <PremiumGate
+      featureName="Personalized AI Study Planner"
+      description="Let AI generate a customized 30/60-day calendar and syllabus roadmap calibrated to your target exam and remaining days."
+    >
+      <div className="page-body" style={{ maxWidth: 1000 }}>
       <div style={{ marginBottom: '1.5rem' }}>
         <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.5rem', fontWeight: 800 }}>📅 AI Study Planner</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.3rem' }}>
@@ -316,5 +321,6 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
         </div>
       )}
     </div>
+    </PremiumGate>
   )
 }

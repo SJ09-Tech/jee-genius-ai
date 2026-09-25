@@ -28,16 +28,16 @@ export default function QueryLimitBanner({ onUpgrade }) {
         <Zap size={16} style={{ color: exhausted ? 'var(--danger)' : 'var(--warning)', flexShrink: 0 }} />
         <span style={{ fontSize: '0.88rem', color: exhausted ? 'var(--danger)' : 'var(--warning)', fontWeight: 600 }}>
           {exhausted
-            ? '🚫 Daily AI limit reached (5/5). Upgrade to Pro for unlimited access.'
+            ? `🚫 Daily AI limit reached (${limit}/${limit}). Upgrade to Pro for unlimited 24/7 AI access.`
             : `⚡ ${remaining} of ${limit} free AI queries remaining today.`}
         </span>
       </div>
       <button
         className="btn btn-primary btn-sm"
         onClick={() => navigate('settings')}
-        style={{ flexShrink: 0 }}
+        style={{ flexShrink: 0, fontWeight: 700 }}
       >
-        Upgrade to Pro →
+        Upgrade to Pro (₹199) →
       </button>
     </div>
   )

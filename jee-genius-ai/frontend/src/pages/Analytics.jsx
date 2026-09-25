@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { TrendingUp, BarChart3, Target, Zap, Brain, Award, Clock, ArrowRight, CheckCircle, FileText, AlertCircle } from 'lucide-react'
 import {
@@ -104,7 +105,11 @@ export default function Analytics() {
   )
 
   return (
-    <div className="page-body" style={{ maxWidth: 1100 }}>
+    <PremiumGate
+      featureName="Performance Analytics & Trends"
+      description="Track your mock test accuracy trends, topic mastery breakdowns, and score trajectories to maximize your final percentile."
+    >
+      <div className="page-body" style={{ maxWidth: 1100 }}>
       <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.6rem', fontWeight: 800 }}>📈 Performance Analytics</h2>
@@ -470,5 +475,6 @@ export default function Analytics() {
         </div>
       )}
     </div>
+    </PremiumGate>
   )
 }
