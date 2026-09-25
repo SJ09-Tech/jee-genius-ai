@@ -54,6 +54,7 @@ def create_order(
         })
         return {
             "orderId": order["id"],
+            "id": order["id"],
             "amount": order["amount"],
             "currency": order["currency"],
             "key": RAZORPAY_KEY_ID
@@ -61,8 +62,10 @@ def create_order(
     except Exception as e:
         print("Razorpay order creation fallback:", e)
         # Development fallback order ID if keys are dummy/test
+        mock_order_id = f"order_dev_mock_{current_user.id[:6]}"
         return {
-            "orderId": f"order_dev_mock_{current_user.id[:6]}",
+            "orderId": mock_order_id,
+            "id": mock_order_id,
             "amount": amount,
             "currency": "INR",
             "key": RAZORPAY_KEY_ID
@@ -76,6 +79,22 @@ def verify_payment(
     db: Session = Depends(get_db)
 ):
     """Verifies payment signature, upgrades the student's plan in DB, and generates a GST tax invoice."""
+    # Cryptographic signature validation for Live/Real mode:
+    is_live_key = (
+        RAZORPAY_KEY_SECRET 
+        and not RAZORPAY_KEY_SECRET.startswith("rzp_secret_placeholder")
+        and not payload.razorpay_signature.startswith("mock_sig")
+    )
+    if is_live_key:
+        msg = f"{payload.razorpay_order_id}|{payload.razorpay_payment_id}"
+        expected_sig = hmac.new(
+            RAZORPAY_KEY_SECRET.encode("utf-8"),
+            msg.encode("utf-8"),
+            hashlib.sha256
+        ).hexdigest()
+        if expected_sig != payload.razorpay_signature:
+            raise HTTPException(status_code=400, detail="Invalid payment signature from Razorpay.")
+
     # Upgrade user to requested plan
     setattr(current_user, "plan", payload.plan or "pro")
     

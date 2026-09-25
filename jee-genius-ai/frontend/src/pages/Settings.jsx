@@ -39,12 +39,12 @@ export default function Settings() {
 
       // 2. Open Razorpay checkout
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_placeholder', // Should be public key
+        key: order.key || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_placeholder',
         amount: order.amount,
-        currency: order.currency,
+        currency: order.currency || 'INR',
         name: 'JEE Genius AI',
         description: `Upgrade to ${planType === 'annual' ? 'Annual' : 'Pro'} Plan`,
-        order_id: order.id,
+        order_id: order.orderId || order.id,
         handler: async function (response) {
           // 3. Verify on backend
           const verifyRes = await fetch(`${API_BASE_URL}/api/payments/verify`, {
@@ -59,10 +59,11 @@ export default function Settings() {
           })
           const verifyData = await verifyRes.json()
           if (verifyData.success) {
-            toast.success('Payment successful! Plan upgraded.')
-            window.location.reload() // Reload to get new user data
+            toast.success(`Payment verified! Plan upgraded to ${planType.toUpperCase()}.`, { icon: '🎉' })
+            fetchInvoices()
+            setTimeout(() => window.location.reload(), 1200)
           } else {
-            toast.error('Payment verification failed.')
+            toast.error(verifyData.detail || 'Payment verification failed.')
           }
         },
         prefill: {
