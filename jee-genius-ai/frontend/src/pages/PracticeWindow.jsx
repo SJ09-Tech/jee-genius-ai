@@ -34,6 +34,24 @@ export default function PracticeWindow() {
     setBookmarks(saved)
   }, [selectedExam, bookmarkStorageKey])
 
+  useEffect(() => {
+    const customQs = localStorage.getItem('jg_practice_questions')
+    if (customQs) {
+      try {
+        const parsed = JSON.parse(customQs)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setQuestions(parsed)
+          setCurrentIndex(0)
+          setSelectedOption(null)
+          setShowSolution(false)
+          localStorage.removeItem('jg_practice_questions')
+        }
+      } catch (e) {
+        console.warn('Failed to parse custom practice questions', e)
+      }
+    }
+  }, [])
+
   const toggleBookmark = (q) => {
     let updated
     const exists = bookmarks.find(b => b.id === q.id)

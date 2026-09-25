@@ -126,7 +126,7 @@ export default function Analytics() {
         </div>
         <button 
           className="btn btn-primary btn-sm"
-          onClick={() => navigate('mock-test')}
+          onClick={() => navigate('mock')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
         >
           <FileText size={15} /> Take Mock Test
@@ -243,18 +243,19 @@ export default function Analytics() {
 
             {allMockTests.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-muted)' }}>
-                <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}>No mock tests completed yet.</p>
-                <button className="btn btn-primary btn-sm" onClick={() => navigate('mock-test')}>
+                <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}>No mock tests generated or completed yet.</p>
+                <button className="btn btn-primary btn-sm" onClick={() => navigate('mock')}>
                   Take Your First Mock Test
                 </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {allMockTests.slice(0, 4).map((test, idx) => {
+                {allMockTests.slice(0, 5).map((test, idx) => {
                   const testDate = test.date ? new Date(test.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Recent'
                   const color = SUBJECT_COLORS[test.subject] || 'var(--accent)'
-                  const isHigh = (test.accuracy || 0) >= 75
-                  const isMed = (test.accuracy || 0) >= 50
+                  const isInProgress = test.status === 'In Progress'
+                  const isHigh = !isInProgress && (test.accuracy || 0) >= 75
+                  const isMed = !isInProgress && (test.accuracy || 0) >= 50
                   return (
                     <div 
                       key={test.id || idx} 
@@ -277,16 +278,22 @@ export default function Analytics() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ fontWeight: 700, fontSize: '0.95rem', fontFamily: 'Space Grotesk' }}>
-                            {test.score} / {test.total}
+                            {isInProgress ? (
+                              <span style={{ color: 'var(--warning)', fontSize: '0.85rem' }}>
+                                In Progress ({test.answersCount || 0}/{test.questionsCount || Math.max(1, Math.round(test.total / 4))})
+                              </span>
+                            ) : (
+                              <>{test.score} / {test.total}</>
+                            )}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Score</div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{isInProgress ? 'Attempted' : 'Score'}</div>
                         </div>
                         <span style={{
                           padding: '0.25rem 0.65rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700,
-                          background: isHigh ? 'rgba(16,185,129,0.15)' : isMed ? 'rgba(245,158,11,0.15)' : 'rgba(239,68,68,0.15)',
-                          color: isHigh ? 'var(--success)' : isMed ? 'var(--warning)' : 'var(--danger)',
+                          background: isInProgress ? 'rgba(245,158,11,0.15)' : isHigh ? 'rgba(16,185,129,0.15)' : isMed ? 'rgba(245,158,11,0.15)' : 'rgba(239,68,68,0.15)',
+                          color: isInProgress ? 'var(--warning)' : isHigh ? 'var(--success)' : isMed ? 'var(--warning)' : 'var(--danger)',
                         }}>
-                          {test.accuracy || 0}% Acc
+                          {isInProgress ? 'In Progress' : `${test.accuracy || 0}% Acc`}
                         </span>
                       </div>
                     </div>
@@ -350,9 +357,9 @@ export default function Analytics() {
                 <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📝</div>
                 <h4 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '0.3rem', color: 'var(--text-primary)' }}>No Mock Tests Found</h4>
                 <p style={{ fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-                  {subjectFilter !== 'All' ? `No mock tests recorded under ${subjectFilter}.` : 'You have not taken any mock tests yet.'}
+                  {subjectFilter !== 'All' ? `No mock tests recorded under ${subjectFilter}.` : 'You have not taken or generated any mock tests yet.'}
                 </p>
-                <button className="btn btn-primary btn-sm" onClick={() => navigate('mock-test')}>
+                <button className="btn btn-primary btn-sm" onClick={() => navigate('mock')}>
                   Generate a Mock Test Now
                 </button>
               </div>
@@ -363,16 +370,18 @@ export default function Analytics() {
                     <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
                       <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Subject & Scope</th>
                       <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Date & Time</th>
-                      <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Score</th>
+                      <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Score / Attempted</th>
                       <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Accuracy</th>
-                      <th style={{ padding: '0.75rem 1rem', fontWeight: 600, textAlign: 'right' }}>Status</th>
+                      <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>Status</th>
+                      <th style={{ padding: '0.75rem 1rem', fontWeight: 600, textAlign: 'right' }}>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredMockTests.map((t, idx) => {
                       const color = SUBJECT_COLORS[t.subject] || 'var(--accent)'
-                      const isHigh = (t.accuracy || 0) >= 75
-                      const isMed = (t.accuracy || 0) >= 50
+                      const isInProgress = t.status === 'In Progress'
+                      const isHigh = !isInProgress && (t.accuracy || 0) >= 75
+                      const isMed = !isInProgress && (t.accuracy || 0) >= 50
                       const dateStr = t.date ? new Date(t.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent'
                       return (
                         <tr key={t.id || idx} style={{ borderBottom: '1px solid var(--border)' }}>
@@ -395,27 +404,46 @@ export default function Analytics() {
                             {dateStr}
                           </td>
                           <td style={{ padding: '1rem', fontWeight: 700, fontFamily: 'Space Grotesk', fontSize: '0.95rem' }}>
-                            {t.score} <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>/ {t.total}</span>
+                            {isInProgress ? (
+                              <span style={{ color: 'var(--warning)', fontSize: '0.85rem' }}>
+                                In Progress ({t.answersCount || 0}/{t.questionsCount || Math.max(1, Math.round(t.total / 4))})
+                              </span>
+                            ) : (
+                              <>{t.score} <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>/ {t.total}</span></>
+                            )}
                           </td>
                           <td style={{ padding: '1rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <div style={{ width: 60, height: 6, background: 'var(--bg-card)', borderRadius: 999, overflow: 'hidden' }}>
-                                <div style={{ 
-                                  height: '100%', width: `${Math.min(100, t.accuracy || 0)}%`, 
-                                  background: isHigh ? 'var(--success)' : isMed ? 'var(--warning)' : 'var(--danger)' 
-                                }} />
+                            {isInProgress ? (
+                              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Pending Submit</span>
+                            ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <div style={{ width: 60, height: 6, background: 'var(--bg-card)', borderRadius: 999, overflow: 'hidden' }}>
+                                  <div style={{ 
+                                    height: '100%', width: `${Math.min(100, t.accuracy || 0)}%`, 
+                                    background: isHigh ? 'var(--success)' : isMed ? 'var(--warning)' : 'var(--danger)' 
+                                  }} />
+                                </div>
+                                <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{t.accuracy || 0}%</span>
                               </div>
-                              <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{t.accuracy || 0}%</span>
-                            </div>
+                            )}
                           </td>
-                          <td style={{ padding: '1rem', textAlign: 'right' }}>
+                          <td style={{ padding: '1rem' }}>
                             <span style={{
                               padding: '0.25rem 0.65rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700,
-                              background: isHigh ? 'rgba(16,185,129,0.12)' : isMed ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)',
-                              color: isHigh ? 'var(--success)' : isMed ? 'var(--warning)' : 'var(--danger)',
+                              background: isInProgress ? 'rgba(245,158,11,0.15)' : isHigh ? 'rgba(16,185,129,0.12)' : isMed ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)',
+                              color: isInProgress ? 'var(--warning)' : isHigh ? 'var(--success)' : isMed ? 'var(--warning)' : 'var(--danger)',
                             }}>
-                              {isHigh ? 'Mastered' : isMed ? 'Good' : 'Needs Work'}
+                              {isInProgress ? 'In Progress' : isHigh ? 'Mastered' : isMed ? 'Good' : 'Needs Work'}
                             </span>
+                          </td>
+                          <td style={{ padding: '1rem', textAlign: 'right' }}>
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => navigate('mock')}
+                              style={{ fontSize: '0.78rem', color: 'var(--accent)', padding: '0.25rem 0.6rem' }}
+                            >
+                              {isInProgress ? 'Resume' : 'Test Window'}
+                            </button>
                           </td>
                         </tr>
                       )

@@ -48,6 +48,7 @@ export default function MockTest() {
   const [bookmarks, setBookmarks] = useState([])
   const [savingScore, setSavingScore] = useState(false)
   const [scoreSaved, setScoreSaved] = useState(false)
+  const [currentTestId, setCurrentTestId] = useState(null)
 
   const bookmarkStorageKey = `jg_bookmarks_${selectedExam || 'jee_main'}`
 
@@ -110,6 +111,8 @@ export default function MockTest() {
       if (!data?.questions?.length) throw new Error('No questions generated')
       
       const qs = data.questions.map((q, i) => ({ ...q, id: q.id || `mock_q_${Date.now()}_${i}` }))
+      const testId = `mock_${Date.now()}`
+      setCurrentTestId(testId)
       
       setQuestions(qs)
       setAnswers({}); setCurrent(0); setShowSolution({})
@@ -117,19 +120,54 @@ export default function MockTest() {
         setTimeLeft(count * 120) // 2 mins per Q
       }
       setStep('test')
+
+      // Immediately register the newly generated mock test in history so it appears in Analytics
+      try {
+        const localHistory = JSON.parse(localStorage.getItem('jg_recent_mock_tests') || '[]')
+        const initialRecord = {
+          id: testId,
+          subject,
+          chapter: targetChapter,
+          score: 0,
+          total: qs.length * 4,
+          accuracy: 0,
+          status: 'In Progress',
+          date: new Date().toISOString(),
+          questionsCount: qs.length,
+          answersCount: 0
+        }
+        const filtered = localHistory.filter(h => h.id !== testId)
+        localStorage.setItem('jg_recent_mock_tests', JSON.stringify([initialRecord, ...filtered].slice(0, 30)))
+      } catch (err) {
+        console.warn('Local storage initial record error:', err)
+      }
+
       toast.success(`${qs.length} questions ready!`)
     } catch (e) { toast.error('Error: ' + e.message); setStep('setup') }
   }
 
   const selectAnswer = (qId, opt) => {
+    let nextAnswers
     const q = questions.find(q => q.id === qId)
     if (q?.type === 'multiple' || qType === 'Multiple') {
-      setAnswers(prev => {
-        const cur = prev[qId] || []
-        return { ...prev, [qId]: cur.includes(opt) ? cur.filter(o => o !== opt) : [...cur, opt] }
-      })
+      const cur = answers[qId] || []
+      const nextArr = cur.includes(opt) ? cur.filter(o => o !== opt) : [...cur, opt]
+      nextAnswers = { ...answers, [qId]: nextArr }
     } else {
-      setAnswers(prev => ({ ...prev, [qId]: opt }))
+      nextAnswers = { ...answers, [qId]: opt }
+    }
+    setAnswers(nextAnswers)
+
+    // Keep live answer count updated in storage
+    if (currentTestId) {
+      try {
+        const localHistory = JSON.parse(localStorage.getItem('jg_recent_mock_tests') || '[]')
+        const record = localHistory.find(h => h.id === currentTestId)
+        if (record) {
+          record.answersCount = Object.keys(nextAnswers).filter(k => nextAnswers[k] !== undefined && nextAnswers[k] !== '' && (!Array.isArray(nextAnswers[k]) || nextAnswers[k].length > 0)).length
+          localStorage.setItem('jg_recent_mock_tests', JSON.stringify(localHistory))
+        }
+      } catch (e) { /* ignore */ }
     }
   }
 
@@ -175,20 +213,25 @@ export default function MockTest() {
       const token = getAuthToken()
       const acc = max > 0 ? Math.round((Math.max(0, scored) / max) * 100) : 0
       const chName = chapters.length > 0 ? chapters.join(', ') : 'Full Syllabus'
+      const testId = currentTestId || `mock_${Date.now()}`
 
       // Always save to localStorage immediately so Analytics has zero-delay access
       try {
         const localHistory = JSON.parse(localStorage.getItem('jg_recent_mock_tests') || '[]')
         const newRecord = {
-          id: `mock_${Date.now()}`,
+          id: testId,
           subject,
           chapter: chName,
           score: Math.round(scored),
           total: max,
           accuracy: acc,
-          date: new Date().toISOString()
+          status: 'Completed',
+          date: new Date().toISOString(),
+          questionsCount: questions.length,
+          answersCount: Object.keys(answers).length
         }
-        localStorage.setItem('jg_recent_mock_tests', JSON.stringify([newRecord, ...localHistory].slice(0, 30)))
+        const filtered = localHistory.filter(h => h.id !== testId)
+        localStorage.setItem('jg_recent_mock_tests', JSON.stringify([newRecord, ...filtered].slice(0, 30)))
       } catch (err) {
         console.warn('Local storage save error', err)
       }

@@ -60,15 +60,37 @@ export const AppContext = createContext(null)
 export const useApp = () => useContext(AppContext)
 
 // -------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------
 // 2. THE PAGE REGISTRY (The Menu of Screens)
 // -------------------------------------------------------------------------------
 const PAGES = {
-  landing: Landing, dashboard: Dashboard, tutor: AITutor,
-  formulas: FormulaSheet, pyq: PYQAnalyzer, mock: MockTest,
-  mindmap: MindMap, notes: ShortNotes, news: NewsBoard, settings: Settings,
-  practice: PracticeWindow, weak: WeakTopics, analytics: Analytics,
-  planner: StudyPlanner, bookmarks: Bookmarks,
-  'admin-kb': AdminKnowledgeBase, 'my-notes': MyNotes, ncert: Library
+  landing: Landing,
+  dashboard: Dashboard,
+  tutor: AITutor,
+  formulas: FormulaSheet,
+  'formula-sheet': FormulaSheet,
+  pyq: PYQAnalyzer,
+  'pyq-analyzer': PYQAnalyzer,
+  mock: MockTest,
+  'mock-test': MockTest,
+  mindmap: MindMap,
+  'mind-map': MindMap,
+  notes: ShortNotes,
+  'short-notes': ShortNotes,
+  news: NewsBoard,
+  settings: Settings,
+  practice: PracticeWindow,
+  practice_bookmarks: PracticeWindow,
+  weak: WeakTopics,
+  'weak-topics': WeakTopics,
+  analytics: Analytics,
+  planner: StudyPlanner,
+  'study-planner': StudyPlanner,
+  bookmarks: Bookmarks,
+  'admin-kb': AdminKnowledgeBase,
+  'my-notes': MyNotes,
+  ncert: Library,
+  library: Library
 }
 
 export default function App() {
@@ -168,7 +190,7 @@ export default function App() {
   }
 
   // ── Determine which screen component to display ─────────────────────────────
-  let PageComponent = PAGES[page] || Landing
+  let PageComponent = PAGES[page] || (isLoggedIn ? Dashboard : Landing)
   
   // Security guard for the Founder's Admin Panel:
   // If a student tries to open '/admin-kb' without isAdmin: true, show Unauthorized!
