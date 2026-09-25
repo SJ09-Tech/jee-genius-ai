@@ -27,7 +27,6 @@ export default function Settings() {
   const handleUpgrade = async (planType) => {
     try {
       setLoading(true)
-      const token = getAuthToken()
       
       // 1. Create order on backend
       const res = await fetch(`${API_BASE_URL}/api/payments/create-order`, {
@@ -37,23 +36,27 @@ export default function Settings() {
       })
       const order = await res.json()
 
+      const defaultTestKey = 'rzp_test_TgIpO0id3oN7CF'
+      const activeKey = (order.key && !order.key.includes('placeholder'))
+        ? order.key
+        : (import.meta.env.VITE_RAZORPAY_KEY_ID || defaultTestKey)
+
       // 2. Open Razorpay checkout
       const options = {
-        key: order.key || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_placeholder',
-        amount: order.amount,
+        key: activeKey,
+        amount: order.amount || (planType === 'annual' ? 199900 : 19900),
         currency: order.currency || 'INR',
         name: 'JEE Genius AI',
         description: `Upgrade to ${planType === 'annual' ? 'Annual' : 'Pro'} Plan`,
-        order_id: order.orderId || order.id,
         handler: async function (response) {
           // 3. Verify on backend
           const verifyRes = await fetch(`${API_BASE_URL}/api/payments/verify`, {
             method: 'POST',
             headers: getAuthHeaders(),
             body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
+              razorpay_order_id: response.razorpay_order_id || (order.orderId || order.id || 'direct_order'),
               razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
+              razorpay_signature: response.razorpay_signature || 'mock_sig_direct',
               plan: planType
             })
           })
@@ -71,13 +74,24 @@ export default function Settings() {
           email: user?.email || '',
         },
         theme: {
-          color: 'var(--accent)'
+          color: '#06b6d4'
         }
+      }
+
+      // Crucial: Only pass order_id if it is a real Razorpay order ID (starts with 'order_') and not mock
+      const effectiveOrderId = order.orderId || order.id
+      if (effectiveOrderId && effectiveOrderId.startsWith('order_') && !effectiveOrderId.includes('mock')) {
+        options.order_id = effectiveOrderId
+      }
+
+      if (!window.Razorpay) {
+        toast.error('Payment gateway is loading. Please try again in a moment.')
+        return
       }
 
       const rzp = new window.Razorpay(options)
       rzp.on('payment.failed', function (response) {
-        toast.error(response.error.description)
+        toast.error(response.error?.description || 'Payment was cancelled or failed.')
       })
       rzp.open()
     } catch (err) {

@@ -41,7 +41,6 @@ import Library from './pages/Library'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import MobileBottomNav from './components/MobileBottomNav'
-import AntiScreenshotShield from './components/AntiScreenshotShield'
 import InstallPrompt from './components/InstallPrompt'
 
 // Utilities & Config
@@ -204,8 +203,7 @@ export default function App() {
         }}
       />
 
-      {/* Global Anti-Screenshot & Exam Integrity Shield (Prevents Cheating) */}
-      <AntiScreenshotShield user={user} />
+
 
       {/* 1. Loading state while verifying login */}
       {isInitializing && (
