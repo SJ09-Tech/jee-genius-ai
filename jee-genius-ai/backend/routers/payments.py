@@ -82,22 +82,26 @@ def verify_payment(
 ):
     """Verifies payment signature, upgrades the student's plan in DB, and generates a GST tax invoice."""
     # Cryptographic signature validation for Live/Real mode:
+    sig: str = payload.razorpay_signature or ""
+    order_id: str = payload.razorpay_order_id or ""
+    secret: str = RAZORPAY_KEY_SECRET or ""
+
     is_live_key = bool(
-        RAZORPAY_KEY_SECRET 
-        and not RAZORPAY_KEY_SECRET.startswith("rzp_secret_placeholder")
-        and payload.razorpay_signature 
-        and not payload.razorpay_signature.startswith("mock_sig")
-        and payload.razorpay_order_id
-        and not payload.razorpay_order_id.startswith("order_dev_mock")
+        secret 
+        and not secret.startswith("rzp_secret_placeholder")
+        and sig 
+        and not sig.startswith("mock_sig")
+        and order_id 
+        and not order_id.startswith("order_dev_mock")
     )
     if is_live_key:
-        msg = f"{payload.razorpay_order_id}|{payload.razorpay_payment_id}"
+        msg = f"{order_id}|{payload.razorpay_payment_id}"
         expected_sig = hmac.new(
-            RAZORPAY_KEY_SECRET.encode("utf-8"),
+            secret.encode("utf-8"),
             msg.encode("utf-8"),
             hashlib.sha256
         ).hexdigest()
-        if expected_sig != payload.razorpay_signature:
+        if expected_sig != sig:
             raise HTTPException(status_code=400, detail="Invalid payment signature from Razorpay.")
 
     # Upgrade user to requested plan
