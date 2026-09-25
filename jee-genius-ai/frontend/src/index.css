@@ -1047,3 +1047,53 @@ p .katex, li .katex {
   user-select: text;
 }
 
+/* ─── Mobile Responsiveness & PWA Touch Polish ───────────────────────────── */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  /* Prevent iOS Safari zooming in when tapping inputs */
+  input, select, textarea, .input {
+    font-size: 16px !important;
+  }
+
+  /* Responsive cards with comfortable mobile padding */
+  .card {
+    padding: 1.25rem 1rem !important;
+    border-radius: 14px;
+  }
+
+  /* Ensure page content clears the mobile bottom navigation bar */
+  .page-body {
+    padding: 1rem 0.85rem calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Math equations scroll horizontally with native momentum */
+  .katex-display {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 0.6rem 0.85rem !important;
+    font-size: 0.95em !important;
+  }
+
+  /* Ensure comfortable touch targets on smartphones */
+  .btn {
+    min-height: 42px;
+  }
+
+  /* Header compact ergonomics on small mobile screens */
+  header {
+    padding: 0.6rem 0.85rem !important;
+  }
+}
+
+

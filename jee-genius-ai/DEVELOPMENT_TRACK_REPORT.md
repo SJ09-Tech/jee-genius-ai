@@ -117,3 +117,19 @@
     *   **Regex Markdown Code-Fence Stripping (`ai.py`):** Added a pre-processing step that scrubs markdown code blocks (` ```json `) from Gemini's raw responses before JSON parsing.
     *   **Comprehensive E2E Verification:** Automated browser testing confirmed seamless subject switching (Physics, Chemistry, Maths), year selection (2015–2026), instant answer validation, real-time score computation, and navigation between questions.
 
+## 📱 PART 8: MOBILE RESPONSIVENESS & PWA INSTALL ENGINE
+
+*   **Objective:** Optimize the entire platform for India's 85%+ mobile student user base without requiring Play Store distribution fees.
+*   **Key Implementations:**
+    *   **PWA Install Engine (`InstallPrompt.jsx`):**
+        *   Intercepts `beforeinstallprompt` on Android Chrome for 1-tap native installation directly from the browser.
+        *   Provides guided step-by-step iOS Safari visual prompt ("Tap Share $\rightarrow$ Add to Home Screen").
+        *   Integrated a persistent **"Install App [PWA]"** action into the sidebar drawer with custom device icon and PWA status badge.
+    *   **Mobile Touch & Layout Ergonomics (`index.css`):**
+        *   Enforced minimum 16px font size on inputs to permanently eliminate unwanted auto-zooming on iOS devices.
+        *   Configured horizontal momentum scrolling (`-webkit-overflow-scrolling: touch`) on KaTeX display formulas, preventing equations from breaking mobile viewport boundaries.
+        *   Adjusted `.page-body` padding with `calc(80px + env(safe-area-inset-bottom, 0px))` ensuring zero overlap with the fixed mobile bottom bar across modern notch/home-bar phones.
+        *   Updated `PracticeWindow.jsx` with an auto-fit responsive grid (`repeat(auto-fit, minmax(130px, 1fr))`) for subject buttons.
+    *   **Automated Mobile Verification:** End-to-end simulated mobile browser audit (412px x 850px) verified zero horizontal overflow, seamless drawer transitions, responsive touch targets, and full LaTeX rendering fidelity.
+
+

@@ -3,8 +3,10 @@ import {
   LayoutDashboard, Brain, FlaskConical, BarChart3,
   ClipboardList, GitBranch, FileText, Newspaper,
   Settings, LogOut, Zap, ChevronRight, BookOpen,
-  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library, X
+  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library, X, Smartphone
 } from 'lucide-react'
+import { triggerManualInstall } from './InstallPrompt'
+import toast from 'react-hot-toast'
 
 export default function Sidebar({ open, onClose }) {
   const { page, navigate, user, logout, examConfig } = useApp()
@@ -164,6 +166,22 @@ export default function Sidebar({ open, onClose }) {
             </button>
           </div>
         )}
+        <button 
+          className="nav-item" 
+          onClick={async () => {
+            const installed = await triggerManualInstall()
+            if (!installed) {
+              toast('Tap Share in Safari / Menu in Chrome and choose "Add to Home Screen"', { icon: '📱' })
+            }
+          }}
+          style={{ color: 'var(--accent)', marginBottom: '0.25rem' }}
+        >
+          <Smartphone size={17} />
+          <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            Install App
+            <span style={{ fontSize: '0.62rem', background: 'rgba(6,182,212,0.18)', color: 'var(--accent)', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }}>PWA</span>
+          </span>
+        </button>
         <button className="nav-item" onClick={handleLogout} style={{ color: 'var(--danger)' }}>
           <LogOut size={17} />
           Logout

@@ -42,6 +42,7 @@ import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import MobileBottomNav from './components/MobileBottomNav'
 import AntiScreenshotShield from './components/AntiScreenshotShield'
+import InstallPrompt from './components/InstallPrompt'
 
 // Utilities & Config
 import { getExamConfig, EXAMS_CONFIG } from './utils/chapters'
@@ -244,6 +245,9 @@ export default function App() {
           )}
         </div>
       )}
+
+      {/* Global 1-Tap PWA Mobile Install Prompt */}
+      <InstallPrompt />
     </AppContext.Provider>
   )
 }

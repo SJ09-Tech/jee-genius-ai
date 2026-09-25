@@ -277,13 +277,13 @@ export default function PracticeWindow() {
 
       <div className="card" style={{ padding: '2rem' }}>
         <h3 style={{ fontWeight: 700, marginBottom: '1.25rem', fontSize: '1.1rem' }}>1. Select Subject</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(subjects.length, 3)}, 1fr)`, gap: '1rem', marginBottom: '2.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.85rem', marginBottom: '2rem' }}>
           {subjects.map(s => (
             <button
               key={s.name}
               onClick={() => setSubject(s.name)}
               style={{
-                padding: '1.25rem',
+                padding: '1rem 0.85rem',
                 background: subject === s.name ? `${s.color}20` : 'var(--bg-card)',
                 border: `1px solid ${subject === s.name ? s.color : 'var(--border)'}`,
                 borderRadius: 'var(--radius)',
