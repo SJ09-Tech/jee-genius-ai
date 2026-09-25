@@ -26,9 +26,21 @@ load_dotenv()
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./app.db")
 
 # Some cloud providers (like Render or older Heroku) provide URLs starting with
-# 'postgres://', but modern SQLAlchemy requires 'postgresql://'. This line fixes that:
+# 'postgres://', but modern SQLAlchemy requires 'postgresql://'.
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+# Ensure modern driver specification if generic postgresql:// is provided:
+if DATABASE_URL.startswith("postgresql://") and not DATABASE_URL.startswith("postgresql+"):
+    try:
+        import psycopg  # psycopg 3 (modern binary driver)
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+    except ImportError:
+        try:
+            import psycopg2
+            DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+        except ImportError:
+            pass
 
 # Step 3: Configure the Database Engine (The High-Speed Water Pipe)
 # - SQLite Mode: 'check_same_thread=False' allows multiple student requests to talk to the DB simultaneously.
