@@ -214,6 +214,16 @@ async def generate_ai_response(
         AIQueryLog.createdAt >= today_start
     ).count()
 
+    # ── 0. ENFORCE 5 FREE DAILY QUERIES LIMIT ────────────────────────────────
+    user_plan = getattr(current_user, "plan", "free")
+    is_admin = getattr(current_user, "isAdmin", False)
+    is_paid = is_admin or user_plan in ("pro", "annual")
+    if not is_paid and queries_used_today > 5:
+        raise HTTPException(
+            status_code=403,
+            detail="Daily limit of 5 free AI queries reached. Please upgrade to Pro (₹199/mo) for unlimited 24/7 access."
+        )
+
     # ── 1. GLOBAL CACHE CHECK (Zero Cost Fast Path) ──────────────────────────
     cache_key_raw = f"{req_type}:{clean_prompt.lower()}"
     query_hash = hashlib.sha256(cache_key_raw.encode("utf-8")).hexdigest()

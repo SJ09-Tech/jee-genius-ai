@@ -19,11 +19,11 @@ import { API_BASE_URL, getAuthHeaders, getAuthToken } from './apiConfig'
 // -------------------------------------------------------------------------------
 // Why do we have daily limits?
 // If an app is completely unlimited for free, nobody ever pays you!
-// - 'free': 10 free AI queries per day (plenty for students to fall in love with it).
-// - 'pro': Unlimited queries + 20 questions per mock test (₹499/mo).
-// - 'annual': Full 1-Year Ultra access (₹1,999/yr).
+// - 'free': 5 free AI queries per day (gives students a fast taste of AI power before upgrading).
+// - 'pro': Unlimited queries + 20 questions per mock test (₹199/mo).
+// - 'annual': Full 1-Year Ultra access (₹1,499/yr).
 export const PLANS = {
-  free: { queriesPerDay: 10, label: 'Free Plan', mockQs: 3 },
+  free: { queriesPerDay: 5, label: 'Free Plan', mockQs: 3 },
   pro: { queriesPerDay: Infinity, label: 'Pro Plan', mockQs: 20 },
   annual: { queriesPerDay: Infinity, label: 'Annual Plan', mockQs: 20 },
 }

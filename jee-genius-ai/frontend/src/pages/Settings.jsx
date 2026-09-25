@@ -112,7 +112,7 @@ export default function Settings() {
           <strong style={{ color: 'var(--accent-3)', fontSize: '1rem' }}>Current Plan: {user?.plan === 'pro' ? 'Pro' : user?.plan === 'annual' ? 'Annual' : 'Free'}</strong><br />
           {user?.plan === 'free' ? (
             <>
-              <span style={{ color: 'var(--text-muted)' }}>You are on the Free plan. You have limited daily AI queries (10/day).</span><br />
+              <span style={{ color: 'var(--text-muted)' }}>You are on the Free plan with 5 free AI queries per day.</span><br />
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                 <button 
                   className="btn btn-primary btn-sm" 
