@@ -98,8 +98,13 @@ def get_user_performance(
     notes = db.query(Note).filter(Note.userId == current_user.id).all()
 
     # 1. Total Questions Solved & Mathematical Accuracy
-    pyq_count = len(attempts)
-    pyq_correct = sum(1 for a in attempts if a.isCorrect)
+    # Distinguish practice PYQ attempts from mock test question logs
+    pure_pyq_attempts = [
+        a for a in attempts 
+        if not (a.questionId and str(a.questionId).startswith("mock_")) and a.chapter != "Mock Test"
+    ]
+    pyq_count = len(pure_pyq_attempts)
+    pyq_correct = sum(1 for a in pure_pyq_attempts if a.isCorrect)
 
     # In JEE, each question is 4 marks. Estimate questions per test:
     mock_questions = sum(max(1, round(s.total / 4)) for s in scores)
@@ -154,7 +159,7 @@ def get_user_performance(
     subjects = ["Physics", "Chemistry", "Mathematics"]
     breakdown = {}
     for sub in subjects:
-        sub_attempts = [a for a in attempts if sub.lower() in (a.subject or "").lower()]
+        sub_attempts = [a for a in pure_pyq_attempts if sub.lower() in (a.subject or "").lower()]
         sub_scores = [s for s in scores if sub.lower() in (s.subject or "").lower()]
 
         sub_q_count = len(sub_attempts) + sum(max(1, round(s.total / 4)) for s in sub_scores)
@@ -198,7 +203,7 @@ def get_user_performance(
             "avgScore": 0
         }
 
-    for a in attempts:
+    for a in pure_pyq_attempts:
         if a.createdAt:
             ds = a.createdAt.strftime("%Y-%m-%d")
             if ds in daily_map:

@@ -76,7 +76,13 @@ export default function MockTest() {
     if (step !== 'test' || timeLeft <= 0 || timeMode === 'Untimed') return
     const t = setInterval(() => {
       setTimeLeft(p => {
-        if (p <= 1) { clearInterval(t); setStep('result'); return 0 }
+        if (p <= 1) { 
+          clearInterval(t)
+          const { scored: s, max: m } = getScore()
+          saveScoreToDB(s, m)
+          setStep('result')
+          return 0 
+        }
         return p - 1
       })
     }, 1000)
@@ -130,9 +136,10 @@ export default function MockTest() {
   const getScore = () => {
     let scored = 0, max = 0
     questions.forEach(q => {
+      if (!q) return
       max += q.marks || 4
       const ans = answers[q.id]
-      if (!ans) return
+      if (ans === undefined || ans === null || ans === '') return
       const correct = q.answer
       const type = q.type || (qType === 'Multiple' ? 'multiple' : qType === 'Integer' ? 'integer' : 'single')
       if (type === 'multiple') {
@@ -141,22 +148,23 @@ export default function MockTest() {
         if (JSON.stringify(a) === JSON.stringify(c)) scored += q.marks || 4
         else scored += q.negative || -1
       } else {
-        scored += String(ans).trim().toUpperCase() === String(correct).trim().toUpperCase() ? (q.marks || 4) : (q.negative || -1)
+        scored += String(ans).trim().toUpperCase() === String(correct || '').trim().toUpperCase() ? (q.marks || 4) : (q.negative || -1)
       }
     })
     return { scored: Math.max(0, scored), max }
   }
 
   const isCorrect = (q) => {
+    if (!q || !q.id) return null
     const ans = answers[q.id]
-    if (!ans) return null
+    if (ans === undefined || ans === null || ans === '') return null
     const type = q.type || (qType === 'Multiple' ? 'multiple' : qType === 'Integer' ? 'integer' : 'single')
     if (type === 'multiple') {
       const a = Array.isArray(ans) ? [...ans].sort() : [ans]
       const c = Array.isArray(q.answer) ? [...q.answer].sort() : [q.answer]
       return JSON.stringify(a) === JSON.stringify(c)
     }
-    return String(ans).trim().toUpperCase() === String(q.answer).trim().toUpperCase()
+    return String(ans).trim().toUpperCase() === String(q.answer || '').trim().toUpperCase()
   }
 
   // Save score to DB for analytics and cache locally
@@ -203,19 +211,19 @@ export default function MockTest() {
           toast.success('Mock test result saved to your Analytics!')
         }
 
-        // Also log each answered question to pyq-attempt so accuracy and chapter breakdown reflect immediately
+        // Also log each answered question to pyq-attempt so chapter weak topics reflect accurately
         const attemptPromises = questions
-          .filter(q => answers[q.id] !== undefined)
-          .map(q => {
+          .filter(q => q && answers[q.id] !== undefined && answers[q.id] !== '')
+          .map((q, idx) => {
             const correct = isCorrect(q)
             return fetch(`${API_BASE_URL}/api/analytics/pyq-attempt`, {
               method: 'POST',
               headers: getAuthHeaders(),
               body: JSON.stringify({
-                subject: q.subject || subject,
-                chapter: q.chapter || (chapters[0] || 'Mock Test'),
-                questionId: q.id,
-                isCorrect: !!correct,
+                subject: q.subject || subject || 'Physics',
+                chapter: q.chapter || chName || 'Mock Test',
+                questionId: String(q.id || `mock_${Date.now()}_${idx}`),
+                isCorrect: correct === true,
                 timeSpentSeconds: 60
               })
             }).catch(err => console.warn('Question attempt log error:', err))
@@ -233,6 +241,15 @@ export default function MockTest() {
       setSavingScore(false)
     }
   }
+
+  // Auto-save score to DB once when entering result screen (Top-level hook complying with Rules of Hooks)
+  useEffect(() => {
+    if (step === 'result' && questions.length > 0 && !scoreSaved && !savingScore) {
+      const { scored: s, max: m } = getScore()
+      saveScoreToDB(s, m)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, questions.length, scoreSaved, savingScore])
 
   const mins = Math.floor(timeLeft / 60)
   const secs = timeLeft % 60
@@ -390,6 +407,8 @@ export default function MockTest() {
               onClick={() => {
                 const answered = Object.keys(answers).length
                 if (window.confirm(`Are you ready to submit your test?\nYou answered ${answered} of ${questions.length} questions.`)) {
+                  const { scored: s, max: m } = getScore()
+                  saveScoreToDB(s, m)
                   setStep('result')
                 }
               }}
@@ -484,15 +503,6 @@ export default function MockTest() {
   const wrong = questions.filter(q => isCorrect(q) === false).length
   const skipped = questions.length - correct - wrong
 
-  // Auto-save score to DB once
-  useEffect(() => {
-    if (step === 'result' && questions.length > 0 && !scoreSaved && !savingScore) {
-      const { scored: s, max: m } = getScore()
-      saveScoreToDB(s, m)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, scoreSaved, savingScore])
-
   return (
     <div className="page-body" style={{ maxWidth: 860 }}>
       <div className="card" style={{ padding: '2.5rem', textAlign: 'center', marginBottom: '2rem', background: 'linear-gradient(135deg, rgba(13,148,136,0.1), rgba(6,182,212,0.1))', border: '1px solid rgba(13,148,136,0.3)' }}>
@@ -538,11 +548,20 @@ export default function MockTest() {
       <h3 style={{ fontWeight: 700, marginBottom: '1rem' }}>📋 All Solutions</h3>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {questions.map((q, i) => {
+          if (!q) return null
           const res = isCorrect(q)
           const show = showSolution[q.id]
           const isBm = isBookmarked(q.id)
+          const studentAns = answers[q.id]
+          const displayAns = studentAns !== undefined && studentAns !== null && studentAns !== '' 
+            ? (Array.isArray(studentAns) ? studentAns.join(', ') : String(studentAns)) 
+            : 'Skipped'
+          const correctAns = q.answer !== undefined && q.answer !== null 
+            ? (Array.isArray(q.answer) ? q.answer.join(', ') : String(q.answer)) 
+            : 'N/A'
+
           return (
-            <div key={i} className="card" style={{ padding: '1.4rem', borderLeft: `3px solid ${res === true ? 'var(--success)' : res === false ? 'var(--danger)' : 'var(--text-muted)'}`, position: 'relative' }}>
+            <div key={q.id || i} className="card" style={{ padding: '1.4rem', borderLeft: `3px solid ${res === true ? 'var(--success)' : res === false ? 'var(--danger)' : 'var(--text-muted)'}`, position: 'relative' }}>
               <button 
                 style={{ position: 'absolute', top: '1.4rem', right: '1.4rem', background: 'none', border: 'none', cursor: 'pointer', color: isBm ? 'var(--accent)' : 'var(--text-muted)' }}
                 onClick={() => toggleBookmark(q)}
@@ -554,18 +573,18 @@ export default function MockTest() {
                 {res === true ? <CheckCircle size={17} style={{ color: 'var(--success)', flexShrink: 0, marginTop: 3 }} /> : res === false ? <XCircle size={17} style={{ color: 'var(--danger)', flexShrink: 0, marginTop: 3 }} /> : <AlertCircle size={17} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 3 }} />}
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 600, fontSize: '0.91rem', marginBottom: '0.3rem' }}>
-                    Q{i+1}: <InlineMathText text={q.question || q.question_text} />
+                    Q{i+1}: <InlineMathText text={q.question || q.question_text || ''} />
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Your answer: <strong style={{ color: 'var(--text-primary)' }}>{answers[q.id] ? String(answers[q.id]) : 'Skipped'}</strong>
-                    &nbsp;|&nbsp; Correct: <strong style={{ color: 'var(--success)' }}>{String(q.answer)}</strong>
+                    Your answer: <strong style={{ color: 'var(--text-primary)' }}>{displayAns}</strong>
+                    &nbsp;|&nbsp; Correct: <strong style={{ color: 'var(--success)' }}>{correctAns}</strong>
                   </div>
                   <button className="btn btn-ghost btn-sm" style={{ marginTop: '0.4rem' }} onClick={() => setShowSolution(p => ({ ...p, [q.id]: !p[q.id] }))}>
                     {show ? 'Hide' : 'Show'} Solution
                   </button>
                   {show && (
                     <div style={{ marginTop: '0.65rem', padding: '0.9rem', background: 'var(--bg-secondary)', borderRadius: 10, border: '1px solid var(--border)' }}>
-                      <MathRenderer content={q.solution} subject={subject} />
+                      <MathRenderer content={q.solution || 'No detailed solution available for this question.'} subject={subject} />
                     </div>
                   )}
                 </div>

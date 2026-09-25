@@ -84,6 +84,13 @@ export default function Analytics() {
     ? Math.max(...allMockTests.map(t => t.accuracy || 0))
     : 0
 
+  // Calculate mock questions to ensure they are immediately counted in Total Questions
+  const totalMockQuestions = allMockTests.reduce((acc, t) => acc + Math.max(1, Math.round((t.total || 20) / 4)), 0)
+  const serverMockIds = new Set(serverRecent.map(s => s.id))
+  const localOnlyMockTests = localRecent.filter(l => !serverMockIds.has(l.id))
+  const localOnlyQuestions = localOnlyMockTests.reduce((acc, t) => acc + Math.max(1, Math.round((t.total || 20) / 4)), 0)
+  const totalQuestionsSolved = Math.max((data?.pyqsSolved || 0) + localOnlyQuestions, totalMockQuestions)
+
   const subjectBreakdown = data?.subjectBreakdown || {
     Physics: { tests: 0, questions: 0, avgAccuracy: 0 },
     Chemistry: { tests: 0, questions: 0, avgAccuracy: 0 },
@@ -130,9 +137,9 @@ export default function Analytics() {
       <div className="grid-4" style={{ marginBottom: '2rem' }}>
         {[
           { label: 'Study Streak', value: `${data?.streak || 0} 🔥`, color: '#f59e0b', icon: '🎯' },
-          { label: 'Total Questions', value: data?.pyqsSolved || 0, color: '#0d9488', icon: '📚' },
+          { label: 'Total Questions', value: totalQuestionsSolved, color: '#0d9488', icon: '📚' },
           { label: 'Mock Tests Taken', value: totalMockTestsTaken, color: '#06b6d4', icon: '📝' },
-          { label: 'Overall Accuracy', value: `${data?.accuracy || 0}%`, color: '#14b8a6', icon: '🎯' },
+          { label: 'Overall Accuracy', value: `${data?.accuracy || avgTestAccuracy || 0}%`, color: '#14b8a6', icon: '🎯' },
         ].map((s, i) => (
           <div key={i} className="stat-card">
             <div className="stat-icon" style={{ background: `${s.color}20`, border: `1px solid ${s.color}30`, fontSize: '1.4rem' }}>{s.icon}</div>
@@ -185,24 +192,30 @@ export default function Analytics() {
               {['Physics', 'Chemistry', 'Mathematics'].map(subj => {
                 const subData = subjectBreakdown[subj] || { tests: 0, questions: 0, avgAccuracy: 0 }
                 const color = SUBJECT_COLORS[subj] || 'var(--accent)'
+                const subjMocks = allMockTests.filter(t => (t.subject || '').toLowerCase().includes(subj.toLowerCase()))
+                const subjMockQuestions = subjMocks.reduce((acc, t) => acc + Math.max(1, Math.round((t.total || 20) / 4)), 0)
+                const displayTests = Math.max(subData.tests || 0, subjMocks.length)
+                const displayQuestions = Math.max(subData.questions || 0, subjMockQuestions)
+                const displayAcc = subData.avgAccuracy || (subjMocks.length > 0 ? Math.round(subjMocks.reduce((acc, t) => acc + (t.accuracy || 0), 0) / subjMocks.length) : 0)
+
                 return (
                   <div key={subj} className="card" style={{ padding: '1.25rem', borderLeft: `3px solid ${color}` }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                       <span style={{ fontWeight: 700, fontSize: '0.95rem', color }}>{subj}</span>
                       <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', background: `${color}15`, color, borderRadius: 6, fontWeight: 700 }}>
-                        {subData.avgAccuracy || 0}% Acc
+                        {displayAcc}% Acc
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
                       <span>Mock Tests Taken:</span>
-                      <strong style={{ color: 'var(--text-primary)' }}>{subData.tests || 0}</strong>
+                      <strong style={{ color: 'var(--text-primary)' }}>{displayTests}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
                       <span>Questions Solved:</span>
-                      <strong style={{ color: 'var(--text-primary)' }}>{subData.questions || 0}</strong>
+                      <strong style={{ color: 'var(--text-primary)' }}>{displayQuestions}</strong>
                     </div>
                     <div className="progress-bar" style={{ height: 6 }}>
-                      <div className="progress-fill" style={{ width: `${Math.min(100, subData.avgAccuracy || 0)}%`, background: color }} />
+                      <div className="progress-fill" style={{ width: `${Math.min(100, displayAcc)}%`, background: color }} />
                     </div>
                   </div>
                 )

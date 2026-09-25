@@ -42,6 +42,7 @@ import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import MobileBottomNav from './components/MobileBottomNav'
 import InstallPrompt from './components/InstallPrompt'
+import ErrorBoundary from './components/ErrorBoundary'
 
 // Utilities & Config
 import { getExamConfig, EXAMS_CONFIG } from './utils/chapters'
@@ -226,7 +227,9 @@ export default function App() {
           <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
           <div className="main-content">
             <TopBar onMenuClick={() => setSidebarOpen(true)} />
-            <PageComponent />
+            <ErrorBoundary key={page}>
+              <PageComponent />
+            </ErrorBoundary>
           </div>
           {!sidebarOpen && (
             <MobileBottomNav
