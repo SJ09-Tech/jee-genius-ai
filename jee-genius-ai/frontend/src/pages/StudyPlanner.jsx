@@ -53,9 +53,32 @@ export default function StudyPlanner() {
 
   const SUBJECTS = subjectsList
 
-  const toggleSubject = (list, setList, subj) => {
-    setList(prev => prev.includes(subj) ? prev.filter(s => s !== subj) : [...prev, subj])
+  // Mutually exclusive subject toggle: a subject is either Weak, Strong, or Neutral (unselected)
+  const toggleSubject = (category, subj) => {
+    if (category === 'weak') {
+      setWeakSubjects(prev => {
+        if (prev.includes(subj)) return prev.filter(s => s !== subj)
+        // Selecting as weak -> automatically deselect from strong
+        setStrongSubjects(sPrev => sPrev.filter(s => s !== subj))
+        return [...prev, subj]
+      })
+    } else if (category === 'strong') {
+      setStrongSubjects(prev => {
+        if (prev.includes(subj)) return prev.filter(s => s !== subj)
+        // Selecting as strong -> automatically deselect from weak
+        setWeakSubjects(wPrev => wPrev.filter(s => s !== subj))
+        return [...prev, subj]
+      })
+    }
   }
+
+  // Sanitize any existing overlap
+  useEffect(() => {
+    const overlap = weakSubjects.filter(s => strongSubjects.includes(s))
+    if (overlap.length > 0) {
+      setStrongSubjects(prev => prev.filter(s => !weakSubjects.includes(s)))
+    }
+  }, [weakSubjects, strongSubjects])
 
   const generatePlan = async () => {
     if (!canQuery(plan)) { toast.error('Daily limit reached! Upgrade to Pro.'); navigate('settings'); return }
@@ -199,26 +222,41 @@ Morning / Afternoon / Evening time-blocking for maximum retention.
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '0.65rem' }}>
           {[
-            { label: '🔴 WEAK SUBJECTS (needs more time)', list: weakSubjects, setList: setWeakSubjects, color: '#ef4444' },
-            { label: '🟢 STRONG SUBJECTS (confident)', list: strongSubjects, setList: setStrongSubjects, color: '#10b981' },
-          ].map(({ label, list, setList, color }) => (
+            { category: 'weak', label: '🔴 WEAK SUBJECTS (needs more time)', list: weakSubjects, color: '#ef4444' },
+            { category: 'strong', label: '🟢 STRONG SUBJECTS (confident)', list: strongSubjects, color: '#10b981' },
+          ].map(({ category, label, list, color }) => (
             <div key={label}>
               <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</label>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                {SUBJECTS.map(s => (
-                  <button key={s} onClick={() => toggleSubject(list, setList, s)} style={{
-                    flex: 1, padding: '0.5rem', borderRadius: 8, fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
-                    border: `2px solid ${list.includes(s) ? color : 'var(--border)'}`,
-                    background: list.includes(s) ? `${color}15` : 'transparent',
-                    color: list.includes(s) ? color : 'var(--text-muted)',
-                  }}>{s.slice(0, 4)}</button>
-                ))}
+                {SUBJECTS.map(s => {
+                  const isSelected = list.includes(s)
+                  return (
+                    <button 
+                      key={s} 
+                      type="button"
+                      onClick={() => toggleSubject(category, s)} 
+                      style={{
+                        flex: 1, padding: '0.5rem', borderRadius: 8, fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
+                        border: `2px solid ${isSelected ? color : 'var(--border)'}`,
+                        background: isSelected ? `${color}15` : 'transparent',
+                        color: isSelected ? color : 'var(--text-muted)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title={isSelected ? `Remove ${s}` : `Select ${s} as ${category}`}
+                    >
+                      {s.slice(0, 4)}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           ))}
         </div>
+        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '1.5rem', marginTop: '0.2rem' }}>
+          💡 <em>Note: A subject can only be either Weak, Strong, or Neutral (unselected) — choosing one automatically unselects it from the other.</em>
+        </p>
 
         <div style={{ display: 'flex', gap: '0.75rem' }}>
           <button className="btn btn-primary btn-lg" style={{ flex: 1, justifyContent: 'center' }} onClick={generatePlan} disabled={loading}>
