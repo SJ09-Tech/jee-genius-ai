@@ -13,6 +13,7 @@ FOUNDER'S GUIDE TO THIS FILE:
 """
 
 import os
+import importlib.util
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
@@ -32,15 +33,10 @@ if DATABASE_URL.startswith("postgres://"):
 
 # Ensure modern driver specification if generic postgresql:// is provided:
 if DATABASE_URL.startswith("postgresql://") and not DATABASE_URL.startswith("postgresql+"):
-    try:
-        import psycopg  # psycopg 3 (modern binary driver)
+    if importlib.util.find_spec("psycopg") is not None:
         DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
-    except ImportError:
-        try:
-            import psycopg2
-            DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
-        except ImportError:
-            pass
+    elif importlib.util.find_spec("psycopg2") is not None:
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 # Step 3: Configure the Database Engine (The High-Speed Water Pipe)
 # - SQLite Mode: 'check_same_thread=False' allows multiple student requests to talk to the DB simultaneously.
