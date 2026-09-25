@@ -1080,7 +1080,7 @@ p .katex, li .katex {
   .katex-display {
     max-width: 100% !important;
     overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-x: contain;
     padding: 0.6rem 0.85rem !important;
     font-size: 0.95em !important;
   }
