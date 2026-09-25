@@ -177,6 +177,7 @@ CRITICAL MATHEMATICAL & FORMATTING RULES:
 - For lists of equations or speed formulas, put EACH equation on its own separate bullet point with a blank line between items.
 - Clearly define variables underneath each formula (e.g. "*Where: $m$ = mass, $v$ = velocity*").
 - Use standard LaTeX notation (\\frac, \\sqrt, \\int, \\sum, \\vec, etc.).
+- TABLE USAGE: Whenever providing study schedules, weekly plans, comparative summaries, parameters, or structured concept/formula reviews, ALWAYS use structured Markdown tables with header and alignment rows (e.g. `| Day | Subject | Topic | Hours |\\n|:--- |:--- |:--- |:--- |`). Always leave blank lines before and after every table so it renders cleanly.
 """
 
 class GenerateRequest(BaseModel):

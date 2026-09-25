@@ -97,25 +97,40 @@ Student Profile:
 - Strong Subjects: ${strongSubjects.length ? strongSubjects.join(', ') : 'None specified'}
 - Target Score / Rank: ${user?.targetRank || 'Top 1% Percentile'}
 
+CRITICAL FORMATTING INSTRUCTION:
+- Present the schedule for EVERY single week (Week 1, Week 2, Week 3, Week 4) in complete, beautifully formatted Markdown tables with standard markdown table syntax (| Day | Subject | Chapters/Topics | Hours | High-Yield Task |).
+- Present the Daily Routine Breakdown in a Markdown table (| Time Slot | Activity | Focus / Subject | Goal |).
+- Always leave an empty blank line before and after every table.
+- Do NOT output loose unorganized paragraphs where a table is required.
+
 Generate a structured 4-week study plan tailored for ${examConfig?.name}:
 
 ## 📅 Personalized ${examConfig?.name} Study Roadmap — ${examTarget}
 
 ### Week 1 — Core Foundation & High-Yield Weak Topic Mastery
 | Day | Subject | Chapters/Topics | Hours | High-Yield Task |
-(fill table with Mon–Sun for ${subjectsList.join(', ')})
+|:--- |:--- |:--- |:--- |:--- |
+(Provide detailed Mon–Sun rows for ${subjectsList.join(', ')})
 
 ### Week 2 — Advanced Concept Application & Numerical Drills
 | Day | Subject | Chapters/Topics | Hours | High-Yield Task |
+|:--- |:--- |:--- |:--- |:--- |
+(Provide detailed Mon–Sun rows)
 
 ### Week 3 — Full Syllabus Revision & Speed Practice
 | Day | Subject | Chapters/Topics | Hours | High-Yield Task |
+|:--- |:--- |:--- |:--- |:--- |
+(Provide detailed Mon–Sun rows)
 
 ### Week 4 — Mock Test Simulation & Final Consolidation
 | Day | Subject | Chapters/Topics | Hours | High-Yield Task |
+|:--- |:--- |:--- |:--- |:--- |
+(Provide detailed Mon–Sun rows)
 
-### 📌 High-Performance Daily Routine Template
-Morning / Afternoon / Evening time-blocking for maximum retention.
+### 📌 High-Performance Daily Routine Breakdown
+| Time Slot | Routine Activity | Target Focus | Objective |
+|:--- |:--- |:--- |:--- |
+(Fill morning, afternoon, evening, and night time-blocks)
 
 ### ⚡ Key Rules for Success & Emergency Catch-up Plan
 5 strict rules tailored specifically for ${examConfig?.name}. Make it actionable and motivating.`

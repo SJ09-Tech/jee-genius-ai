@@ -111,23 +111,31 @@ export default function WeakTopics() {
       const weakList = weakChapters.slice(0, 8).map(x => `${x.subj} — ${x.ch} (${x.acc}%)`).join(', ')
       const prompt = `You are an AI Mentor for ${examConfig?.name}. A student preparing for ${examConfig?.name} has these weak topics: ${weakList || 'General syllabus review'}.
 
-Generate a focused 2-week recovery plan tailored strictly for ${examConfig?.name}:
+Generate a focused 2-week recovery plan tailored strictly for ${examConfig?.name}.
+CRITICAL FORMATTING INSTRUCTION:
+Format all schedules, rankings, and routines as clean, structured Markdown tables with proper headers (| Col 1 | Col 2 |) and divider rows (|:--- |:--- |). Leave blank newlines before and after every table.
 
 ## 🎯 ${examConfig?.name} Weak Topic Recovery Plan
 
-### Priority Ranking (Most Critical First)
-Rank each weak chapter by importance for ${examConfig?.name}
+### 📊 Priority Ranking & Weakness Diagnostic
+Provide a Markdown table ranking each weak chapter:
+| Priority | Subject | Chapter / Weak Area | Current Mastery | High-Yield Weightage | Recommended Recovery Focus |
+|:--- |:--- |:--- |:--- |:--- |:--- |
 
-### Week 1 — Foundation & Concept Repair
-Day-by-day schedule: which chapter to study, how many hours, specific problem types to practice
+### 📅 Week 1 — Foundation & Concept Repair (Day-by-Day Table)
+Provide a structured Markdown table:
+| Day | Subject & Chapter | Target Concepts | Study Hours | Practice Target (Numerical/PYQ) |
+|:--- |:--- |:--- |:--- |:--- |
 
-### Week 2 — High-Speed Practice & Mock Drills
-Mock test schedule, revision strategy, high-yield formula consolidation
+### ⚡ Week 2 — High-Speed Practice & Mock Drills (Day-by-Day Table)
+Provide a structured Markdown table:
+| Day | Focus Area / Chapter | Drill Type (Timed/PYQ/Mock) | Hours | Goal / Accuracy Target |
+|:--- |:--- |:--- |:--- |:--- |
 
-### Quick Wins (Start Today)
-3 specific high-scoring actions the student can execute immediately
+### 🚀 Quick Wins (Start Today)
+- 3 specific high-scoring actions the student can execute immediately.
 
-### Master ${examConfig?.shortName} Strategy
+### 🏆 Master ${examConfig?.shortName} Strategy
 Key exam strategy for maximizing percentile from weak topics.`
       const res = await fetch(`${API_BASE_URL}/api/ai/generate`, {
         method: 'POST',

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import remarkBreaks from 'remark-breaks'
@@ -99,6 +100,12 @@ export function preprocessMath(content) {
     return `${bullet}${item.trim()}\n`
   })
 
+  // 7. Ensure markdown tables have clean preceding and following blank lines so GFM parses them reliably,
+  // and normalize double pipes (e.g. `|| Chemistry | ...`) into clean empty cells `| | Chemistry | ...`
+  text = text.replace(/^\|\|/gm, '| |')
+  text = text.replace(/([^\n|])\n\s*(\|.+?\|)/g, '$1\n\n$2')
+  text = text.replace(/(\|.+?\|)\n([^\n|])/g, '$1\n\n$2')
+
   return text
 }
 
@@ -113,7 +120,7 @@ export function InlineMathText({ text, style = {}, className = '' }) {
   return (
     <span className={`inline-math-container ${className}`} style={{ display: 'inline', ...style }}>
       <ReactMarkdown
-        remarkPlugins={[remarkMath]}
+        remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         components={{
           p: ({ children }) => <span style={{ display: 'inline' }}>{children}</span>,
@@ -146,7 +153,7 @@ export default function MathRenderer({ content, subject = 'Physics', className =
   return (
     <div className={`math-renderer-container ${className}`} style={{ lineHeight: 1.85, fontSize: '0.94rem', ...style }}>
       <ReactMarkdown
-        remarkPlugins={[remarkMath, remarkBreaks]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         components={{
           h1: ({ children }) => (
@@ -214,19 +221,68 @@ export default function MathRenderer({ content, subject = 'Physics', className =
             )
           },
           table: ({ children }) => (
-            <div style={{ overflowX: 'auto', margin: '1rem 0' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+            <div className="table-responsive-container" style={{
+              overflowX: 'auto',
+              margin: '1.5rem 0',
+              borderRadius: 10,
+              border: '1px solid rgba(13, 148, 136, 0.3)',
+              background: 'rgba(15, 23, 42, 0.75)',
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
+            }}>
+              <table style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontSize: '0.88rem',
+                textAlign: 'left'
+              }}>
                 {children}
               </table>
             </div>
           ),
+          thead: ({ children }) => (
+            <thead style={{
+              background: 'linear-gradient(135deg, rgba(13, 148, 136, 0.22), rgba(6, 182, 212, 0.15))',
+              borderBottom: '2px solid rgba(13, 148, 136, 0.45)'
+            }}>
+              {children}
+            </thead>
+          ),
+          tbody: ({ children }) => (
+            <tbody>
+              {children}
+            </tbody>
+          ),
           th: ({ children }) => (
-            <th style={{ border: '1px solid var(--border)', background: 'var(--bg-secondary)', padding: '0.6rem 0.9rem', textAlign: 'left', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <th style={{
+              padding: '0.8rem 1.1rem',
+              fontWeight: 700,
+              color: 'var(--accent, #0d9488)',
+              fontFamily: 'Space Grotesk, sans-serif',
+              fontSize: '0.82rem',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              borderRight: '1px solid rgba(255, 255, 255, 0.06)',
+              whiteSpace: 'nowrap'
+            }}>
               {children}
             </th>
           ),
+          tr: ({ children }) => (
+            <tr style={{
+              borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+              transition: 'background 0.15s ease'
+            }}>
+              {children}
+            </tr>
+          ),
           td: ({ children }) => (
-            <td style={{ border: '1px solid var(--border)', padding: '0.55rem 0.9rem', color: 'var(--text-secondary)' }}>
+            <td style={{
+              padding: '0.75rem 1.1rem',
+              color: 'var(--text-secondary, #94a3b8)',
+              borderRight: '1px solid rgba(255, 255, 255, 0.04)',
+              verticalAlign: 'top',
+              lineHeight: 1.65
+            }}>
               {children}
             </td>
           )

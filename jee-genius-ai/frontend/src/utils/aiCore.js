@@ -143,29 +143,30 @@ export async function askJEETutor(userMessage, history = [], examId) {
  */
 export async function generateFormulaSheet(subject, chapter, examId) {
   const context = getExamSystemContext(examId);
-  const prompt = `Generate a complete, beautifully spaced revision formula & concept sheet for ${subject} — ${chapter}.
+  const prompt = `Generate a complete, high-yield revision formula and concept sheet for ${subject} — ${chapter}.
 
 ## ${chapter} — Key Formula & Concept Sheet
 
-### Essential Formulas & Laws
-For every formula:
-- **[Formula Name]**: Brief concept description.
-- Display equation on its OWN line:
-$$
-[Formula]
-$$
-- *Where: $var_1$ = ..., $var_2$ = ...*
-- Constraints / conditions when applicable.
+### 📊 Master Formula Reference Table
+Organize all primary equations in a structured, readable Markdown table:
+| Formula Name | Formula / Equation (LaTeX) | Variables & SI Units | Key Application / Condition |
 
-### High-Yield Shortcuts & Constants
-Put each shortcut on its own separate bullet point with blank lines in between.
+### ⚡ Superfast Shortcuts & Tricks Table
+| Scenario / Problem Type | Standard Method | JEE Shortcut Formula / Trick | Time Saved |
 
-### Top Traps & Common Exam Mistakes
-Highlight units, sign conventions, and calculation traps as clear distinct points.
+### ⚠️ Common Traps, Units & Sign Pitfalls Table
+| Concept / Quantity | Common Mistake | Correct Rule / Convention | Trap Example |
 
-### Most Asked Question Patterns in Recent Exams
+### 📝 Most Asked Question Patterns Table
+| Question Pattern | Governing Formula | Best Solving Strategy |
 
-Formatting: Leave an empty line between each bullet point and equation block so it is clean, spaced, and easy to read.`
+### 📌 Quick Concept Definitions & Principles
+(Provide crisp bullet points with blank lines in between)
+
+MANDATORY FORMATTING:
+- Present all formula summaries, shortcuts, traps, and patterns in clean Markdown tables with pipe syntax (| Col 1 | Col 2 |).
+- Always leave an empty blank line before and after each table.
+- Wrap all equations in LaTeX $...$ or $$...$$.`
   incrementCount()
   return callSJTechCore(prompt, 'formula', context)
 }
@@ -180,24 +181,29 @@ export async function generateShortNotes(subject, chapter, examId) {
 
 ## ${chapter} — Quick Revision Notes
 
-### Core Concepts (5-7 clear bullet points)
-### Key Definitions & Principles
-### Important Relations & Rules
-For each relation:
-1. **[Relation / Law Name]**: 1-sentence explanation.
-2. Display formula on its own line:
-$$
-[equation]
-$$
-3. *Where: [variable definitions]*
+### 📋 Core Concepts & Laws (Summary Table)
+Present core concepts in a structured Markdown table:
+| Concept / Law | Formula / Equation | Physical Significance & SI Units | Key Watch-out |
 
-### Molecular / Numerical Formulas
-Put every formula on its own distinct bullet point. Do NOT bunch formulas into single lines.
+### 📌 Key Definitions & Principles
+(Crisp bullet points for fundamental theoretical points)
 
-### High-Weightage Subtopics & Traps
-### Rapid Revision Summary (Revise in 10 mins)
+### ⚡ Master Formulas, Equations & Shortcuts Table
+| Subtopic | Equation / Formula (LaTeX) | Variable Definitions | Direct Shortcut / Trick |
 
-Formatting: Leave blank lines between points and formulas so they are comfortable to read.`
+### 🧪 Standard Values & Constants Table
+| Quantity / Constant | Symbol | Value & Unit | JEE Relevance |
+
+### 🚨 Common Exam Traps & Pitfalls Table
+| Common Student Mistake | Why Marks Are Lost | Correct Exam Method |
+
+### 🎯 Rapid 10-Minute Morning Revision Summary Table
+| Subtopic | Must-Remember Key Fact / Result | Exam Weightage |
+
+MANDATORY FORMATTING:
+- Present all concept summaries, formula references, constants, traps, and morning revision points in clean Markdown tables (| ... | ... |).
+- Always leave an empty blank line before and after each table.
+- Wrap all mathematical expressions in LaTeX $...$ or $$...$$.`
   incrementCount()
   return callSJTechCore(prompt, 'notes', context)
 }
@@ -240,15 +246,29 @@ export async function analyzePYQPattern(subject, chapter, examId) {
 
 ## PYQ Pattern & Weightage Analysis: ${chapter}
 
-### Year-wise Question Frequency & Trend
-(Provide realistic question distribution table for recent years)
+### 📊 Year-wise Question Frequency & Marks Weightage Table
+| Year | Shift 1 Questions | Shift 2 Questions | Total Marks | Difficulty Trend |
 
-### Most Frequently Tested Subtopics & Concepts (Ranked by frequency)
-### Question Pattern & Format Breakdown (Single choice, Numerical, Diagram-based, Assertion-Reason)
-### Difficulty Level Distribution (Easy, Medium, Hard percentages)
-### Predicted High-Probability Subtopics for Upcoming Exam
-### 2-3 High-Yield Example Questions with Shortcuts
-### Master Revision Strategy to Score Maximum Marks`
+### 🎯 Most Frequently Tested Subtopics & Priority Ranking Table
+| Subtopic / Theme | 10-Year Appearance Count | Weightage % | Priority (High / Med / Low) |
+
+### 📝 Question Pattern & Format Breakdown Table
+| Question Format | Share (%) | Average Solving Time | Marks Available |
+
+### ⚡ Difficulty Level Distribution Table
+| Level | Percentage | Typical Nature of Questions |
+
+### 🔮 Predicted High-Probability Subtopics for Upcoming Exam
+(3-4 high-confidence predictions with reasons)
+
+### 💡 High-Yield Example Questions & Shortcuts Table
+| Question Summary | Conventional Method | AI Shortcut / Trick | Time Saved |
+
+### 🏆 Master Revision Strategy to Score Maximum Marks
+
+MANDATORY FORMATTING:
+- Present all frequency trends, subtopic rankings, formats, difficulty levels, and shortcuts in structured Markdown tables.
+- Always leave an empty blank line before and after each table.`
   incrementCount()
   return callSJTechCore(prompt, 'pyq-analysis', context)
 }
