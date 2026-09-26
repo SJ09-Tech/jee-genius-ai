@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { Brain, ChevronRight, CheckCircle, XCircle, ArrowRight, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 import { getSubjectsForExam } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
+import { recordMistake } from '../utils/mistakesStore'
 
 export default function PracticeWindow() {
   const { user, navigate, selectedExam, examConfig } = useApp()
@@ -114,6 +115,23 @@ export default function PracticeWindow() {
       setScore(s => ({ ...s, correct: s.correct + 1 }))
     } else {
       setScore(s => ({ ...s, incorrect: s.incorrect + 1 }))
+      // Log to Mistake Notebook
+      try {
+        recordMistake({
+          exam: selectedExam,
+          subject,
+          chapter: questions[currentIndex]?.chapter || `PYQ ${year}`,
+          questionId: questions[currentIndex]?.id || `pyq_${subject}_${year}_${currentIndex}`,
+          question: questions[currentIndex]?.question || questions[currentIndex]?.question_text || '',
+          options: questions[currentIndex]?.options || [],
+          studentAnswer: optionPrefix,
+          correctAnswer: questions[currentIndex]?.answer,
+          solution: questions[currentIndex]?.solution || '',
+          source: `${examConfig?.shortName || 'JEE'} PYQ Practice (${year})`
+        })
+      } catch (err) {
+        console.warn('Failed to record mistake in practice window', err)
+      }
     }
 
     // Immediately update persistent user stats & streak

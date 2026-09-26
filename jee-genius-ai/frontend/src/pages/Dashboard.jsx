@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../App'
-import { Brain, FlaskConical, BarChart3, ClipboardList, GitBranch, FileText, Newspaper, TrendingUp, Target, Zap, BookOpen, ChevronRight } from 'lucide-react'
+import { Brain, FlaskConical, BarChart3, ClipboardList, GitBranch, FileText, Newspaper, TrendingUp, Target, Zap, BookOpen, ChevronRight, BookX } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 
 const quickActions = [
   { id: 'tutor', icon: Brain, label: 'Ask AI Tutor', desc: 'Get instant doubt solutions', color: '#0d9488', bg: 'rgba(13,148,136,0.1)' },
   { id: 'formulas', icon: FlaskConical, label: 'Formula Sheet', desc: 'Generate & download formulas', color: '#06b6d4', bg: 'rgba(6,182,212,0.1)' },
-  { id: 'pyq', icon: BarChart3, label: 'PYQ Analyzer', desc: 'See high weightage topics', color: '#14b8a6', bg: 'rgba(20,184,166,0.1)' },
+  { id: 'mistakes', icon: BookX, label: 'Mistake Copy', desc: 'Re-attempt & master errors', color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
   { id: 'mock', icon: ClipboardList, label: 'Mock Test', desc: 'Practice with AI evaluation', color: '#0f766e', bg: 'rgba(15,118,110,0.1)' },
   { id: 'mindmap', icon: GitBranch, label: 'Mind Map', desc: 'Visual learning for any topic', color: '#0d9488', bg: 'rgba(13,148,136,0.1)' },
   { id: 'notes', icon: FileText, label: 'Short Notes', desc: 'Quick revision in 10 mins', color: '#06b6d4', bg: 'rgba(6,182,212,0.1)' },

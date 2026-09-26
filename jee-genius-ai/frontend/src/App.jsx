@@ -36,6 +36,7 @@ import Bookmarks from './pages/Bookmarks'
 import AdminKnowledgeBase from './pages/AdminKnowledgeBase'
 import MyNotes from './pages/MyNotes'
 import Library from './pages/Library'
+import MistakeNotebook from './pages/MistakeNotebook'
 
 // Layout & Security Components
 import Sidebar from './components/Sidebar'
@@ -87,6 +88,8 @@ const PAGES = {
   planner: StudyPlanner,
   'study-planner': StudyPlanner,
   bookmarks: Bookmarks,
+  mistakes: MistakeNotebook,
+  'mistake-notebook': MistakeNotebook,
   'admin-kb': AdminKnowledgeBase,
   'my-notes': MyNotes,
   ncert: Library,

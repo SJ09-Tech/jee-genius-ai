@@ -8,6 +8,7 @@ import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, Boo
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 import { ShareButton } from '../components/ShareModal'
+import { recordBatchMistakes } from '../utils/mistakesStore'
 
 const COLORS = {
   Physics: '#3b82f6',
@@ -248,8 +249,26 @@ export default function MockTest() {
           pyqsSolved: (stats.pyqsSolved || 0) + questions.length
         }
         localStorage.setItem('jg_user_stats', JSON.stringify(updatedStats))
+
+        // Record all wrong questions into Mistake Notebook for targeted revision
+        const wrongQs = questions
+          .filter(q => q && isCorrect(q) === false)
+          .map(q => ({
+            subject: q.subject || subject || 'Physics',
+            chapter: q.chapter || chName || 'Mock Test',
+            questionId: String(q.id),
+            question: q.question || q.question_text || '',
+            options: q.options || [],
+            studentAnswer: answers[q.id],
+            correctAnswer: q.answer,
+            solution: q.solution || '',
+            source: `Mock Test (${chName})`
+          }))
+        if (wrongQs.length > 0) {
+          recordBatchMistakes(wrongQs, selectedExam)
+        }
       } catch (err) {
-        console.warn('Local storage save error', err)
+        console.warn('Local storage or mistake recording error', err)
       }
 
       if (token) {

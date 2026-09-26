@@ -71,6 +71,15 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
     }
   }, [messages])
 
+  // Automatically execute pending doubt queries (e.g. from Mistake Notebook "Explain My Trap")
+  useEffect(() => {
+    const pending = sessionStorage.getItem('jg_pending_tutor_query')
+    if (pending && messages.length > 0 && !loading) {
+      sessionStorage.removeItem('jg_pending_tutor_query')
+      send(pending)
+    }
+  }, [messages.length])
+
   const clearChat = () => {
     const welcome = [getWelcomeMessage()]
     setMessages(welcome)

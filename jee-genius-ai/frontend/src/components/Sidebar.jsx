@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Brain, FlaskConical, BarChart3,
   ClipboardList, GitBranch, FileText, Newspaper,
   Settings, LogOut, Zap, ChevronRight, BookOpen,
-  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library, X, Smartphone
+  Target, TrendingUp, Bookmark, Pencil, ShieldCheck, Lock, Library, X, Smartphone, BookX
 } from 'lucide-react'
 import { triggerManualInstall } from './InstallPrompt'
 import toast from 'react-hot-toast'
@@ -36,6 +36,7 @@ export default function Sidebar({ open, onClose }) {
     { id: 'notes',     label: 'Short Notes',     icon: BookOpen },
     { id: 'my-notes',  label: 'My Notes',        icon: FileText, isPremium: true },
     { id: 'bookmarks', label: 'Bookmarks',       icon: Bookmark },
+    { id: 'mistakes',  label: 'Mistake Notebook', icon: BookX },
     { id: 'news',      label: `${examConfig?.shortName || 'Official'} Updates`, icon: Newspaper },
     { id: 'settings',  label: 'Settings',        icon: Settings },
   ]
