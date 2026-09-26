@@ -55,6 +55,117 @@ export function canQuery(plan = 'free') {
   return getTodayCount() < limit
 }
 
+/**
+ * safeJsonParse:
+ * Resilient JSON parser for AI outputs containing LaTeX equations (e.g. \vec, \frac, \alpha, \theta),
+ * unescaped string newlines, or trailing commas.
+ */
+export function safeJsonParse(rawStr) {
+  if (!rawStr || typeof rawStr !== 'string') return null
+
+  let clean = rawStr.trim()
+  if (clean.startsWith('```')) {
+    clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
+  }
+
+  const firstBrace = clean.indexOf('{')
+  const firstBracket = clean.indexOf('[')
+  let startIdx = -1
+  let endIdx = -1
+
+  if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
+    startIdx = firstBrace
+    endIdx = clean.lastIndexOf('}')
+  } else if (firstBracket !== -1) {
+    startIdx = firstBracket
+    endIdx = clean.lastIndexOf(']')
+  }
+
+  if (startIdx !== -1 && endIdx > startIdx) {
+    clean = clean.slice(startIdx, endIdx + 1)
+  }
+
+  // Fast path: standard parse
+  try {
+    return JSON.parse(clean)
+  } catch (initialErr) {
+    // Continue to repair
+  }
+
+  const result = []
+  let inString = false
+  const n = clean.length
+  let i = 0
+
+  while (i < n) {
+    const c = clean[i]
+    if (!inString) {
+      if (c === '"') {
+        inString = true
+      }
+      result.push(c)
+      i++
+    } else {
+      if (c === '"') {
+        inString = false
+        result.push(c)
+        i++
+      } else if (c === '\n') {
+        result.push('\\n')
+        i++
+      } else if (c === '\r') {
+        i++
+      } else if (c === '\t') {
+        result.push('\\t')
+        i++
+      } else if (c === '\\') {
+        if (i + 1 < n) {
+          const nxt = clean[i + 1]
+          if (nxt === '"') {
+            result.push('\\"')
+            i += 2
+          } else if (nxt === '\\') {
+            result.push('\\\\')
+            i += 2
+          } else if (nxt === 'u' && i + 5 < n && /^[0-9a-fA-F]{4}$/.test(clean.slice(i + 2, i + 6))) {
+            result.push(clean.slice(i, i + 6))
+            i += 6
+          } else {
+            const remainder = clean.slice(i + 1)
+            const wordMatch = remainder.match(/^[a-zA-Z]+/)
+            if (wordMatch) {
+              result.push('\\\\')
+              i++
+            } else if (['n', 'r', 't', 'b', 'f', '/'].includes(nxt)) {
+              result.push(c + nxt)
+              i += 2
+            } else {
+              result.push('\\\\')
+              i++
+            }
+          }
+        } else {
+          result.push('\\\\')
+          i++
+        }
+      } else {
+        result.push(c)
+        i++
+      }
+    }
+  }
+
+  let repaired = result.join('')
+  repaired = repaired.replace(/,\s*([}\]])/g, '$1')
+
+  try {
+    return JSON.parse(repaired)
+  } catch (repairErr) {
+    console.warn('[safeJsonParse] Fallback JSON parse error:', repairErr)
+    throw repairErr
+  }
+}
+
 // -------------------------------------------------------------------------------
 // 2. THE CORE API CALL DISPATCHER (callSJTechCore)
 // -------------------------------------------------------------------------------
@@ -231,9 +342,9 @@ Return ONLY valid JSON, no extra text:
 4-6 branches, each with 3-5 leaves. Colors: #6366f1, #10b981, #f59e0b, #ef4444, #06b6d4, #8b5cf6`
   incrementCount()
   const raw = await callSJTechCore(prompt)
-  const match = raw.match(/\{[\s\S]*\}/)
-  if (!match) throw new Error('Could not parse mind map')
-  return JSON.parse(match[0])
+  const parsed = safeJsonParse(raw)
+  if (!parsed) throw new Error('Could not parse mind map')
+  return parsed
 }
 
 /**
@@ -299,12 +410,17 @@ Return ONLY valid JSON:
   ]
 }
 
-Ensure questions match the exact syllabus and pattern of this exam. Return ONLY JSON.`
+CRITICAL RULES:
+- Ensure questions match the exact syllabus and pattern of this exam.
+- When using mathematical formulas or LaTeX inside strings, double-escape all backslashes (e.g. \\\\vec, \\\\frac, \\\\sqrt, \\\\theta).
+- Return ONLY the JSON object.`
   incrementCount()
   const raw = await callSJTechCore(prompt, 'mock', context)
-  const match = raw.match(/\{[\s\S]*\}/)
-  if (!match) throw new Error('Could not parse questions')
-  return JSON.parse(match[0])
+  const parsed = safeJsonParse(raw)
+  if (!parsed || !parsed.questions || !parsed.questions.length) {
+    throw new Error('Could not parse mock questions from response')
+  }
+  return parsed
 }
 
 /**
@@ -346,9 +462,8 @@ Return ONLY valid JSON:
   ]
 }`;
   const raw = await callSJTechCore(prompt, 'news')
-  const match = raw.match(/\{[\s\S]*\}/)
-  if (!match) return { news: [] }
-  return JSON.parse(match[0])
+  const parsed = safeJsonParse(raw)
+  return parsed || { news: [] }
 }
 
 // Backward compatibility alias
@@ -670,12 +785,9 @@ Return ONLY valid JSON:
 Return ONLY valid JSON.`;
     incrementCount();
     const raw = await callSJTechCore(prompt, 'pyq', context);
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (match) {
-      const parsed = JSON.parse(match[0]);
-      if (parsed?.questions?.length > 0) {
-        return parsed;
-      }
+    const parsed = safeJsonParse(raw);
+    if (parsed?.questions?.length > 0) {
+      return parsed;
     }
   } catch (err) {
     console.warn('[PYQ Engine] Live generation unavailable, loading authentic curated PYQs:', err);

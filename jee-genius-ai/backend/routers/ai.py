@@ -50,6 +50,101 @@ def extract_clean_topic(prompt: str) -> str:
     first = prompt.strip().split("\n")[0]
     return first[:80] if len(first) > 80 else first
 
+def safe_load_json(raw_str: str) -> Any:
+    """
+    Parses JSON safely, repairing unescaped LaTeX backslashes (e.g. \\vec, \\frac, \\alpha, \\theta),
+    unescaped control characters/newlines inside strings, and trailing commas.
+    """
+    import json, re
+    if not raw_str or not isinstance(raw_str, str):
+        return {}
+
+    clean = raw_str.strip()
+    if clean.startswith("```"):
+        clean = re.sub(r"^```(?:json)?\s*", "", clean, flags=re.IGNORECASE)
+        clean = re.sub(r"\s*```$", "", clean).strip()
+
+    # Extract outermost JSON container
+    first_brace = clean.find('{')
+    first_bracket = clean.find('[')
+    start_idx = -1
+    end_idx = -1
+    if first_brace != -1 and (first_bracket == -1 or first_brace < first_bracket):
+        start_idx = first_brace
+        end_idx = clean.rfind('}')
+    elif first_bracket != -1:
+        start_idx = first_bracket
+        end_idx = clean.rfind(']')
+
+    if start_idx != -1 and end_idx > start_idx:
+        clean = clean[start_idx:end_idx + 1]
+
+    # Fast path: try standard loads first
+    try:
+        return json.loads(clean)
+    except Exception:
+        pass
+
+    # Token-level walker: escape unescaped backslashes and control characters inside string literals
+    result = []
+    i = 0
+    in_string = False
+    n = len(clean)
+
+    while i < n:
+        c = clean[i]
+        if not in_string:
+            if c == '"':
+                in_string = True
+            result.append(c)
+            i += 1
+        else:
+            if c == '"':
+                in_string = False
+                result.append(c)
+                i += 1
+            elif c == '\n':
+                result.append('\\n')
+                i += 1
+            elif c == '\r':
+                i += 1
+            elif c == '\t':
+                result.append('\\t')
+                i += 1
+            elif c == '\\':
+                if i + 1 < n:
+                    nxt = clean[i + 1]
+                    if nxt == '"':
+                        result.append('\\"')
+                        i += 2
+                    elif nxt == '\\':
+                        result.append('\\\\')
+                        i += 2
+                    elif nxt == 'u' and i + 5 < n and re.match(r'^[0-9a-fA-F]{4}$', clean[i+2:i+6]):
+                        result.append(clean[i:i+6])
+                        i += 6
+                    else:
+                        match_word = re.match(r'^[a-zA-Z]+', clean[i+1:])
+                        if match_word:
+                            result.append('\\\\')
+                            i += 1
+                        elif nxt in ['n', 'r', 't', 'b', 'f', '/']:
+                            result.append(c + nxt)
+                            i += 2
+                        else:
+                            result.append('\\\\')
+                            i += 1
+                else:
+                    result.append('\\\\')
+                    i += 1
+            else:
+                result.append(c)
+                i += 1
+
+    repaired = "".join(result)
+    repaired = re.sub(r',\s*([}\]])', r'\1', repaired)
+    return json.loads(repaired)
+
 def normalize_mindmap_json(data: dict, fallback_topic: str) -> dict:
     center = data.get("center") or data.get("name") or data.get("topic") or fallback_topic
     raw_branches = data.get("branches") or data.get("children") or data.get("subtopics") or []
@@ -283,26 +378,18 @@ async def generate_ai_response(
         import json, re
         if req_type == "mindmap":
             try:
-                clean_json_str = ai_text.strip()
-                if clean_json_str.startswith("```"):
-                    clean_json_str = re.sub(r"^```(?:json)?\s*", "", clean_json_str, flags=re.IGNORECASE)
-                    clean_json_str = re.sub(r"\s*```$", "", clean_json_str).strip()
-                raw_json = json.loads(clean_json_str)
+                raw_json = safe_load_json(ai_text)
                 normalized = normalize_mindmap_json(raw_json, clean_topic)
                 ai_text = json.dumps(normalized)
             except Exception as norm_err:
                 print("Mindmap normalization error:", norm_err)
         elif req_type in ("mock", "pyq"):
             try:
-                clean_json_str = ai_text.strip()
-                if clean_json_str.startswith("```"):
-                    clean_json_str = re.sub(r"^```(?:json)?\s*", "", clean_json_str, flags=re.IGNORECASE)
-                    clean_json_str = re.sub(r"\s*```$", "", clean_json_str).strip()
-                raw_json = json.loads(clean_json_str)
+                raw_json = safe_load_json(ai_text)
                 normalized = normalize_questions_json(raw_json, clean_topic)
                 ai_text = json.dumps(normalized)
             except Exception as json_err:
-                print("Questions JSON validation:", json_err)
+                print("Questions JSON validation error:", json_err)
     else:
         # 2. Intelligent, clean subject-matter fallback (never leaks keys or raw prompts)
         if req_type == "mindmap":
