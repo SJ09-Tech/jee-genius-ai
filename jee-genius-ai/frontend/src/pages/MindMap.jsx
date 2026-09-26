@@ -122,7 +122,9 @@ export default function MindMap() {
     toast.success(`Exporting ${examConfig?.name} Mind Map PDF...`)
     await downloadElementAsPDF('mindmap-export-card', `${topic} — Mind Map.pdf`, {
       orientation: 'landscape',
-      title: `${topic} — Mind Map`
+      title: `${topic} — Mind Map`,
+      fitToPage: true,
+      subject: topic
     })
   }
 
@@ -181,7 +183,7 @@ export default function MindMap() {
                   </span>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>• Visual Mind Map</span>
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <div className="no-pdf" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <button className="btn btn-secondary btn-sm" onClick={() => generate(topic)}>
                     <RefreshCw size={14} /> Regenerate
                   </button>

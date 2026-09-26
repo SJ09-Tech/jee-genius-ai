@@ -102,45 +102,51 @@ function stampPageDecorations(pdf, pageNum, totalPages, pageWidth, pageHeight) {
   pdf.saveGraphicsState()
 
   try {
-    // Graphic Watermark centered on page
-    pdf.setGState(new pdf.GState({ opacity: 0.07 }))
-    const wmWidth = 110
+    // Graphic Watermark centered on page with subtle opacity
+    pdf.setGState(new pdf.GState({ opacity: 0.05 }))
+    const wmWidth = Math.min(120, pageWidth * 0.45)
     const wmHeight = (602 / 673) * wmWidth
     const wmX = (pageWidth - wmWidth) / 2
     const wmY = (pageHeight - wmHeight) / 2
     pdf.addImage(WATERMARK_DATA_URI, 'PNG', wmX, wmY, wmWidth, wmHeight, undefined, 'FAST')
   } catch {
     // Fallback diagonal text watermark
-    pdf.setGState(new pdf.GState({ opacity: 0.05 }))
-    pdf.setFontSize(36)
-    pdf.setTextColor(99, 102, 241)
+    pdf.setGState(new pdf.GState({ opacity: 0.04 }))
+    pdf.setFontSize(32)
+    pdf.setTextColor(13, 148, 136)
     pdf.setFont('helvetica', 'bold')
     pdf.text(brand, pageWidth / 2, pageHeight / 2, { align: 'center', angle: 30 })
   }
 
   // Top accent bar
   pdf.setGState(new pdf.GState({ opacity: 0.9 }))
-  pdf.setFillColor(99, 102, 241)
-  pdf.rect(0, 0, pageWidth, 1.8, 'F')
+  pdf.setFillColor(13, 148, 136)
+  pdf.rect(0, 0, pageWidth, 2, 'F')
 
-  // Bottom footer background strip
-  pdf.setGState(new pdf.GState({ opacity: 0.4 }))
-  pdf.setFontSize(8)
+  // Bottom footer divider line
+  pdf.setGState(new pdf.GState({ opacity: 0.12 }))
+  pdf.setDrawColor(255, 255, 255)
+  pdf.setLineWidth(0.3)
+  pdf.line(10, pageHeight - 9, pageWidth - 10, pageHeight - 9)
+
+  // Bottom footer text
+  pdf.setGState(new pdf.GState({ opacity: 0.65 }))
+  pdf.setFontSize(7.5)
   pdf.setTextColor(148, 163, 184)
   pdf.setFont('helvetica', 'normal')
 
   // Left/Center footer: Copyright & brand
   pdf.text(
-    `© ${new Date().getFullYear()} ${brand} | Powered by AI`,
-    15,
-    pageHeight - 6
+    `© ${new Date().getFullYear()} ${brand} | 100% Free AI JEE Platform`,
+    12,
+    pageHeight - 5
   )
 
   // Right footer: Page count
   pdf.text(
     `Page ${pageNum} of ${totalPages}`,
-    pageWidth - 15,
-    pageHeight - 6,
+    pageWidth - 12,
+    pageHeight - 5,
     { align: 'right' }
   )
 
@@ -150,7 +156,7 @@ function stampPageDecorations(pdf, pageNum, totalPages, pageWidth, pageHeight) {
 /**
  * Finds optimal row in canvas to split a page without cutting an equation or text line in half
  */
-function findCleanPageBreakRow(ctx, width, targetY, scanUpPx = 80) {
+function findCleanPageBreakRow(ctx, width, targetY, scanUpPx = 150) {
   const startY = Math.max(0, targetY - scanUpPx)
   try {
     const imageData = ctx.getImageData(0, startY, width, targetY - startY)
@@ -160,20 +166,23 @@ function findCleanPageBreakRow(ctx, width, targetY, scanUpPx = 80) {
     let bestRow = targetY
     let minVariance = Infinity
 
+    // Sample across the middle 80% to avoid side card glow/borders
+    const startX = Math.floor(width * 0.1)
+    const endX = Math.floor(width * 0.9)
+
     // Scan backwards from targetY towards startY
     for (let y = (targetY - startY) - 1; y >= 0; y--) {
       const rowOffset = y * rowWidth
       let isDarkRow = true
       let rowLuminanceSum = 0
 
-      // Sample pixels across this row
-      for (let x = 0; x < width; x += 6) {
+      for (let x = startX; x < endX; x += 8) {
         const idx = rowOffset + (x * 4)
         const r = data[idx]
         const g = data[idx + 1]
         const b = data[idx + 2]
-        // If brightness is greater than dark card background (~#1a1a2e), this row contains text/math
-        if (r > 40 || g > 40 || b > 55) {
+        // If brightness is greater than dark card background (~#121218), this row contains text/math
+        if (r > 35 || g > 35 || b > 45) {
           isDarkRow = false
           rowLuminanceSum += (r + g + b)
         }
@@ -220,6 +229,7 @@ export async function downloadElementAsPDF(elementId, filename = 'jee-genius-not
 
   const orientation = options.orientation || 'portrait'
   const isLandscape = orientation === 'landscape'
+  const isMindMap = options.fitToPage || elementId === 'mindmap-export-card' || (typeof elementId === 'object' && elementId?.id === 'mindmap-export-card')
 
   // 2. Capture high-resolution canvas snapshot of the rendered card
   const canvas = await html2canvas(element, {
@@ -228,6 +238,7 @@ export async function downloadElementAsPDF(elementId, filename = 'jee-genius-not
     useCORS: true,
     logging: false,
     allowTaint: true,
+    ignoreElements: (el) => el.tagName === 'BUTTON' || el.classList?.contains('no-pdf')
   })
 
   // 3. Initialize jsPDF
@@ -241,14 +252,45 @@ export async function downloadElementAsPDF(elementId, filename = 'jee-genius-not
   const pageHeight = pdf.internal.pageSize.getHeight()
 
   // Margins for clean printable layout
-  const marginX = options.marginX !== undefined ? options.marginX : 6
+  const marginX = options.marginX !== undefined ? options.marginX : (isLandscape ? 8 : 6)
   const marginTop = options.marginTop !== undefined ? options.marginTop : 8
   const marginBottom = options.marginBottom !== undefined ? options.marginBottom : 12
 
   const printableWidth = pageWidth - (marginX * 2)
   const printableHeight = pageHeight - (marginTop + marginBottom)
 
-  // Pixel aspect ratio calculation
+  // ── SPECIAL PATH: SINGLE-PAGE UNIFIED FIT FOR MIND MAPS ──────────────────────
+  // A Mind Map is an interconnected concept tree: it must NEVER be sliced across pages!
+  if (isMindMap) {
+    // 1. Fill entire page edge-to-edge with seamless dark background (0 white borders!)
+    pdf.setFillColor(10, 10, 15)
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F')
+
+    const canvasRatio = canvas.width / canvas.height
+    let imgW = printableWidth
+    let imgH = imgW / canvasRatio
+
+    // If height exceeds printable height, constrain by height instead
+    if (imgH > printableHeight) {
+      imgH = printableHeight
+      imgW = imgH * canvasRatio
+    }
+
+    const posX = marginX + (printableWidth - imgW) / 2
+    const posY = marginTop + (printableHeight - imgH) / 2
+
+    const fullDataUrl = canvas.toDataURL('image/png')
+    pdf.addImage(fullDataUrl, 'PNG', posX, posY, imgW, imgH, undefined, 'FAST')
+
+    // Add watermark, top accent bar, and footer
+    stampPageDecorations(pdf, 1, 1, pageWidth, pageHeight)
+
+    const cleanFilename = (filename || 'jee-genius-mindmap.pdf').endsWith('.pdf') ? filename : `${filename}.pdf`
+    pdf.save(cleanFilename)
+    return true
+  }
+
+  // ── MULTI-PAGE PATH FOR FORMULA SHEETS, SHORT NOTES, ETC. ────────────────────
   const pxPerMm = canvas.width / printableWidth
   const pageHeightPx = Math.floor(printableHeight * pxPerMm)
   const totalCanvasHeight = canvas.height
@@ -257,7 +299,21 @@ export async function downloadElementAsPDF(elementId, filename = 'jee-genius-not
   let currentY = 0
   const slices = []
 
-  // 4. Calculate smart page breaks (avoid slicing across equations)
+  // Collect semantic DOM block boundaries to prevent slicing cards/equations in half
+  const containerRect = element.getBoundingClientRect()
+  const scaleFactor = canvas.width / (element.offsetWidth || containerRect.width || 1)
+  const blocks = element.querySelectorAll('h1, h2, h3, h4, .badge, .formula-card, .mindmap-node, .card, p, table, tr, .katex-display, li, .divider')
+  const forbiddenRanges = []
+  blocks.forEach(b => {
+    const rect = b.getBoundingClientRect()
+    const top = Math.floor((rect.top - containerRect.top) * scaleFactor)
+    const bottom = Math.ceil((rect.bottom - containerRect.top) * scaleFactor)
+    if (bottom - top > 10 && top >= 0) {
+      forbiddenRanges.push({ top, bottom })
+    }
+  })
+
+  // 4. Calculate smart page breaks (avoid slicing across equations or cards)
   while (currentY < totalCanvasHeight) {
     const rawTargetY = currentY + pageHeightPx
     if (rawTargetY >= totalCanvasHeight) {
@@ -265,7 +321,24 @@ export async function downloadElementAsPDF(elementId, filename = 'jee-genius-not
       break
     }
 
-    const cleanCutY = findCleanPageBreakRow(ctx, canvas.width, rawTargetY, Math.min(90, Math.floor(pageHeightPx * 0.15)))
+    let cleanCutY = rawTargetY
+    const hitBlock = forbiddenRanges.find(r => r.top < rawTargetY && r.bottom > rawTargetY)
+    if (hitBlock) {
+      const candidateCut = hitBlock.top - 6 // Break right above the block
+      if (candidateCut > currentY + (pageHeightPx * 0.35)) {
+        cleanCutY = candidateCut
+      } else {
+        cleanCutY = findCleanPageBreakRow(ctx, canvas.width, rawTargetY, Math.floor(pageHeightPx * 0.25))
+      }
+    } else {
+      cleanCutY = findCleanPageBreakRow(ctx, canvas.width, rawTargetY, Math.floor(pageHeightPx * 0.2))
+    }
+
+    // Safety fallback: ensure forward progress
+    if (cleanCutY <= currentY + 120) {
+      cleanCutY = rawTargetY
+    }
+
     slices.push({ startY: currentY, endY: cleanCutY })
     currentY = cleanCutY
   }
@@ -275,6 +348,10 @@ export async function downloadElementAsPDF(elementId, filename = 'jee-genius-not
   // 5. Render slices onto PDF pages
   for (let i = 0; i < totalPages; i++) {
     if (i > 0) pdf.addPage()
+
+    // Fill entire page edge-to-edge with seamless dark background (0 white borders!)
+    pdf.setFillColor(10, 10, 15)
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F')
 
     const { startY, endY } = slices[i]
     const sliceHeightPx = endY - startY
