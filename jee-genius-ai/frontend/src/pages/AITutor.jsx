@@ -29,7 +29,7 @@ export default function AITutor() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const bottomRef = useRef(null)
+  const messagesContainerRef = useRef(null)
 
   const chatStorageKey = `jg_chat_${selectedExam || 'jee_main'}`
   const SUGGESTED = EXAM_SUGGESTED_PROMPTS[selectedExam] || EXAM_SUGGESTED_PROMPTS.jee_main
@@ -62,7 +62,14 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
     }
   }, [selectedExam, chatStorageKey])
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+  useEffect(() => {
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTo({
+        top: messagesContainerRef.current.scrollHeight,
+        behavior: 'smooth'
+      })
+    }
+  }, [messages])
 
   const clearChat = () => {
     const welcome = [getWelcomeMessage()]
@@ -105,9 +112,9 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
   const handleKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 65px)', position: 'relative' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 65px)', position: 'relative', width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <img 
             src="/logo.png" 
@@ -138,7 +145,10 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
       </div>
 
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div 
+        ref={messagesContainerRef}
+        style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0, maxWidth: '100%', width: '100%', boxSizing: 'border-box' }}
+      >
         <QueryLimitBanner />
         {messages.map((msg, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
@@ -185,14 +195,13 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
             </div>
           </div>
         )}
-        <div ref={bottomRef} />
       </div>
 
       {/* Suggestions */}
       {messages.length <= 1 && (
-        <div style={{ padding: '0 1rem 0.5rem', display: 'flex', gap: '0.4rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap', flexShrink: 0 }}>
+        <div style={{ padding: '0 1rem 0.5rem', display: 'flex', gap: '0.4rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap', flexShrink: 0, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
           {SUGGESTED.map((s, i) => (
-            <button key={i} className="btn btn-secondary btn-sm" style={{ fontSize: '0.75rem', flexShrink: 0 }} onClick={() => send(s)}>
+            <button key={i} className="btn btn-secondary btn-sm" style={{ fontSize: '0.75rem', flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => send(s)}>
               <BookOpen size={12} /> {s}
             </button>
           ))}
@@ -200,7 +209,7 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
       )}
 
       {/* Input */}
-      <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border)', background: 'var(--bg-secondary)', flexShrink: 0 }}>
+      <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border)', background: 'var(--bg-secondary)', flexShrink: 0, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
         {!canQuery(plan) ? (
           <div style={{ textAlign: 'center', padding: '1rem', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--radius)' }}>
             <Lock size={18} style={{ color: 'var(--danger)', marginBottom: '0.4rem' }} />
