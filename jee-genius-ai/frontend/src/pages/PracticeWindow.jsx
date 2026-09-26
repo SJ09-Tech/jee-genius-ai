@@ -116,6 +116,22 @@ export default function PracticeWindow() {
       setScore(s => ({ ...s, incorrect: s.incorrect + 1 }))
     }
 
+    // Immediately update persistent user stats & streak
+    try {
+      const stats = JSON.parse(localStorage.getItem('jg_user_stats') || '{}')
+      const todayStr = new Date().toISOString().split('T')[0]
+      const lastActive = localStorage.getItem('jg_last_active_date')
+      const newStreak = lastActive === todayStr ? (stats.streak || 1) : (stats.streak || 0) + 1
+      localStorage.setItem('jg_last_active_date', todayStr)
+      const updatedStats = {
+        ...stats,
+        streak: newStreak,
+        longestStreak: Math.max(stats.longestStreak || 1, newStreak),
+        pyqsSolved: (stats.pyqsSolved || 0) + 1
+      }
+      localStorage.setItem('jg_user_stats', JSON.stringify(updatedStats))
+    } catch (e) {}
+
     // Save attempt to backend
     try {
       const token = getAuthToken()

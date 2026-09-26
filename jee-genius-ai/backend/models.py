@@ -46,6 +46,11 @@ class User(Base):
     plan = Column(String, default="free", index=True)
     isAdmin = Column(Boolean, default=False) # If True, can access the secret Admin Panel (/admin)
     parentalConsent = Column(Boolean, default=True) # Compliance verification for under-18 students
+    streak = Column(Integer, default=1)
+    longestStreak = Column(Integer, default=1)
+    lastActiveDate = Column(String, nullable=True) # e.g. "2026-09-26"
+    totalQuestionsSolved = Column(Integer, default=0)
+    totalMockTests = Column(Integer, default=0)
     createdAt = Column(DateTime, server_default=func.now())
     
     # Relationships:

@@ -45,14 +45,38 @@ import models
 Base.metadata.create_all(bind=engine)
 
 # Auto-migration safety check:
-# If you ever add a new column to a table (like 'parentalConsent' for under-18 students),
-# this small block safely checks if the column is missing and adds it without breaking anything.
-try:
-    with engine.connect() as conn:
-        conn.execute(text('ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "parentalConsent" BOOLEAN DEFAULT TRUE;'))
-        conn.commit()
-except Exception as e:
-    print(f"[DB AUTO-MIGRATION] Note: {e}")
+# Safely verifies that all persistent telemetry columns exist across both PostgreSQL and SQLite
+def run_auto_migrations():
+    new_cols = [
+        ("parentalConsent", "BOOLEAN DEFAULT TRUE"),
+        ("streak", "INTEGER DEFAULT 1"),
+        ("longestStreak", "INTEGER DEFAULT 1"),
+        ("lastActiveDate", "VARCHAR"),
+        ("totalQuestionsSolved", "INTEGER DEFAULT 0"),
+        ("totalMockTests", "INTEGER DEFAULT 0"),
+    ]
+    try:
+        with engine.connect() as conn:
+            is_sqlite = engine.dialect.name == "sqlite"
+            existing_cols = set()
+            if is_sqlite:
+                pragma_res = conn.execute(text("PRAGMA table_info(users);")).fetchall()
+                existing_cols = {row[1] for row in pragma_res}
+            for col_name, col_def in new_cols:
+                try:
+                    if is_sqlite:
+                        if col_name not in existing_cols:
+                            conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_def};"))
+                            conn.commit()
+                    else:
+                        conn.execute(text(f'ALTER TABLE users ADD COLUMN IF NOT EXISTS "{col_name}" {col_def};'))
+                        conn.commit()
+                except Exception as col_err:
+                    pass
+    except Exception as e:
+        print(f"[DB AUTO-MIGRATION] Note: {e}")
+
+run_auto_migrations()
 
 # -----------------------------------------------------------------------------
 # STEP 3: IMPORT ALL MODULAR ROUTERS (The Department Managers)

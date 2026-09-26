@@ -19,7 +19,13 @@ const topChapters = []
 export default function Dashboard() {
   const { navigate, user, selectedExam, examConfig } = useApp()
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-  const [stats, setStats] = useState({ streak: 0, mockTestsCount: 0, pyqsSolved: 0, accuracy: 0, queriesUsed: 0, subjectBreakdown: {} })
+  const [stats, setStats] = useState(() => {
+    try {
+      const saved = localStorage.getItem('jg_user_stats')
+      if (saved) return JSON.parse(saved)
+    } catch (e) { /* ignore */ }
+    return { streak: 1, mockTestsCount: 0, pyqsSolved: 0, accuracy: 0, queriesUsed: 0, subjectBreakdown: {} }
+  })
   const [dailyChallenge, setDailyChallenge] = useState(null)
   const [challengeState, setChallengeState] = useState(null)
 
@@ -71,7 +77,36 @@ export default function Dashboard() {
         })
         if (res.ok) {
           const data = await res.json()
-          setStats(data)
+          setStats(prev => {
+            const merged = {
+              ...data,
+              streak: Math.max(data.streak || 1, prev.streak || 1),
+              longestStreak: Math.max(data.longestStreak || 1, prev.longestStreak || 1, prev.streak || 1),
+              mockTestsCount: Math.max(data.mockTestsCount || 0, prev.mockTestsCount || 0),
+              pyqsSolved: Math.max(data.pyqsSolved || 0, prev.pyqsSolved || 0),
+              accuracy: data.accuracy !== undefined ? data.accuracy : (prev.accuracy || 0),
+              subjectBreakdown: data.subjectBreakdown || prev.subjectBreakdown || {}
+            }
+            try {
+              localStorage.setItem('jg_user_stats', JSON.stringify(merged))
+            } catch (e) { /* ignore */ }
+
+            // Sync with backend if local had higher persistent progress
+            if ((prev.streak || 0) > (data.streak || 0) || (prev.pyqsSolved || 0) > (data.pyqsSolved || 0)) {
+              fetch(`${API_BASE_URL}/api/analytics/sync-stats`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({
+                  streak: merged.streak,
+                  longestStreak: merged.longestStreak,
+                  mockTestsCount: merged.mockTestsCount,
+                  questionsSolved: merged.pyqsSolved,
+                  accuracy: merged.accuracy
+                })
+              }).catch(() => {})
+            }
+            return merged
+          })
         }
 
         const todayStr = new Date().toISOString().split('T')[0]
@@ -89,7 +124,7 @@ export default function Dashboard() {
           }
         }
       } catch (err) {
-        console.error(err)
+        console.warn('Dashboard fetch analytics note:', err)
       }
     }
   }
@@ -111,6 +146,23 @@ export default function Dashboard() {
       import('react-canvas-confetti').then(module => {
         const confetti = module.default
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
+      })
+
+      // Advance persistent streak and question count immediately
+      setStats(prev => {
+        const lastActive = localStorage.getItem('jg_last_active_date')
+        const newStreak = lastActive === todayStr ? (prev.streak || 1) : (prev.streak || 0) + 1
+        localStorage.setItem('jg_last_active_date', todayStr)
+        const updated = {
+          ...prev,
+          streak: newStreak,
+          longestStreak: Math.max(prev.longestStreak || 1, newStreak),
+          pyqsSolved: (prev.pyqsSolved || 0) + 1
+        }
+        try {
+          localStorage.setItem('jg_user_stats', JSON.stringify(updated))
+        } catch (e) {}
+        return updated
       })
     }
 

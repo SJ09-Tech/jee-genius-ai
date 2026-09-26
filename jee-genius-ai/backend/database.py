@@ -22,9 +22,20 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 load_dotenv()
 
 # Step 2: Determine Database Address
-# If DATABASE_URL is set in .env (like postgresql://...), use that.
-# Otherwise, fall back to a local file named 'app.db' (SQLite) for effortless local coding.
-DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./app.db")
+# Cloud fallback: Supabase PostgreSQL so ephemeral containers on Render/Vercel don't wipe student data
+DEFAULT_CLOUD_DB = "postgresql+psycopg://postgres:Jeegenius%40supabase@db.istmuvddbbdoriscgler.supabase.co:5432/postgres"
+
+backend_dir = os.path.dirname(os.path.abspath(__file__))
+local_sqlite_path = os.path.join(backend_dir, "app.db").replace("\\", "/")
+
+raw_url = os.environ.get("DATABASE_URL", "").strip()
+if not raw_url or raw_url == "sqlite:///./app.db":
+    if os.environ.get("RENDER") or os.environ.get("VERCEL"):
+        DATABASE_URL = DEFAULT_CLOUD_DB
+    else:
+        DATABASE_URL = f"sqlite:///{local_sqlite_path}"
+else:
+    DATABASE_URL = raw_url
 
 # Some cloud providers (like Render or older Heroku) provide URLs starting with
 # 'postgres://', but modern SQLAlchemy requires 'postgresql://'.

@@ -232,6 +232,21 @@ export default function MockTest() {
         }
         const filtered = localHistory.filter(h => h.id !== testId)
         localStorage.setItem('jg_recent_mock_tests', JSON.stringify([newRecord, ...filtered].slice(0, 30)))
+
+        // Immediately update persistent user stats & streak
+        const stats = JSON.parse(localStorage.getItem('jg_user_stats') || '{}')
+        const todayStr = new Date().toISOString().split('T')[0]
+        const lastActive = localStorage.getItem('jg_last_active_date')
+        const newStreak = lastActive === todayStr ? (stats.streak || 1) : (stats.streak || 0) + 1
+        localStorage.setItem('jg_last_active_date', todayStr)
+        const updatedStats = {
+          ...stats,
+          streak: newStreak,
+          longestStreak: Math.max(stats.longestStreak || 1, newStreak),
+          mockTestsCount: (stats.mockTestsCount || 0) + 1,
+          pyqsSolved: (stats.pyqsSolved || 0) + questions.length
+        }
+        localStorage.setItem('jg_user_stats', JSON.stringify(updatedStats))
       } catch (err) {
         console.warn('Local storage save error', err)
       }

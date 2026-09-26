@@ -96,11 +96,19 @@ const PAGES = {
 export default function App() {
   // ── Short-term memory (State Variables) ──────────────────────────────────────
   const [page, setPage] = useState('landing')          // Which screen is currently open?
-  const [isLoggedIn, setIsLoggedIn] = useState(false)  // Has the student logged in?
-  const [user, setUser] = useState(null)               // Who is the current student? (name, email, plan)
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('jg_user')
+      if (saved) return JSON.parse(saved)
+    } catch (e) { /* ignore */ }
+    return null
+  })
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    return !!(getAuthToken() && localStorage.getItem('jg_user'))
+  })
   const [sidebarOpen, setSidebarOpen] = useState(false)// Is the mobile drawer open?
   const [needsOnboarding, setNeedsOnboarding] = useState(false) // First-time user setup?
-  const [isInitializing, setIsInitializing] = useState(true)    // Checking saved login on boot?
+  const [isInitializing, setIsInitializing] = useState(() => !localStorage.getItem('jg_user'))    // Checking saved login on boot?
   
   // ── Selected Exam State ('jee_main' or 'jee_adv') ───────────────────────────
   // Remembers if the student is studying for JEE Main or JEE Advanced.
@@ -129,26 +137,38 @@ export default function App() {
   // When a student refreshes their browser, this useEffect runs automatically.
   // It checks Chrome's localStorage for 'sjtech_token'. If found, it asks the backend:
   // "Is this wristband still valid?" If yes, logs them in instantly with zero typing!
+  // CRITICAL: Never evict token on temporary network errors (e.g. server restart/deploy).
   useEffect(() => {
     const token = getAuthToken()
     if (token) {
       fetch(`${API_BASE_URL}/api/auth/me`, {
         headers: getAuthHeaders()
       })
-        .then(res => res.json())
-        .then(data => {
-          if (data.user) {
-            setUser(data.user)
-            setIsLoggedIn(true)
-            // Check if returning user has completed initial onboarding
-            const hasOnboarded = !!localStorage.getItem('jg_onboarding')
-            setNeedsOnboarding(!hasOnboarded)
-            if (hasOnboarded) setPage('dashboard')
-          } else {
+        .then(async (res) => {
+          if (res.status === 401) {
+            // Token is explicitly expired or invalid
             localStorage.removeItem('sjtech_token')
+            localStorage.removeItem('jg_user')
+            setUser(null)
+            setIsLoggedIn(false)
+            return
+          }
+          if (res.ok) {
+            const data = await res.json()
+            if (data.user) {
+              setUser(data.user)
+              setIsLoggedIn(true)
+              localStorage.setItem('jg_user', JSON.stringify(data.user))
+              const hasOnboarded = !!localStorage.getItem('jg_onboarding')
+              setNeedsOnboarding(!hasOnboarded)
+              if (hasOnboarded && page === 'landing') setPage('dashboard')
+            }
           }
         })
-        .catch(() => localStorage.removeItem('sjtech_token'))
+        .catch((err) => {
+          console.warn('[App Auth] Server temporarily unreachable; keeping local session active:', err)
+          // Keep local cached user session active across server redeploys and cold starts!
+        })
         .finally(() => setIsInitializing(false))
     } else {
       setIsInitializing(false)
@@ -161,6 +181,9 @@ export default function App() {
   const login = (userData) => {
     setUser(userData)
     setIsLoggedIn(true)
+    if (userData) {
+      localStorage.setItem('jg_user', JSON.stringify(userData))
+    }
     const hasOnboarded = !!localStorage.getItem('jg_onboarding')
     if (!hasOnboarded) {
       setNeedsOnboarding(true)
@@ -174,6 +197,7 @@ export default function App() {
     setIsLoggedIn(false)
     setNeedsOnboarding(false)
     localStorage.removeItem('sjtech_token')
+    localStorage.removeItem('jg_user')
     navigate('landing')
   }
 

@@ -12,14 +12,19 @@ const SUBJECT_COLORS = { Physics: '#0d9488', Chemistry: '#06b6d4', Mathematics: 
 
 export default function Analytics() {
   const { user, navigate, selectedExam, examConfig } = useApp()
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [data, setData] = useState(() => {
+    try {
+      const saved = localStorage.getItem('jg_user_stats')
+      if (saved) return JSON.parse(saved)
+    } catch (e) { /* ignore */ }
+    return null
+  })
+  const [loading, setLoading] = useState(() => !localStorage.getItem('jg_user_stats'))
   const [activeTab, setActiveTab] = useState('overview')
   const [subjectFilter, setSubjectFilter] = useState('All')
 
   useEffect(() => {
     const fetchAll = async () => {
-      setLoading(true)
       const token = getAuthToken()
       if (!token) { setLoading(false); return }
       try {
@@ -29,10 +34,26 @@ export default function Analytics() {
         ])
         const perf = perfRes.ok ? await perfRes.json() : {}
         const trend = trendRes.ok ? await trendRes.json() : { daily: [], subjectBreakdown: [], questionTypes: [] }
-        setData({ ...perf, ...trend })
+        
+        setData(prev => {
+          const merged = {
+            ...prev,
+            ...trend,
+            ...perf,
+            streak: Math.max(perf.streak || 1, prev?.streak || 1),
+            longestStreak: Math.max(perf.longestStreak || 1, prev?.longestStreak || 1, prev?.streak || 1),
+            mockTestsCount: Math.max(perf.mockTestsCount || 0, prev?.mockTestsCount || 0),
+            pyqsSolved: Math.max(perf.pyqsSolved || 0, prev?.pyqsSolved || 0),
+            accuracy: perf.accuracy !== undefined ? perf.accuracy : (prev?.accuracy || 0)
+          }
+          try {
+            localStorage.setItem('jg_user_stats', JSON.stringify(merged))
+          } catch (e) { /* ignore */ }
+          return merged
+        })
       } catch (e) {
-        console.error('Analytics fetch error:', e)
-        setData({ streak: 0, mockTestsCount: 0, pyqsSolved: 0, accuracy: 0, queriesUsed: 0, daily: [], subjectBreakdown: {}, recentScores: [] })
+        console.warn('Analytics fetch note:', e)
+        // Never reset student data to zeros on catch!
       } finally { setLoading(false) }
     }
     fetchAll()
@@ -136,7 +157,7 @@ export default function Analytics() {
       {/* Top Stat Cards */}
       <div className="grid-4" style={{ marginBottom: '2rem' }}>
         {[
-          { label: 'Study Streak', value: `${data?.streak || 0} 🔥`, color: '#f59e0b', icon: '🎯' },
+          { label: 'Study Streak', value: `${Math.max(1, data?.streak || 1)} 🔥`, color: '#f59e0b', icon: '🎯' },
           { label: 'Total Questions', value: totalQuestionsSolved, color: '#0d9488', icon: '📚' },
           { label: 'Mock Tests Taken', value: totalMockTestsTaken, color: '#06b6d4', icon: '📝' },
           { label: 'Overall Accuracy', value: `${data?.accuracy || avgTestAccuracy || 0}%`, color: '#14b8a6', icon: '🎯' },

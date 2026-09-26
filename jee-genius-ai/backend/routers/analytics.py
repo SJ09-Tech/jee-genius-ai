@@ -29,6 +29,14 @@ class PYQAttemptRequest(BaseModel):
     isCorrect: bool
     timeSpentSeconds: Optional[int] = 0
 
+class SyncStatsRequest(BaseModel):
+    streak: Optional[int] = None
+    longestStreak: Optional[int] = None
+    mockTestsCount: Optional[int] = None
+    questionsSolved: Optional[int] = None
+    accuracy: Optional[float] = None
+    lastActiveDate: Optional[str] = None
+
 # -----------------------------------------------------------------------------
 # STUDENT ANALYTICS ENDPOINTS
 # -----------------------------------------------------------------------------
@@ -39,7 +47,7 @@ def save_mock_score(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Saves a student's mock test result and updates analytics."""
+    """Saves a student's mock test result and updates analytics & persistent streak."""
     acc = payload.accuracy
     if acc is None and payload.total > 0:
         acc = round((payload.score / payload.total) * 100, 1)
@@ -53,9 +61,24 @@ def save_mock_score(
         accuracy=acc
     )
     db.add(score_entry)
+
+    # Advance persistent streak and test count on user profile
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    today_str = ist_now.date().isoformat()
+    yesterday_str = (ist_now.date() - timedelta(days=1)).isoformat()
+
+    if current_user.lastActiveDate == yesterday_str:
+        current_user.streak = (current_user.streak or 0) + 1
+    elif current_user.lastActiveDate != today_str:
+        current_user.streak = max(1, current_user.streak or 1)
+
+    current_user.lastActiveDate = today_str
+    current_user.longestStreak = max(current_user.longestStreak or 1, current_user.streak or 1)
+    current_user.totalMockTests = (current_user.totalMockTests or 0) + 1
+
     db.commit()
     db.refresh(score_entry)
-    return {"message": "Score saved successfully", "id": score_entry.id}
+    return {"message": "Score saved successfully", "id": score_entry.id, "streak": current_user.streak}
 
 
 @router.post("/pyq-attempt")
@@ -75,8 +98,50 @@ def record_pyq_attempt(
         timeSpentSeconds=payload.timeSpentSeconds or 0
     )
     db.add(attempt)
+
+    # Advance persistent streak and question count on user profile
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    today_str = ist_now.date().isoformat()
+    yesterday_str = (ist_now.date() - timedelta(days=1)).isoformat()
+
+    if current_user.lastActiveDate == yesterday_str:
+        current_user.streak = (current_user.streak or 0) + 1
+    elif current_user.lastActiveDate != today_str:
+        current_user.streak = max(1, current_user.streak or 1)
+
+    current_user.lastActiveDate = today_str
+    current_user.longestStreak = max(current_user.longestStreak or 1, current_user.streak or 1)
+    current_user.totalQuestionsSolved = (current_user.totalQuestionsSolved or 0) + 1
+
     db.commit()
-    return {"message": "Attempt logged successfully"}
+    return {"message": "Attempt logged successfully", "streak": current_user.streak}
+
+
+@router.post("/sync-stats")
+def sync_user_stats(
+    payload: SyncStatsRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Safely synchronizes and preserves client-side telemetry across app updates and redeploys."""
+    if payload.streak and payload.streak > (current_user.streak or 0):
+        current_user.streak = payload.streak
+    if payload.longestStreak and payload.longestStreak > (current_user.longestStreak or 0):
+        current_user.longestStreak = payload.longestStreak
+    elif payload.streak and payload.streak > (current_user.longestStreak or 0):
+        current_user.longestStreak = payload.streak
+    if payload.questionsSolved and payload.questionsSolved > (current_user.totalQuestionsSolved or 0):
+        current_user.totalQuestionsSolved = payload.questionsSolved
+    if payload.mockTestsCount and payload.mockTestsCount > (current_user.totalMockTests or 0):
+        current_user.totalMockTests = payload.mockTestsCount
+    if payload.lastActiveDate:
+        current_user.lastActiveDate = payload.lastActiveDate
+    db.commit()
+    return {
+        "message": "Stats synced successfully",
+        "streak": current_user.streak,
+        "longestStreak": current_user.longestStreak
+    }
 
 
 @router.get("/performance")
@@ -115,41 +180,66 @@ def get_user_performance(
 
     overall_accuracy = round((total_correct / total_questions_solved * 100), 1) if total_questions_solved > 0 else 0.0
 
-    # 2. Study Streak Calculation Algorithm (Calendar-Aware)
+    # 2. Study Streak Calculation Algorithm (Calendar-Aware & Persistent)
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    today_ist = ist_now.date()
+    yesterday_ist = today_ist - timedelta(days=1)
+    today_utc = datetime.now(timezone.utc).date()
+    yesterday_utc = today_utc - timedelta(days=1)
+
     activity_dates = set()
     for a in attempts:
         if a.createdAt:
             activity_dates.add(a.createdAt.date())
+            activity_dates.add((a.createdAt + timedelta(hours=5, minutes=30)).date())
     for s in scores:
         if s.createdAt:
             activity_dates.add(s.createdAt.date())
+            activity_dates.add((s.createdAt + timedelta(hours=5, minutes=30)).date())
     for q in ai_queries:
         if q.createdAt:
             activity_dates.add(q.createdAt.date())
+            activity_dates.add((q.createdAt + timedelta(hours=5, minutes=30)).date())
     for n in notes:
         if n.createdAt:
             activity_dates.add(n.createdAt.date())
+            activity_dates.add((n.createdAt + timedelta(hours=5, minutes=30)).date())
     if current_user.createdAt:
         activity_dates.add(current_user.createdAt.date())
+        activity_dates.add((current_user.createdAt + timedelta(hours=5, minutes=30)).date())
 
-    today = datetime.now(timezone.utc).date()
-    yesterday = today - timedelta(days=1)
+    calendar_streak = 0
+    start_date = None
+    if today_ist in activity_dates or today_utc in activity_dates:
+        start_date = today_ist if today_ist in activity_dates else today_utc
+    elif yesterday_ist in activity_dates or yesterday_utc in activity_dates:
+        start_date = yesterday_ist if yesterday_ist in activity_dates else yesterday_utc
 
-    streak = 0
-    if today in activity_dates:
-        curr = today
+    if start_date:
+        curr = start_date
         while curr in activity_dates:
-            streak += 1
+            calendar_streak += 1
             curr -= timedelta(days=1)
-    elif yesterday in activity_dates:
-        # Streak unbroken from yesterday, awaiting today's activity
-        curr = yesterday
-        while curr in activity_dates:
-            streak += 1
-            curr -= timedelta(days=1)
-    else:
-        # If user registered today, give them Day 1 streak
-        streak = 1 if current_user.createdAt and current_user.createdAt.date() == today else 0
+
+    # Persistent streak preservation:
+    # Streak should NEVER reset to 1 on an app update or server restart!
+    # Take the highest of calendar_streak, user.streak, or user.longestStreak
+    user_saved_streak = current_user.streak or 1
+    streak = max(calendar_streak, user_saved_streak)
+
+    # Advance persistent streak if user active today following yesterday's activity
+    if (today_ist in activity_dates or today_utc in activity_dates):
+        if current_user.lastActiveDate == yesterday_ist.isoformat():
+            streak = max(streak, user_saved_streak + 1)
+        current_user.lastActiveDate = today_ist.isoformat()
+
+    if streak > (current_user.streak or 0):
+        current_user.streak = streak
+        current_user.longestStreak = max(current_user.longestStreak or 1, streak)
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
 
     # 3. AI Queries Used Today
     today_start = datetime.now(timezone.utc).replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
@@ -255,12 +345,13 @@ def get_user_performance(
 
     return {
         "streak": streak,
-        "pyqsSolved": total_questions_solved,
-        "questionsSolved": total_questions_solved,
+        "longestStreak": current_user.longestStreak or streak,
+        "pyqsSolved": max(total_questions_solved, current_user.totalQuestionsSolved or 0),
+        "questionsSolved": max(total_questions_solved, current_user.totalQuestionsSolved or 0),
         "accuracy": overall_accuracy,
         "averageAccuracy": overall_accuracy,
-        "totalTests": len(scores),
-        "mockTestsCount": len(scores),
+        "totalTests": max(len(scores), current_user.totalMockTests or 0),
+        "mockTestsCount": max(len(scores), current_user.totalMockTests or 0),
         "queriesUsed": queries_used_today,
         "totalScore": sum(s.score for s in scores),
         "subjectBreakdown": breakdown,
