@@ -140,17 +140,17 @@ def sync_user_stats(
     cur_mock_tests = int(current_user.totalMockTests or 0)
 
     if payload.streak and payload.streak > cur_streak:
-        setattr(current_user, "streak", int(payload.streak))
+        setattr(current_user, "streak", payload.streak)
     if payload.longestStreak and payload.longestStreak > cur_longest:
-        setattr(current_user, "longestStreak", int(payload.longestStreak))
+        setattr(current_user, "longestStreak", payload.longestStreak)
     elif payload.streak and payload.streak > cur_longest:
-        setattr(current_user, "longestStreak", int(payload.streak))
+        setattr(current_user, "longestStreak", payload.streak)
     if payload.questionsSolved and payload.questionsSolved > cur_q_solved:
-        setattr(current_user, "totalQuestionsSolved", int(payload.questionsSolved))
+        setattr(current_user, "totalQuestionsSolved", payload.questionsSolved)
     if payload.mockTestsCount and payload.mockTestsCount > cur_mock_tests:
-        setattr(current_user, "totalMockTests", int(payload.mockTestsCount))
+        setattr(current_user, "totalMockTests", payload.mockTestsCount)
     if payload.lastActiveDate:
-        setattr(current_user, "lastActiveDate", str(payload.lastActiveDate))
+        setattr(current_user, "lastActiveDate", payload.lastActiveDate)
     db.commit()
     return {
         "message": "Stats synced successfully",
@@ -363,10 +363,10 @@ def get_user_performance(
         })
 
     return {
-        "streak": int(streak),
+        "streak": streak,
         "longestStreak": int(current_user.longestStreak or streak),
-        "pyqsSolved": max(int(total_questions_solved), int(current_user.totalQuestionsSolved or 0)),
-        "questionsSolved": max(int(total_questions_solved), int(current_user.totalQuestionsSolved or 0)),
+        "pyqsSolved": max(total_questions_solved, int(current_user.totalQuestionsSolved or 0)),
+        "questionsSolved": max(total_questions_solved, int(current_user.totalQuestionsSolved or 0)),
         "accuracy": overall_accuracy,
         "averageAccuracy": overall_accuracy,
         "totalTests": max(len(scores), int(current_user.totalMockTests or 0)),
