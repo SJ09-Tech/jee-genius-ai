@@ -66,23 +66,17 @@ graph TD
   * **55 Mock Question Sets:** Authentic practice problems with options and step-by-step solutions.
   * All 23 Physics, 17 Chemistry, and 15 Mathematics chapters pre-cached for zero-latency, zero-cost student queries.
 
-### Phase 3: Zero-Cost Cloud Deployment Pipeline
-* [ ] **Frontend Deployment (Vercel):**
-  * Root directory: `frontend/`
-  * Build command: `npm run build`
-  * Output directory: `dist`
-  * Add `vercel.json` rewrite rule to support React Router single-page navigation without 404 errors.
-* [ ] **Backend Deployment (Render.com / Koyeb):**
-  * Environment: Python 3.11+
-  * Build command: `pip install -r requirements.txt` or `uv sync`
-  * Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-  * Add backend environment variables (`DATABASE_URL`, `GEMINI_API_KEY`, `JWT_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`).
-* [ ] **Keep-Alive Heartbeat:** Set up a free 10-minute cron ping (via Cron-job.org) to `/api/health` to eliminate cold starts on free hosting.
+### Phase 3: Zero-Cost Cloud Deployment Pipeline — COMPLETE
+* [x] **Frontend Deployment (Vercel):** Live at `https://jee-genius-ai.vercel.app` with `vercel.json` SPA rewrites and 1-year asset caching.
+* [x] **Backend Deployment (Render):** Active at `https://jee-genius-ai-backend.onrender.com` backed by Supabase PostgreSQL.
+* [x] **Keep-Alive Heartbeat:** `.github/workflows/keep_alive.yml` pings `/api/health` every 10 minutes to eliminate Render cold starts completely.
 
-### Phase 4: Distribution, Viral Loops & Monetization Playbook
-* [ ] **PWA One-Click Install:** Allow students to install the web app on Android/iOS home screens for free without app store developer fees.
-* [ ] **Watermarked PDF Sharing:** Include `Generated via JEE Genius AI (jeegenius.ai) — 100% Free AI JEE Platform` watermark on all downloaded formula sheets.
-* [ ] **Daily Streak & Mock Leaderboard:** Engage aspirants with daily 8:00 AM problem-solving streaks.
+### Phase 4: Distribution, Reliability & Viral Growth Engine — COMPLETE
+* [x] **PWA One-Click Install:** Global 1-tap mobile install banner on Android/iOS without app store fees.
+* [x] **Watermarked PDF Export Perfection:** Edge-to-edge dark theme (0 white borders), single-page concept tree fit for Mind Maps, and DOM-aware smart slicing for Formula Sheets.
+* [x] **Persistent Streak & Telemetry Vault:** Bidirectional sync between localStorage and Supabase prevents resets on updates or redeploys.
+* [x] **Offline Mock Test Fallback Bank:** Curated Physics, Chemistry, and Mathematics question bank ensures 100% reliable test generation without error modals.
+* [x] **Free Knowledge Cache Shield:** Step 0 cache check allows unlimited, instant viewing of pre-seeded formulas, notes, and mind maps without consuming daily AI query limits.
 
 ---
 
