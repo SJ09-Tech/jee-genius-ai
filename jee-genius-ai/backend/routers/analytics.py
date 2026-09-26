@@ -67,18 +67,23 @@ def save_mock_score(
     today_str = ist_now.date().isoformat()
     yesterday_str = (ist_now.date() - timedelta(days=1)).isoformat()
 
+    prev_streak = int(current_user.streak or 0)
     if current_user.lastActiveDate == yesterday_str:
-        current_user.streak = (current_user.streak or 0) + 1
+        setattr(current_user, "streak", prev_streak + 1)
     elif current_user.lastActiveDate != today_str:
-        current_user.streak = max(1, current_user.streak or 1)
+        setattr(current_user, "streak", max(1, prev_streak or 1))
 
-    current_user.lastActiveDate = today_str
-    current_user.longestStreak = max(current_user.longestStreak or 1, current_user.streak or 1)
-    current_user.totalMockTests = (current_user.totalMockTests or 0) + 1
+    cur_streak = int(current_user.streak or 1)
+    longest = int(current_user.longestStreak or 1)
+    mock_tests = int(current_user.totalMockTests or 0)
+
+    setattr(current_user, "lastActiveDate", today_str)
+    setattr(current_user, "longestStreak", max(longest, cur_streak))
+    setattr(current_user, "totalMockTests", mock_tests + 1)
 
     db.commit()
     db.refresh(score_entry)
-    return {"message": "Score saved successfully", "id": score_entry.id, "streak": current_user.streak}
+    return {"message": "Score saved successfully", "id": score_entry.id, "streak": int(current_user.streak or 1)}
 
 
 @router.post("/pyq-attempt")
@@ -104,17 +109,22 @@ def record_pyq_attempt(
     today_str = ist_now.date().isoformat()
     yesterday_str = (ist_now.date() - timedelta(days=1)).isoformat()
 
+    prev_streak = int(current_user.streak or 0)
     if current_user.lastActiveDate == yesterday_str:
-        current_user.streak = (current_user.streak or 0) + 1
+        setattr(current_user, "streak", prev_streak + 1)
     elif current_user.lastActiveDate != today_str:
-        current_user.streak = max(1, current_user.streak or 1)
+        setattr(current_user, "streak", max(1, prev_streak or 1))
 
-    current_user.lastActiveDate = today_str
-    current_user.longestStreak = max(current_user.longestStreak or 1, current_user.streak or 1)
-    current_user.totalQuestionsSolved = (current_user.totalQuestionsSolved or 0) + 1
+    cur_streak = int(current_user.streak or 1)
+    longest = int(current_user.longestStreak or 1)
+    q_solved = int(current_user.totalQuestionsSolved or 0)
+
+    setattr(current_user, "lastActiveDate", today_str)
+    setattr(current_user, "longestStreak", max(longest, cur_streak))
+    setattr(current_user, "totalQuestionsSolved", q_solved + 1)
 
     db.commit()
-    return {"message": "Attempt logged successfully", "streak": current_user.streak}
+    return {"message": "Attempt logged successfully", "streak": int(current_user.streak or 1)}
 
 
 @router.post("/sync-stats")
@@ -124,23 +134,28 @@ def sync_user_stats(
     db: Session = Depends(get_db)
 ):
     """Safely synchronizes and preserves client-side telemetry across app updates and redeploys."""
-    if payload.streak and payload.streak > (current_user.streak or 0):
-        current_user.streak = payload.streak
-    if payload.longestStreak and payload.longestStreak > (current_user.longestStreak or 0):
-        current_user.longestStreak = payload.longestStreak
-    elif payload.streak and payload.streak > (current_user.longestStreak or 0):
-        current_user.longestStreak = payload.streak
-    if payload.questionsSolved and payload.questionsSolved > (current_user.totalQuestionsSolved or 0):
-        current_user.totalQuestionsSolved = payload.questionsSolved
-    if payload.mockTestsCount and payload.mockTestsCount > (current_user.totalMockTests or 0):
-        current_user.totalMockTests = payload.mockTestsCount
+    cur_streak = int(current_user.streak or 0)
+    cur_longest = int(current_user.longestStreak or 0)
+    cur_q_solved = int(current_user.totalQuestionsSolved or 0)
+    cur_mock_tests = int(current_user.totalMockTests or 0)
+
+    if payload.streak and payload.streak > cur_streak:
+        setattr(current_user, "streak", int(payload.streak))
+    if payload.longestStreak and payload.longestStreak > cur_longest:
+        setattr(current_user, "longestStreak", int(payload.longestStreak))
+    elif payload.streak and payload.streak > cur_longest:
+        setattr(current_user, "longestStreak", int(payload.streak))
+    if payload.questionsSolved and payload.questionsSolved > cur_q_solved:
+        setattr(current_user, "totalQuestionsSolved", int(payload.questionsSolved))
+    if payload.mockTestsCount and payload.mockTestsCount > cur_mock_tests:
+        setattr(current_user, "totalMockTests", int(payload.mockTestsCount))
     if payload.lastActiveDate:
-        current_user.lastActiveDate = payload.lastActiveDate
+        setattr(current_user, "lastActiveDate", str(payload.lastActiveDate))
     db.commit()
     return {
         "message": "Stats synced successfully",
-        "streak": current_user.streak,
-        "longestStreak": current_user.longestStreak
+        "streak": int(current_user.streak or 1),
+        "longestStreak": int(current_user.longestStreak or 1)
     }
 
 
@@ -183,6 +198,7 @@ def get_user_performance(
     # 2. Study Streak Calculation Algorithm (Calendar-Aware & Persistent)
     ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
     today_ist = ist_now.date()
+    today = today_ist
     yesterday_ist = today_ist - timedelta(days=1)
     today_utc = datetime.now(timezone.utc).date()
     yesterday_utc = today_utc - timedelta(days=1)
@@ -224,18 +240,21 @@ def get_user_performance(
     # Persistent streak preservation:
     # Streak should NEVER reset to 1 on an app update or server restart!
     # Take the highest of calendar_streak, user.streak, or user.longestStreak
-    user_saved_streak = current_user.streak or 1
+    user_saved_streak = int(current_user.streak or 1)
     streak = max(calendar_streak, user_saved_streak)
 
     # Advance persistent streak if user active today following yesterday's activity
     if (today_ist in activity_dates or today_utc in activity_dates):
         if current_user.lastActiveDate == yesterday_ist.isoformat():
             streak = max(streak, user_saved_streak + 1)
-        current_user.lastActiveDate = today_ist.isoformat()
+        setattr(current_user, "lastActiveDate", today_ist.isoformat())
 
-    if streak > (current_user.streak or 0):
-        current_user.streak = streak
-        current_user.longestStreak = max(current_user.longestStreak or 1, streak)
+    cur_user_streak = int(current_user.streak or 0)
+    cur_user_longest = int(current_user.longestStreak or 1)
+
+    if streak > cur_user_streak:
+        setattr(current_user, "streak", streak)
+        setattr(current_user, "longestStreak", max(cur_user_longest, streak))
         try:
             db.commit()
         except Exception:
@@ -344,14 +363,14 @@ def get_user_performance(
         })
 
     return {
-        "streak": streak,
-        "longestStreak": current_user.longestStreak or streak,
-        "pyqsSolved": max(total_questions_solved, current_user.totalQuestionsSolved or 0),
-        "questionsSolved": max(total_questions_solved, current_user.totalQuestionsSolved or 0),
+        "streak": int(streak),
+        "longestStreak": int(current_user.longestStreak or streak),
+        "pyqsSolved": max(int(total_questions_solved), int(current_user.totalQuestionsSolved or 0)),
+        "questionsSolved": max(int(total_questions_solved), int(current_user.totalQuestionsSolved or 0)),
         "accuracy": overall_accuracy,
         "averageAccuracy": overall_accuracy,
-        "totalTests": max(len(scores), current_user.totalMockTests or 0),
-        "mockTestsCount": max(len(scores), current_user.totalMockTests or 0),
+        "totalTests": max(len(scores), int(current_user.totalMockTests or 0)),
+        "mockTestsCount": max(len(scores), int(current_user.totalMockTests or 0)),
         "queriesUsed": queries_used_today,
         "totalScore": sum(s.score for s in scores),
         "subjectBreakdown": breakdown,

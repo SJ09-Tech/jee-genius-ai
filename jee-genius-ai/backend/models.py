@@ -12,6 +12,7 @@ FOUNDER'S GUIDE TO THIS FILE:
 """
 
 import uuid
+from typing import Any
 from sqlalchemy import Column, String, Boolean, DateTime, Integer, Float, Text, ForeignKey, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -33,25 +34,25 @@ def generate_uuid() -> str:
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(String, primary_key=True, default=generate_uuid)
-    name = Column(String, nullable=False)
-    email = Column(String, unique=True, nullable=False, index=True)
-    passwordHash = Column(String, nullable=False)
+    id: Any = Column(String, primary_key=True, default=generate_uuid)
+    name: Any = Column(String, nullable=False)
+    email: Any = Column(String, unique=True, nullable=False, index=True)
+    passwordHash: Any = Column(String, nullable=False)
     
     # Subscription & Role Management:
     # 'plan' can be:
     # - 'free': 10 free AI queries per day + basic mock tests
     # - 'pro': Unlimited AI + deep solutions (₹499/mo)
     # - 'annual': Full 1-Year Ultra access (₹1,999/yr)
-    plan = Column(String, default="free", index=True)
-    isAdmin = Column(Boolean, default=False) # If True, can access the secret Admin Panel (/admin)
-    parentalConsent = Column(Boolean, default=True) # Compliance verification for under-18 students
-    streak = Column(Integer, default=1)
-    longestStreak = Column(Integer, default=1)
-    lastActiveDate = Column(String, nullable=True) # e.g. "2026-09-26"
-    totalQuestionsSolved = Column(Integer, default=0)
-    totalMockTests = Column(Integer, default=0)
-    createdAt = Column(DateTime, server_default=func.now())
+    plan: Any = Column(String, default="free", index=True)
+    isAdmin: Any = Column(Boolean, default=False) # If True, can access the secret Admin Panel (/admin)
+    parentalConsent: Any = Column(Boolean, default=True) # Compliance verification for under-18 students
+    streak: Any = Column(Integer, default=1)
+    longestStreak: Any = Column(Integer, default=1)
+    lastActiveDate: Any = Column(String, nullable=True) # e.g. "2026-09-26"
+    totalQuestionsSolved: Any = Column(Integer, default=0)
+    totalMockTests: Any = Column(Integer, default=0)
+    createdAt: Any = Column(DateTime, server_default=func.now())
     
     # Relationships:
     # Connects this user to all their mock tests, notes, and invoices.
