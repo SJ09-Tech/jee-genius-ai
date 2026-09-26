@@ -78,6 +78,7 @@ graph TD
 * [x] **Offline Mock Test Fallback Bank:** Curated Physics, Chemistry, and Mathematics question bank ensures 100% reliable test generation without error modals.
 * [x] **Free Knowledge Cache Shield:** Step 0 cache check allows unlimited, instant viewing of pre-seeded formulas, notes, and mind maps without consuming daily AI query limits.
 * [x] **1-Click Viral Study Group Sharing:** Integrated WhatsApp, Telegram, X, and native OS share sheets on Formula Sheets, Mind Maps, Short Notes, PYQ Analysis, Study Planner, and Mock Test "Challenge a Friend" scorecards.
+* [x] **Automated Mistake Notebook (Error Copy):** Auto-captures incorrect questions from Mock Tests & PYQs with interactive re-attempt mechanics, AI trap diagnosis, chapter filters, and edge-to-edge dark PDF export.
 
 ---
 
