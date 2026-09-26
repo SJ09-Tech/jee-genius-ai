@@ -296,31 +296,7 @@ async def generate_ai_response(
     req_type = payload.type or payload.mode or "general"
     clean_prompt = payload.prompt.strip()
     
-    # ── Track User AI Query in Query Logs ──────────────────────────────────
-    try:
-        query_log = AIQueryLog(userId=current_user.id, mode=req_type)
-        db.add(query_log)
-        db.commit()
-    except Exception as log_err:
-        db.rollback()
-
-    today_start = datetime.now(timezone.utc).replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
-    queries_used_today = db.query(AIQueryLog).filter(
-        AIQueryLog.userId == current_user.id,
-        AIQueryLog.createdAt >= today_start
-    ).count()
-
-    # ── 0. ENFORCE 5 FREE DAILY QUERIES LIMIT ────────────────────────────────
-    user_plan = getattr(current_user, "plan", "free")
-    is_admin = getattr(current_user, "isAdmin", False)
-    is_paid = is_admin or user_plan in ("pro", "annual")
-    if not is_paid and queries_used_today > 5:
-        raise HTTPException(
-            status_code=403,
-            detail="Daily limit of 5 free AI queries reached. Please upgrade to Pro (₹199/mo) for unlimited 24/7 access."
-        )
-
-    # ── 1. GLOBAL CACHE CHECK (Zero Cost Fast Path) ──────────────────────────
+    # ── 0. GLOBAL CACHE CHECK (Zero Cost Fast Path: Free & Instant for All Users) ──
     cache_key_raw = f"{req_type}:{clean_prompt.lower()}"
     query_hash = hashlib.sha256(cache_key_raw.encode("utf-8")).hexdigest()
     
@@ -341,16 +317,42 @@ async def generate_ai_response(
 
             if not is_stale:
                 cached_entry.hit_count = (cached_entry.hit_count or 1) + 1
-                db.commit()
+                try:
+                    db.commit()
+                except Exception:
+                    db.rollback()
                 return {
                     "response": cached_entry.response,
                     "text": cached_entry.response,
                     "cached": True,
-                    "hits": cached_entry.hit_count,
-                    "queriesUsed": queries_used_today
+                    "hits": cached_entry.hit_count
                 }
     except Exception as cache_err:
         print("Cache lookup warning (proceeding to generator):", cache_err)
+
+    # ── 1. LIVE QUERY LIMIT CHECK (Only for actual live Gemini calls) ────────
+    today_start = datetime.now(timezone.utc).replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
+    queries_used_today = db.query(AIQueryLog).filter(
+        AIQueryLog.userId == current_user.id,
+        AIQueryLog.createdAt >= today_start
+    ).count()
+
+    user_plan = getattr(current_user, "plan", "free")
+    is_admin = getattr(current_user, "isAdmin", False)
+    is_paid = is_admin or user_plan in ("pro", "annual")
+    if not is_paid and queries_used_today >= 5:
+        raise HTTPException(
+            status_code=403,
+            detail="Daily limit of 5 free AI queries reached. Please upgrade to Pro (₹199/mo) for unlimited 24/7 access."
+        )
+
+    # ── Track User AI Query in Query Logs (Only for Live Generation) ─────────
+    try:
+        query_log = AIQueryLog(userId=current_user.id, mode=req_type)
+        db.add(query_log)
+        db.commit()
+    except Exception as log_err:
+        db.rollback()
 
     # ── 2. LIVE AI GENERATION (Cache Miss) ───────────────────────────────────
     user_plan = getattr(current_user, "plan", "free")

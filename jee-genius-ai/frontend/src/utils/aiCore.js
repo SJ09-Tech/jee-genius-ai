@@ -13,6 +13,7 @@
  */
 
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from './apiConfig'
+import { getFallbackMockQuestions } from './mockQuestionsBank'
 
 // -------------------------------------------------------------------------------
 // 1. SUBSCRIPTION PLANS & DAILY QUOTAS (The Freemium Engine)
@@ -414,13 +415,19 @@ CRITICAL RULES:
 - Ensure questions match the exact syllabus and pattern of this exam.
 - When using mathematical formulas or LaTeX inside strings, double-escape all backslashes (e.g. \\\\vec, \\\\frac, \\\\sqrt, \\\\theta).
 - Return ONLY the JSON object.`
-  incrementCount()
-  const raw = await callSJTechCore(prompt, 'mock', context)
-  const parsed = safeJsonParse(raw)
-  if (!parsed || !parsed.questions || !parsed.questions.length) {
-    throw new Error('Could not parse mock questions from response')
+  try {
+    const raw = await callSJTechCore(prompt, 'mock', context)
+    const parsed = safeJsonParse(raw)
+    if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+      incrementCount()
+      return parsed
+    }
+  } catch (err) {
+    console.warn('[Mock Generation] Live AI generation failed or limit reached, using authentic offline bank:', err)
   }
-  return parsed
+
+  // Resilient fallback to curated authentic JEE question bank
+  return getFallbackMockQuestions(subject, count)
 }
 
 /**
