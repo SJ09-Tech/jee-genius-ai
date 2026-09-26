@@ -88,8 +88,23 @@ graph TD
 * Frontend compilation check: `npm run build` in `frontend/` (Verified: 0 errors).
 * Database connectivity check: `python -c "from database import engine; print(engine.url)"` in `backend/`.
 
+### Feature Release Log
+* **Milestone 1 — Viral Study Group Sharing**: 1-click WhatsApp, Telegram, X, and Web Share API integrations across all study assets (Formula Sheets, Mind Maps, Short Notes, PYQ Analyzer, Study Planner, Mock Test "Challenge a Friend", and TopBar).
+* **Milestone 2 — Dedicated Mistake Notebook (Error Log Hub)**: Auto-records incorrect attempts from mock tests and practice windows; interactive re-attempts with immediate answer validation; "Explain My Trap" AI Tutor integration; edge-to-edge dark PDF export with KaTeX LaTeX formulas.
+* **Milestone 3 — Full 3-Hour NTA CBT Simulated Paper**:
+  * Authentic NTA testing interface with exact 5-state question palette: Green (Answered), Red (Not Answered), Slate (Not Visited), Purple (Marked for Review), Purple with Green dot (Answered & Marked for Review).
+  * Sectional switching tabs: Physics, Chemistry, Mathematics with live counts.
+  * Section A (Single Choice MCQs) and Section B (Numerical Value Questions with on-screen virtual keypad).
+  * Official action controls: Save & Next, Save & Mark for Review, Clear Response, Mark for Review & Next, Previous, Next.
+  * Full submission confirmation dialog with sectional breakdown.
+  * Calibrated NTA Percentile & All India Rank (AIR) bracket prediction.
+  * Seamless auto-sync of incorrect questions to the student's Mistake Notebook.
+  * Edge-to-edge dark PDF export with watermarks and zero white margins.
+
 ### Manual User Verification
 1. Log in on `jee-genius-ai.vercel.app` with student or admin account.
 2. Verify that formula sheets and mind maps load instantly from cache.
 3. Verify that free accounts receive one-sentence answers and upgrade prompts for detailed derivations.
 4. Verify that Razorpay modal opens with the correct pricing upon clicking "Upgrade".
+5. Verify Full 3-Hour NTA CBT Simulation, live 5-state question palette, and auto-sync to Mistake Notebook.
+
