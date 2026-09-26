@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import PremiumGate from '../components/PremiumGate'
 import { useApp } from '../App'
 import { canQuery } from '../utils/aiCore'
-import { downloadTextAsPDF } from '../utils/pdfExport'
+import { downloadElementAsPDF } from '../utils/pdfExport'
 import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, Calendar, Download, RefreshCw, Target, Clock, Zap } from 'lucide-react'
@@ -342,7 +342,7 @@ Generate a structured 4-week study plan tailored for ${examConfig?.name}:
                 <span className="badge badge-physics">Study Plan</span>
                 <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{examTarget} — 4-Week AI Roadmap</span>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="no-pdf" style={{ display: 'flex', gap: '0.5rem' }}>
                 <button className="btn btn-ghost btn-sm" onClick={generatePlan}><RefreshCw size={13} /> Regenerate</button>
                 <button className="btn btn-primary btn-sm" onClick={download}><Download size={13} /> Download PDF</button>
               </div>

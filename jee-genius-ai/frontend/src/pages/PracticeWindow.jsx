@@ -170,7 +170,7 @@ export default function PracticeWindow() {
       <div className="page-body" style={{ maxWidth: 900 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
           <div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>JEE Mains {year}</div>
+            <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{examConfig?.name || 'JEE Main'} {year}</div>
             <h2 style={{ fontFamily: 'Space Grotesk', fontSize: '1.5rem', fontWeight: 800 }}>
               {subject} <span className="gradient-text">PYQ Practice</span>
             </h2>

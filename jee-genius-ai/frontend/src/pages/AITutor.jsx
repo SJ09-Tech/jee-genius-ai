@@ -214,7 +214,7 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
           <div style={{ textAlign: 'center', padding: '1rem', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--radius)' }}>
             <Lock size={18} style={{ color: 'var(--danger)', marginBottom: '0.4rem' }} />
             <div style={{ fontSize: '0.88rem', color: 'var(--danger)', fontWeight: 600, marginBottom: '0.6rem' }}>Daily limit reached. Upgrade for unlimited AI access.</div>
-            <button className="btn btn-primary btn-sm" onClick={() => navigate('settings')}>Upgrade to Pro — ₹299/month</button>
+            <button className="btn btn-primary btn-sm" onClick={() => navigate('settings')}>Upgrade to Pro — ₹199/month</button>
           </div>
         ) : (
           <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-end' }}>

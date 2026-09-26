@@ -243,7 +243,7 @@ export default function PYQAnalyzer() {
                 <span className={`badge ${subject === 'Physics' ? 'badge-physics' : subject === 'Chemistry' ? 'badge-chemistry' : 'badge-maths'}`}>{subject}</span>
                 <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{chapter} — PYQ Pattern Analysis</span>
               </div>
-              <button className="btn btn-primary btn-sm" onClick={download}><Download size={14} /> Download PDF</button>
+              <button className="btn btn-primary btn-sm no-pdf" onClick={download}><Download size={14} /> Download PDF</button>
             </div>
           </div>
 
