@@ -8,6 +8,7 @@ import toast from 'react-hot-toast'
 import { Download, Zap, BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
+import { ShareButton } from '../components/ShareModal'
 
 const COLORS = {
   Physics: '#3b82f6',
@@ -243,7 +244,15 @@ export default function PYQAnalyzer() {
                 <span className={`badge ${subject === 'Physics' ? 'badge-physics' : subject === 'Chemistry' ? 'badge-chemistry' : 'badge-maths'}`}>{subject}</span>
                 <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{chapter} — PYQ Pattern Analysis</span>
               </div>
-              <button className="btn btn-primary btn-sm no-pdf" onClick={download}><Download size={14} /> Download PDF</button>
+              <div className="no-pdf" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <ShareButton 
+                  title={`${chapter} — PYQ Pattern Analysis`}
+                  subject={subject}
+                  chapter={chapter}
+                  examName={examConfig?.name}
+                />
+                <button className="btn btn-primary btn-sm" onClick={download}><Download size={14} /> Download PDF</button>
+              </div>
             </div>
           </div>
 

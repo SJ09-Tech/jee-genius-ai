@@ -6,6 +6,7 @@ import { downloadElementAsPDF } from '../utils/pdfExport'
 import QueryLimitBanner from '../components/QueryLimitBanner'
 import toast from 'react-hot-toast'
 import { Zap, GitBranch, RefreshCw, Download } from 'lucide-react'
+import { ShareButton } from '../components/ShareModal'
 
 import { InlineMathText } from '../components/MathRenderer'
 import { EXAM_SYLLABUS } from '../utils/chapters'
@@ -184,6 +185,12 @@ export default function MindMap() {
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>• Visual Mind Map</span>
                 </div>
                 <div className="no-pdf" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <ShareButton 
+                    title={`${topic} — Visual Mind Map`}
+                    text={`🧠 Visualizing ${topic} for ${examConfig?.name} in 1 diagram! Check out this interactive concept tree on JEE Genius AI:`}
+                    chapter={topic}
+                    examName={examConfig?.name}
+                  />
                   <button className="btn btn-secondary btn-sm" onClick={() => generate(topic)}>
                     <RefreshCw size={14} /> Regenerate
                   </button>

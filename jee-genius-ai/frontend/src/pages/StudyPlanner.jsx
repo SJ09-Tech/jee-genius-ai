@@ -8,6 +8,7 @@ import toast from 'react-hot-toast'
 import { Brain, Calendar, Download, RefreshCw, Target, Clock, Zap } from 'lucide-react'
 import { getSubjectsForExam, EXAMS_CONFIG } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
+import { ShareButton } from '../components/ShareModal'
 
 const PREP_LEVELS = ['Beginner (Just started)', 'Intermediate (50% syllabus done)', 'Advanced (80%+ done)', 'Revision mode (Exam in <30 days)']
 const FOCUS_HOURS = ['2-3 hours/day', '4-5 hours/day', '6-8 hours/day', '8+ hours/day']
@@ -342,7 +343,12 @@ Generate a structured 4-week study plan tailored for ${examConfig?.name}:
                 <span className="badge badge-physics">Study Plan</span>
                 <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{examTarget} — 4-Week AI Roadmap</span>
               </div>
-              <div className="no-pdf" style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="no-pdf" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <ShareButton 
+                  title={`${examTarget} — Study Plan`}
+                  text={`📅 Built my personalized 4-week ${examTarget} study plan on JEE Genius AI! Generate your custom roadmap for free:`}
+                  examName={examConfig?.name}
+                />
                 <button className="btn btn-ghost btn-sm" onClick={generatePlan}><RefreshCw size={13} /> Regenerate</button>
                 <button className="btn btn-primary btn-sm" onClick={download}><Download size={13} /> Download PDF</button>
               </div>

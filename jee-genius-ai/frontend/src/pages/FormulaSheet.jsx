@@ -8,6 +8,7 @@ import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Download, Zap, Lock } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
+import { ShareButton } from '../components/ShareModal'
 
 const COLORS = {
   Physics: '#3b82f6',
@@ -143,9 +144,17 @@ export default function FormulaSheet() {
               <span className={`badge ${subject === 'Physics' ? 'badge-physics' : subject === 'Chemistry' ? 'badge-chemistry' : 'badge-maths'}`}>{subject}</span>
               <span style={{ fontWeight: 700 }}>{chapter}</span>
             </div>
-            <button className="btn btn-primary btn-sm" onClick={download}>
-              {plan === 'free' ? <><Lock size={13} /> Pro Only</> : <><Download size={13} /> Download PDF</>}
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <ShareButton 
+                title={`${chapter} — Formula Sheet`}
+                subject={subject}
+                chapter={chapter}
+                examName={examConfig?.name}
+              />
+              <button className="btn btn-primary btn-sm" onClick={download}>
+                {plan === 'free' ? <><Lock size={13} /> Pro Only</> : <><Download size={13} /> Download PDF</>}
+              </button>
+            </div>
           </div>
           <div id="formula-export-card" className="card" style={{ padding: '2rem', position: 'relative' }}>
             {/* Branded Header for PDF Export */}

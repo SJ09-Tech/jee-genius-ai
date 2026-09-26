@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { Zap, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Bookmark, BookmarkCheck, Lock } from 'lucide-react'
 import { getSubjectsForExam, getChaptersForSubject } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
+import { ShareButton } from '../components/ShareModal'
 
 const COLORS = {
   Physics: '#3b82f6',
@@ -579,11 +580,24 @@ export default function MockTest() {
             </div>
           ))}
         </div>
-        <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <ShareButton 
+            variant="primary"
+            size="sm"
+            label="Challenge a Friend"
+            scoreData={{
+              scored,
+              total: max,
+              accuracy: pct,
+              subject,
+              chapter: chapters.length > 0 ? chapters.join(', ') : 'Full Syllabus'
+            }}
+            examName={examConfig?.name}
+          />
           <button className="btn btn-secondary btn-sm" onClick={() => navigate('analytics')} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
             📈 View in Analytics
           </button>
-          <button className="btn btn-primary btn-sm" onClick={() => { setStep('setup'); setScoreSaved(false); setSavingScore(false); }}>
+          <button className="btn btn-secondary btn-sm" onClick={() => { setStep('setup'); setScoreSaved(false); setSavingScore(false); }}>
             <RefreshCw size={14} /> New Test
           </button>
         </div>

@@ -2,6 +2,7 @@ import { useApp } from '../App'
 import { Menu, Bell, Search, Zap, X, MessageSquare, Send } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
+import { ShareButton } from './ShareModal'
 
 import { API_BASE_URL as API, getAuthToken as token } from '../utils/apiConfig'
 
@@ -210,6 +211,14 @@ export default function TopBar({ onMenuClick }) {
             Free Plan
           </div>
         )}
+        <ShareButton 
+          variant="ghost" 
+          size="sm" 
+          label="Share" 
+          className="topbar-hide-mobile" 
+          examName={examConfig?.name}
+          style={{ marginRight: '0.25rem' }} 
+        />
         <button className="btn btn-secondary btn-sm topbar-hide-mobile" onClick={() => setShowFeedback(true)} style={{ marginRight: '0.5rem' }}>
           <MessageSquare size={14} /> Feedback
         </button>
