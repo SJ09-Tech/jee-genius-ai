@@ -98,7 +98,6 @@ const PAGES = {
 
 export default function App() {
   // ── Short-term memory (State Variables) ──────────────────────────────────────
-  const [page, setPage] = useState('landing')          // Which screen is currently open?
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem('jg_user')
@@ -109,6 +108,19 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     return !!(getAuthToken() && localStorage.getItem('jg_user'))
   })
+
+  // Which screen is currently open? If logged in, NEVER default to 'landing'
+  const [page, setPage] = useState(() => {
+    const hasAuth = !!(getAuthToken() && localStorage.getItem('jg_user'))
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace(/^#\/?/, '').trim()
+      if (hash && PAGES[hash] && hash !== 'landing') return hash
+      const savedPage = localStorage.getItem('jg_last_page')
+      if (hasAuth && savedPage && PAGES[savedPage] && savedPage !== 'landing') return savedPage
+    }
+    return hasAuth ? 'dashboard' : 'landing'
+  })
+
   const [sidebarOpen, setSidebarOpen] = useState(false)// Is the mobile drawer open?
   const [needsOnboarding, setNeedsOnboarding] = useState(false) // First-time user setup?
   const [isInitializing, setIsInitializing] = useState(() => !localStorage.getItem('jg_user'))    // Checking saved login on boot?
@@ -134,6 +146,18 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', validTheme)
   }, [selectedExam])
 
+  // Sync page state when user uses browser back/forward buttons
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace(/^#\/?/, '').trim()
+      if (hash && PAGES[hash]) {
+        setPage(hash)
+      }
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
   // -----------------------------------------------------------------------------
   // 3. AUTOMATIC LOGIN VERIFICATION (Checking the VIP Wristband)
   // -----------------------------------------------------------------------------
@@ -152,8 +176,10 @@ export default function App() {
             // Token is explicitly expired or invalid
             localStorage.removeItem('sjtech_token')
             localStorage.removeItem('jg_user')
+            localStorage.removeItem('jg_last_page')
             setUser(null)
             setIsLoggedIn(false)
+            setPage('landing')
             return
           }
           if (res.ok) {
@@ -162,9 +188,10 @@ export default function App() {
               setUser(data.user)
               setIsLoggedIn(true)
               localStorage.setItem('jg_user', JSON.stringify(data.user))
-              const hasOnboarded = !!localStorage.getItem('jg_onboarding')
+              const hasOnboarded = !!(localStorage.getItem('jg_onboarding') || data.user.hasOnboarded || data.user.isAdmin)
               setNeedsOnboarding(!hasOnboarded)
-              if (hasOnboarded && page === 'landing') setPage('dashboard')
+              // Ensure authenticated user is always on a dashboard or content page, never landing
+              setPage(prev => (prev === 'landing' ? 'dashboard' : prev))
             }
           }
         })
@@ -179,7 +206,15 @@ export default function App() {
   }, [])
 
   // ── Navigation helpers ───────────────────────────────────────────────────────
-  const navigate = (p) => { setPage(p); setSidebarOpen(false) }
+  const navigate = (p) => {
+    const target = (isLoggedIn && p === 'landing') ? 'dashboard' : p
+    setPage(target)
+    setSidebarOpen(false)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('jg_last_page', target)
+      window.location.hash = target
+    }
+  }
 
   const login = (userData) => {
     setUser(userData)
@@ -187,7 +222,7 @@ export default function App() {
     if (userData) {
       localStorage.setItem('jg_user', JSON.stringify(userData))
     }
-    const hasOnboarded = !!localStorage.getItem('jg_onboarding')
+    const hasOnboarded = !!(localStorage.getItem('jg_onboarding') || userData?.hasOnboarded || userData?.isAdmin)
     if (!hasOnboarded) {
       setNeedsOnboarding(true)
     } else {
@@ -201,7 +236,11 @@ export default function App() {
     setNeedsOnboarding(false)
     localStorage.removeItem('sjtech_token')
     localStorage.removeItem('jg_user')
-    navigate('landing')
+    localStorage.removeItem('jg_last_page')
+    if (typeof window !== 'undefined') {
+      window.location.hash = ''
+    }
+    setPage('landing')
   }
 
   const upgradeToPro = () => {
@@ -217,7 +256,10 @@ export default function App() {
   }
 
   // ── Determine which screen component to display ─────────────────────────────
-  let PageComponent = PAGES[page] || (isLoggedIn ? Dashboard : Landing)
+  // Critical Guard: If user is logged in, never display Landing page inside authenticated wrapper!
+  let PageComponent = (isLoggedIn && page === 'landing')
+    ? Dashboard
+    : (PAGES[page] || (isLoggedIn ? Dashboard : Landing))
   
   // Security guard for the Founder's Admin Panel:
   // If a student tries to open '/admin-kb' without isAdmin: true, show Unauthorized!

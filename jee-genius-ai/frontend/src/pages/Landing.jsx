@@ -49,7 +49,7 @@ const plans = [
 ]
 
 export default function Landing() {
-  const { login } = useApp()
+  const { login, isLoggedIn, navigate } = useApp()
   const [showAuth, setShowAuth] = useState(false)
   const [authMode, setAuthMode] = useState('signup') // 'signup' | 'login' | 'forgot' | 'reset'
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', newPassword: '' })
@@ -190,8 +190,16 @@ export default function Landing() {
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
           <a href="#features" className="btn btn-ghost landing-nav-links" style={{ fontSize: '0.85rem' }}>Features</a>
           <a href="#pricing" className="btn btn-ghost landing-nav-links" style={{ fontSize: '0.85rem' }}>Pricing</a>
-          <button className="btn btn-secondary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('login') }}>Log in</button>
-          <button className="btn btn-primary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('signup') }}>Get Started →</button>
+          {isLoggedIn ? (
+            <button className="btn btn-primary btn-sm" onClick={() => navigate('dashboard')}>
+              Go to Dashboard →
+            </button>
+          ) : (
+            <>
+              <button className="btn btn-secondary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('login') }}>Log in</button>
+              <button className="btn btn-primary btn-sm" onClick={() => { setShowAuth(true); setAuthMode('signup') }}>Get Started →</button>
+            </>
+          )}
         </div>
       </nav>
 
@@ -209,16 +217,28 @@ export default function Landing() {
           predicts questions, and creates personalized study tools — all in one place.
         </p>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button
-            className="btn btn-primary btn-lg"
-            onClick={() => { setShowAuth(true); setAuthMode('signup') }}
-            style={{ animation: 'pulse-glow 2s infinite' }}
-          >
-            <Zap size={18} /> Start Free — No Credit Card
-          </button>
-          <button className="btn btn-secondary btn-lg" onClick={() => { setShowAuth(true); setAuthMode('login') }}>
-            Log In →
-          </button>
+          {isLoggedIn ? (
+            <button
+              className="btn btn-primary btn-lg"
+              onClick={() => navigate('dashboard')}
+              style={{ animation: 'pulse-glow 2s infinite', gap: '0.5rem' }}
+            >
+              <Zap size={18} /> Open My Dashboard →
+            </button>
+          ) : (
+            <>
+              <button
+                className="btn btn-primary btn-lg"
+                onClick={() => { setShowAuth(true); setAuthMode('signup') }}
+                style={{ animation: 'pulse-glow 2s infinite' }}
+              >
+                <Zap size={18} /> Start Free — No Credit Card
+              </button>
+              <button className="btn btn-secondary btn-lg" onClick={() => { setShowAuth(true); setAuthMode('login') }}>
+                Log In →
+              </button>
+            </>
+          )}
         </div>
 
         {/* Stats */}
