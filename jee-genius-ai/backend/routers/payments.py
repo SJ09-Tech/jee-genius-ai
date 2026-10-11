@@ -81,28 +81,26 @@ def verify_payment(
     db: Session = Depends(get_db)
 ):
     """Verifies payment signature, upgrades the student's plan in DB, and generates a GST tax invoice."""
-    # Cryptographic signature validation for Live/Real mode:
+    # Strict Cryptographic Signature Validation (PCI-DSS & Razorpay Standard)
     sig: str = payload.razorpay_signature or ""
     order_id: str = payload.razorpay_order_id or ""
     secret: str = RAZORPAY_KEY_SECRET or ""
 
-    is_live_key = bool(
-        secret 
-        and not secret.startswith("rzp_secret_placeholder")
-        and sig 
-        and not sig.startswith("mock_sig")
-        and order_id 
-        and not order_id.startswith("order_dev_mock")
-    )
-    if is_live_key:
-        msg = f"{order_id}|{payload.razorpay_payment_id}"
-        expected_sig = hmac.new(
-            secret.encode("utf-8"),
-            msg.encode("utf-8"),
-            hashlib.sha256
-        ).hexdigest()
-        if expected_sig != sig:
-            raise HTTPException(status_code=400, detail="Invalid payment signature from Razorpay.")
+    if not sig or not order_id or not payload.razorpay_payment_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Cryptographic verification failed: Missing required Razorpay signature, payment ID, or order ID."
+        )
+
+    msg = f"{order_id}|{payload.razorpay_payment_id}"
+    expected_sig = hmac.new(
+        secret.encode("utf-8"),
+        msg.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(expected_sig, sig):
+        raise HTTPException(status_code=400, detail="Cryptographic verification failed: Invalid Razorpay payment signature.")
 
     # Upgrade user to requested plan
     setattr(current_user, "plan", payload.plan or "pro")

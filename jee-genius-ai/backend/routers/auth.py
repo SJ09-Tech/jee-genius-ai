@@ -14,10 +14,26 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 from sqlalchemy import func
 
+import time
+from collections import defaultdict
+
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # Token lasts 30 days for better student UX
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 import random
+
+# In-memory sliding window rate limiter
+RATE_LIMIT_STORE = defaultdict(list)
+
+def enforce_rate_limit(key: str, max_attempts: int = 5, window_seconds: int = 60):
+    now = time.time()
+    RATE_LIMIT_STORE[key] = [t for t in RATE_LIMIT_STORE[key] if now - t < window_seconds]
+    if len(RATE_LIMIT_STORE[key]) >= max_attempts:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts. Security policy requires you to wait before trying again."
+        )
+    RATE_LIMIT_STORE[key].append(now)
 
 # -----------------------------------------------------------------------------
 # PYDANTIC SCHEMAS
@@ -38,6 +54,8 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
     new_password: str
+    resetToken: Optional[str] = None
+    otp: Optional[str] = None
 
 class SendOTPRequest(BaseModel):
     email: EmailStr
@@ -125,6 +143,8 @@ def register_or_signup(user_data: UserCreate, db: Session = Depends(get_db)):
 @router.post("/login")
 def login(user_data: UserLogin, db: Session = Depends(get_db)):
     clean_email = user_data.email.strip().lower()
+    enforce_rate_limit(f"login:{clean_email}", max_attempts=8, window_seconds=60)
+
     user = db.query(User).filter(func.lower(User.email) == clean_email).first()
     if not user:
         raise HTTPException(status_code=400, detail="No account found with this email. Please sign up first.")
@@ -141,13 +161,16 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
 @router.post("/forgot-password")
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     clean_email = payload.email.strip().lower()
+    enforce_rate_limit(f"forgot:{clean_email}", max_attempts=4, window_seconds=300)
+
     user = db.query(User).filter(func.lower(User.email) == clean_email).first()
     if not user:
         # Don't leak user existence in generic recovery, but provide helpful feedback
         raise HTTPException(status_code=404, detail="No account found with this email address.")
     
-    # In self-contained mode, generate a temporary reset token
-    reset_token = create_access_token(data={"sub": user.id, "purpose": "reset"})
+    # In self-contained mode, generate a temporary reset token (TTL: 15 minutes)
+    reset_expire = datetime.now(timezone.utc) + timedelta(minutes=15)
+    reset_token = jwt.encode({"sub": user.id, "purpose": "reset", "exp": reset_expire}, JWT_SECRET, algorithm=ALGORITHM)
     return {
         "message": "Password reset instructions generated.",
         "resetToken": reset_token,
@@ -158,12 +181,37 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
 @router.post("/reset-password")
 def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
     clean_email = payload.email.strip().lower()
+    enforce_rate_limit(f"reset:{clean_email}", max_attempts=4, window_seconds=300)
+
     if len(payload.new_password) < 6:
         raise HTTPException(status_code=400, detail="New password must be at least 6 characters")
         
     user = db.query(User).filter(func.lower(User.email) == clean_email).first()
     if not user:
         raise HTTPException(status_code=404, detail="User account not found")
+
+    # Cryptographic proof verification: Must provide valid resetToken OR verified OTP
+    token_verified = False
+    if payload.resetToken:
+        try:
+            payload_data = jwt.decode(payload.resetToken, JWT_SECRET, algorithms=[ALGORITHM])
+            if payload_data.get("sub") == user.id and payload_data.get("purpose") == "reset":
+                token_verified = True
+        except Exception:
+            token_verified = False
+
+    if not token_verified and payload.otp:
+        cached = OTP_CACHE.get(clean_email)
+        if cached and cached.get("otp") == payload.otp.strip():
+            if datetime.now(timezone.utc) <= cached.get("expires_at"):
+                token_verified = True
+                del OTP_CACHE[clean_email]
+
+    if not token_verified:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization failed: A valid, verified reset token or OTP is required to reset your password."
+        )
         
     user.passwordHash = get_password_hash(payload.new_password)
     db.commit()
@@ -186,6 +234,7 @@ def send_otp(payload: SendOTPRequest):
     Generates a 6-digit numeric OTP with 10-minute expiry for verification.
     """
     clean_email = payload.email.strip().lower()
+    enforce_rate_limit(f"otp:{clean_email}", max_attempts=4, window_seconds=300)
     otp_code = f"{random.randint(100000, 999999)}"
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
     

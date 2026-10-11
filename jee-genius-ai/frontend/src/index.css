@@ -467,7 +467,7 @@ textarea.input { resize: vertical; min-height: 100px; }
 .news-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 0.4rem; }
 
 /* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .sidebar { transform: translateX(-100%); }
   .sidebar.open { transform: translateX(0); }
   .main-content { 
@@ -837,7 +837,7 @@ textarea.input { resize: vertical; min-height: 100px; }
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .hamburger { display: flex; }
   .mobile-close-btn { display: flex; align-items: center; justify-content: center; }
   .mobile-bottom-nav { display: flex; }

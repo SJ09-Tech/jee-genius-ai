@@ -277,8 +277,10 @@ Organize all primary equations in a structured, readable Markdown table:
 
 MANDATORY FORMATTING:
 - Present all formula summaries, shortcuts, traps, and patterns in clean Markdown tables with pipe syntax (| Col 1 | Col 2 |).
-- Always leave an empty blank line before and after each table.
-- Wrap all equations in LaTeX $...$ or $$...$$.`
+- Always include the markdown table header separator row (e.g. |:---|:---|).
+- In tables, ALWAYS wrap equations in INLINE LaTeX $...$ (single dollar signs). NEVER use double dollar signs ($$) or newlines inside table cells.
+- Outside tables, wrap standalone display equations in $$...$$.
+- Always leave an empty blank line before and after each table.`
   incrementCount()
   return callSJTechCore(prompt, 'formula', context)
 }
@@ -314,8 +316,10 @@ Present core concepts in a structured Markdown table:
 
 MANDATORY FORMATTING:
 - Present all concept summaries, formula references, constants, traps, and morning revision points in clean Markdown tables (| ... | ... |).
-- Always leave an empty blank line before and after each table.
-- Wrap all mathematical expressions in LaTeX $...$ or $$...$$.`
+- Always include the markdown table header separator row (e.g. |:---|:---|).
+- In tables, ALWAYS wrap equations in INLINE LaTeX $...$ (single dollar signs). NEVER use double dollar signs ($$) or newlines inside table cells.
+- Outside tables, wrap standalone display equations in $$...$$.
+- Always leave an empty blank line before and after each table.`
   incrementCount()
   return callSJTechCore(prompt, 'notes', context)
 }

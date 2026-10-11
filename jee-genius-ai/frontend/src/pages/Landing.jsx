@@ -81,6 +81,9 @@ export default function Landing() {
         const data = await res.json()
         if (!res.ok) throw new Error(data.detail || data.error || 'Failed to verify email address')
         setResetSuccess('Account verified! Enter your new password below.')
+        if (data.resetToken) {
+          setForm(prev => ({ ...prev, resetToken: data.resetToken }))
+        }
         setAuthMode('reset')
       } catch (err) {
         setAuthError(err.message)
@@ -100,13 +103,17 @@ export default function Landing() {
         const res = await fetch(`${apiBase}/api/auth/reset-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, new_password: form.newPassword })
+          body: JSON.stringify({ 
+            email: cleanEmail, 
+            new_password: form.newPassword,
+            resetToken: form.resetToken || ''
+          })
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.detail || data.error || 'Failed to update password')
         toast.success('Password updated successfully! Please log in.')
         setAuthMode('login')
-        setForm(prev => ({ ...prev, password: '', newPassword: '' }))
+        setForm(prev => ({ ...prev, password: '', newPassword: '', resetToken: '' }))
       } catch (err) {
         setAuthError(err.message)
       } finally {

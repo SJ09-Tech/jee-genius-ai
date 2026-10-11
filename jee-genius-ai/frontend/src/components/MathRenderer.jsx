@@ -68,7 +68,21 @@ export function wrapBareLatex(str) {
 export function preprocessMath(content) {
   if (!content || typeof content !== 'string') return ''
 
-  let text = content
+  // 0. Protect markdown table rows!
+  // In Markdown tables, any newline (\n\n) immediately terminates and breaks the table.
+  // Convert any block math ($$ ... $$ or \[ ... \]) inside table rows (| ... |)
+  // to inline math ($ ... $) so each table row remains on a single line.
+  const lines = content.split('\n')
+  const safeLines = lines.map(line => {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      return line
+        .replace(/\\\[([\s\S]*?)\\\]/g, (m, f) => `$${f.trim()}$`)
+        .replace(/\$\$\s*([\s\S]*?)\s*\$\$/g, (m, f) => `$${f.trim()}$`)
+    }
+    return line
+  })
+  let text = safeLines.join('\n')
 
   // 1. Normalize LaTeX delimiters \[ \] -> $$ and \( \) -> $
   text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match, formula) => `\n\n$$\n${formula.trim()}\n$$\n\n`)
@@ -223,6 +237,7 @@ export default function MathRenderer({ content, subject = 'Physics', className =
           table: ({ children }) => (
             <div className="table-responsive-container" style={{
               overflowX: 'auto',
+              WebkitOverflowScrolling: 'touch',
               margin: '1.5rem 0',
               borderRadius: 10,
               border: '1px solid rgba(13, 148, 136, 0.3)',
@@ -231,6 +246,7 @@ export default function MathRenderer({ content, subject = 'Physics', className =
             }}>
               <table style={{
                 width: '100%',
+                minWidth: '550px',
                 borderCollapse: 'collapse',
                 fontSize: '0.88rem',
                 textAlign: 'left'

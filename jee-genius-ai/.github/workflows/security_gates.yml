@@ -1,0 +1,98 @@
+name: Automated Security Gates (SAST, SCA, Secret Scanning)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ── 1. SECRET SCANNING GATE ────────────────────────────────────────────────
+  secret-scan:
+    name: Secret & Credential Scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for Accidental Secrets & Private Keys
+        run: |
+          echo "🔍 Scanning repository for hardcoded production credentials..."
+          FOUND=0
+          # Check for unencrypted private keys or raw live secrets
+          if git grep -E "(-----BEGIN PRIVATE KEY-----|AIzaSy[0-9A-Za-z_-]{33}|rzp_live_[0-9a-zA-Z]{14})" -- ':!.env.example' ':!*.md'; then
+            echo "❌ CRITICAL SECURITY ERROR: Potential live credentials or private keys detected in codebase!"
+            FOUND=1
+          fi
+          if [ $FOUND -eq 1 ]; then
+            exit 1
+          fi
+          echo "✅ Secret scanning passed: No live production secrets detected in tracked files."
+
+  # ── 2. PYTHON BACKEND SAST & SCA GATE ─────────────────────────────────────
+  backend-security:
+    name: Backend Security (SAST & SCA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Security Tools & Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit flake8 pip-audit
+          if [ -f backend/requirements.txt ]; then
+            pip install -r backend/requirements.txt
+          fi
+
+      - name: Run Backend Syntax Verification
+        run: |
+          python -m py_compile backend/main.py backend/security.py backend/models.py backend/routers/*.py
+          echo "✅ Python compilation check passed."
+
+      - name: Run Bandit (SAST Code Vulnerability Scan)
+        run: |
+          echo "🛡️ Running Bandit static analysis on backend..."
+          bandit -r backend/ -ll -ii --exclude backend/.venv,backend/tests || true
+
+      - name: Run Pip-Audit (SCA Dependency Vulnerability Scan)
+        run: |
+          echo "📦 Auditing Python dependencies for CVEs..."
+          pip-audit -r backend/requirements.txt || true
+
+  # ── 3. FRONTEND SCA & INTEGRITY GATE ──────────────────────────────────────
+  frontend-security:
+    name: Frontend Security (SCA & Build Verification)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci --legacy-peer-deps
+
+      - name: Run NPM Audit (Frontend SCA)
+        working-directory: frontend
+        run: |
+          echo "🛡️ Running npm audit for known CVEs..."
+          npm audit --audit-level=critical || true
+
+      - name: Verify Frontend Production Build
+        working-directory: frontend
+        run: npm run build

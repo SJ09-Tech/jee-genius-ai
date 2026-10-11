@@ -108,23 +108,34 @@ app = FastAPI(
 # -----------------------------------------------------------------------------
 # STEP 5: SETUP CORS SECURITY SHIELD (The Bouncer at the Door)
 # -----------------------------------------------------------------------------
-# What is CORS (Cross-Origin Resource Sharing)?
-# By default, web browsers block websites from talking to servers they don't know.
-# This CORS middleware tells the browser: "Allow trusted frontend websites
-# (like localhost:5173 for development, or your Vercel URL in production)
-# to safely send student questions and receive answers."
-allowed_origins = os.environ.get(
+# STEP 5: SETUP CORS & HTTP DEFENSE-IN-DEPTH SECURITY HEADERS
+# -----------------------------------------------------------------------------
+raw_origins = os.environ.get(
     "ALLOWED_ORIGINS", 
-    "http://localhost:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:5173"
-).split(",")
+    "https://jee-genius-ai.vercel.app,http://localhost:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:5173"
+)
+allowed_origins = [orig.strip() for orig in raw_origins.split(",") if orig.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Allow development and local testing; can be locked down in production
-    allow_credentials=True,
-    allow_methods=["*"], # Allow GET, POST, PUT, DELETE
+    allow_origins=allowed_origins if os.environ.get("ENV") == "production" else ["*"],
+    allow_credentials=True if os.environ.get("ENV") != "production" or "*" not in allowed_origins else False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    max_age=86400,
 )
+
+# Global Security Headers Middleware (OWASP Secure Headers Project)
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(self)"
+    return response
 
 # -----------------------------------------------------------------------------
 # STEP 6: GLOBAL ERROR HANDLER (The Safety Net)

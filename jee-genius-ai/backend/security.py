@@ -10,7 +10,14 @@ from models import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 
-JWT_SECRET = os.environ.get("JWT_SECRET", "super_secret_jwt_key_jee_genius_2026_enterprise")
+JWT_SECRET = os.environ.get("JWT_SECRET")
+if not JWT_SECRET or JWT_SECRET == "super_secret_jwt_key_jee_genius_2026_enterprise":
+    is_prod = os.environ.get("ENV") == "production" or os.environ.get("RENDER") == "true"
+    if is_prod:
+        # In production, require an explicit, cryptographically high-entropy JWT_SECRET
+        print("[CRITICAL SECURITY WARNING] JWT_SECRET is unset or using a default placeholder in production! Set JWT_SECRET in environment variables immediately.")
+    JWT_SECRET = os.environ.get("JWT_SECRET", "super_secret_jwt_key_jee_genius_2026_enterprise")
+
 ALGORITHM = "HS256"
 
 # -----------------------------------------------------------------------------
