@@ -70,6 +70,25 @@ def verify_admin_user(current_user: User = Depends(get_current_user)) -> User:
 
 
 # -----------------------------------------------------------------------------
+# SLIDING-WINDOW BURST RATE LIMITER (Anti-Scraping & Anti-Brute-Force)
+# -----------------------------------------------------------------------------
+import time
+from collections import defaultdict
+
+RATE_LIMIT_STORE = defaultdict(list)
+
+def enforce_rate_limit(key: str, max_attempts: int = 20, window_seconds: int = 60):
+    now = time.time()
+    RATE_LIMIT_STORE[key] = [t for t in RATE_LIMIT_STORE[key] if now - t < window_seconds]
+    if len(RATE_LIMIT_STORE[key]) >= max_attempts:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Anti-scraping rate limit active. Please wait a moment."
+        )
+    RATE_LIMIT_STORE[key].append(now)
+
+
+# -----------------------------------------------------------------------------
 # OPTIONAL USER (For public endpoints that offer extra perks to logged-in users)
 # -----------------------------------------------------------------------------
 from typing import Optional
@@ -86,5 +105,3 @@ def get_optional_user(token: Optional[str] = Depends(oauth2_optional_scheme), db
         return db.query(User).filter(User.id == user_id).first()
     except JWTError:
         return None
-
-

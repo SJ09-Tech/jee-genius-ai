@@ -35,7 +35,11 @@ export default defineConfig({
       }
     })
   ],
+  esbuild: {
+    drop: process.env.NODE_ENV === 'production' ? ['console', 'debugger'] : ['debugger']
+  },
   build: {
+    sourcemap: false,
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
