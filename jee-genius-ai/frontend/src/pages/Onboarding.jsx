@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../App'
+import { getUpcomingExamInfo } from '../utils/chapters'
 import { GraduationCap, Timer, ArrowRight, ArrowLeft, BrainCircuit, Target, BookOpen, BarChart } from 'lucide-react'
 import './Onboarding.css'
 
@@ -49,8 +50,10 @@ export default function Onboarding({ onComplete }) {
   const handleStrengthChange = (subject, val) => setStrengths(p => ({ ...p, [subject]: val }))
 
   // Step 3
+  const upcomingInfo = getUpcomingExamInfo(exams[0] || 'jee_main')
+  const availableYears = upcomingInfo.yearOptions
   const [targetRank, setTargetRank] = useState('< 1000')
-  const [examYear, setExamYear] = useState('2025')
+  const [examYear, setExamYear] = useState(() => availableYears[0])
 
   const toggleExam = (id) => {
     setExams(prev =>
@@ -247,7 +250,7 @@ export default function Onboarding({ onComplete }) {
                   <Target className="ob-section-icon" size={24} /> Target Exam Year
                 </h2>
                 <div className="ob-chips ob-chips--3">
-                  {['2026', '2027', '2028'].map(year => (
+                  {availableYears.map(year => (
                     <button
                       key={year}
                       className={`ob-chip ob-chip--goal ${examYear === year ? 'ob-chip--active' : ''}`}

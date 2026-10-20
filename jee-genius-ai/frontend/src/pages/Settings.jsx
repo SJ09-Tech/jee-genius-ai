@@ -3,12 +3,15 @@ import { useApp } from '../App'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, Save, Key, User, Bell, Shield, ExternalLink, Trash2, Receipt, FileText, Download, AlertOctagon, RefreshCw } from 'lucide-react'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
+import { getUpcomingExamInfo } from '../utils/chapters'
 import LegalModal from './LegalModal'
 
 export default function Settings() {
   const { user, logout } = useApp()
   const [notifs, setNotifs] = useState(true)
   const [target, setTarget] = useState('AIR < 1000')
+  const upcomingInfo = getUpcomingExamInfo('jee_main')
+  const availableYears = upcomingInfo.yearOptions
 
   const [loading, setLoading] = useState(false)
   const [legalModal, setLegalModal] = useState({ open: false, tab: 'privacy' })
@@ -182,9 +185,9 @@ export default function Settings() {
           <div>
             <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>EXAM YEAR</label>
             <select className="input">
-              <option>JEE 2025</option>
-              <option>JEE 2026</option>
-              <option>JEE 2027</option>
+              {availableYears.map(yr => (
+                <option key={yr}>JEE {yr}</option>
+              ))}
             </select>
           </div>
         </div>

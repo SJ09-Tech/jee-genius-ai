@@ -6,7 +6,7 @@ import { downloadElementAsPDF } from '../utils/pdfExport'
 import MathRenderer from '../components/MathRenderer'
 import toast from 'react-hot-toast'
 import { Brain, Calendar, Download, RefreshCw, Target, Clock, Zap } from 'lucide-react'
-import { getSubjectsForExam, EXAMS_CONFIG } from '../utils/chapters'
+import { getSubjectsForExam, getUpcomingExamInfo, EXAMS_CONFIG } from '../utils/chapters'
 import { API_BASE_URL, getAuthHeaders, getAuthToken } from '../utils/apiConfig'
 import { ShareButton } from '../components/ShareModal'
 
@@ -16,16 +16,12 @@ const FOCUS_HOURS = ['2-3 hours/day', '4-5 hours/day', '6-8 hours/day', '8+ hour
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const COLORS = ['#0d9488', '#06b6d4', '#14b8a6', '#0f766e', '#2dd4bf', '#115e59', '#5eead4']
 
-const EXAM_TARGET_OPTIONS = {
-  jee_main: ['JEE Main 2026 Session 1', 'JEE Main 2026 Session 2', 'JEE Main 2027 (Dropper/Class 11)'],
-  jee_adv: ['JEE Advanced 2026 (IIT Focus)', 'JEE Advanced 2027 (2-Year Target)']
-}
-
 export default function StudyPlanner() {
   const { user, navigate, selectedExam, examConfig } = useApp()
   const plan = user?.plan || 'free'
   const subjectsList = getSubjectsForExam(selectedExam)
-  const examTargetsList = EXAM_TARGET_OPTIONS[selectedExam] || [`${examConfig?.name} 2026`, `${examConfig?.name} 2027`]
+  const upcomingInfo = getUpcomingExamInfo(selectedExam)
+  const examTargetsList = upcomingInfo.targetOptions || [`${examConfig?.name} ${upcomingInfo.targetYear}`]
 
   const [examTarget, setExamTarget] = useState(examTargetsList[0])
   const [prepLevel, setPrepLevel] = useState('Intermediate (50% syllabus done)')
@@ -38,7 +34,7 @@ export default function StudyPlanner() {
   const [activeWeek, setActiveWeek] = useState(0)
 
   useEffect(() => {
-    const list = EXAM_TARGET_OPTIONS[selectedExam] || [`${examConfig?.name} 2026`]
+    const list = getUpcomingExamInfo(selectedExam).targetOptions || [`${examConfig?.name}`]
     setExamTarget(list[0])
     setWeakSubjects([])
     setStrongSubjects([])

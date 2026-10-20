@@ -77,30 +77,115 @@ export const EXAM_SYLLABUS = {
 // ── Backward Compatible SUBJECTS constant (defaults to JEE Main) ─────────────
 export const SUBJECTS = EXAM_SYLLABUS.jee_main;
 
-export function getExamConfig(examId = 'jee_main') {
-  const base = EXAMS_CONFIG[examId] || EXAMS_CONFIG.jee_main;
+export function getUpcomingExamInfo(examId = 'jee_main') {
   const now = new Date();
   const currentYear = now.getFullYear();
 
-  let targetYear = currentYear;
+  // Annual session cutoffs for the current calendar year:
+  const session1Current = new Date(currentYear, 0, 31, 23, 59, 59); // Jan 31
+  const session2Current = new Date(currentYear, 3, 15, 23, 59, 59); // Apr 15
+  const advCurrent = new Date(currentYear, 4, 31, 23, 59, 59);       // May 31
+
   if (examId === 'jee_adv') {
-    if (now.getMonth() > 4 || (now.getMonth() === 4 && now.getDate() > 28)) {
-      targetYear = currentYear + 1;
-    }
+    const isAdvCurrentOver = now > advCurrent;
+    const targetYear = isAdvCurrentOver ? currentYear + 1 : currentYear;
+    const targetDate = `${targetYear}-05-24`;
+    const targetName = `JEE Advanced ${targetYear}`;
+    const targetOptions = [
+      `JEE Advanced ${targetYear} (IIT Target)`,
+      `JEE Advanced ${targetYear + 1} (2-Year Target)`,
+      `JEE Advanced ${targetYear + 2} (Foundation / 3-Year)`
+    ];
+    const yearOptions = [
+      String(targetYear),
+      String(targetYear + 1),
+      String(targetYear + 2)
+    ];
+
     return {
-      ...base,
-      targetDate: `${targetYear}-05-24`
-    };
-  } else {
-    // JEE Main Session 1 is in late January
-    if (now.getMonth() > 0 || (now.getMonth() === 0 && now.getDate() > 30)) {
-      targetYear = currentYear + 1;
-    }
-    return {
-      ...base,
-      targetDate: `${targetYear}-01-24`
+      targetYear,
+      targetDate,
+      targetName,
+      targetOptions,
+      yearOptions,
+      isSession1Over: true,
+      nextSessionName: `JEE Advanced ${targetYear}`
     };
   }
+
+  // JEE Main: Session 1 (late Jan) and Session 2 (early Apr)
+  const isS1Over = now > session1Current;
+  const isS2Over = now > session2Current;
+
+  let targetYear;
+  let nextSessionName;
+  let targetDate;
+  let targetOptions = [];
+  let yearOptions = [];
+
+  if (!isS1Over) {
+    // Current year Session 1 is in the future
+    targetYear = currentYear;
+    nextSessionName = `JEE Main ${currentYear} Session 1`;
+    targetDate = `${currentYear}-01-24`;
+    targetOptions = [
+      `JEE Main ${currentYear} Session 1 (Jan)`,
+      `JEE Main ${currentYear} Session 2 (Apr)`,
+      `JEE Main ${currentYear + 1} (Dropper/Class 11)`,
+      `JEE Main ${currentYear + 2} (Foundation)`
+    ];
+    yearOptions = [String(currentYear), String(currentYear + 1), String(currentYear + 2)];
+  } else if (!isS2Over) {
+    // Session 1 is OVER, but Session 2 is still ahead
+    targetYear = currentYear;
+    nextSessionName = `JEE Main ${currentYear} Session 2`;
+    targetDate = `${currentYear}-04-08`;
+    targetOptions = [
+      `JEE Main ${currentYear} Session 2 (Apr)`,
+      `JEE Main ${currentYear + 1} Session 1 (Jan)`,
+      `JEE Main ${currentYear + 1} Session 2 (Apr)`,
+      `JEE Main ${currentYear + 2} (Foundation / Class 11)`
+    ];
+    yearOptions = [String(currentYear), String(currentYear + 1), String(currentYear + 2)];
+  } else {
+    // Both Session 1 and Session 2 of current year are OVER (e.g. October 2026)
+    // The next upcoming session is Session 1 of next year
+    targetYear = currentYear + 1;
+    nextSessionName = `JEE Main ${targetYear} Session 1`;
+    targetDate = `${targetYear}-01-24`;
+    targetOptions = [
+      `JEE Main ${targetYear} Session 1 (Jan)`,
+      `JEE Main ${targetYear} Session 2 (Apr)`,
+      `JEE Main ${targetYear + 1} (Dropper/Class 11)`,
+      `JEE Main ${targetYear + 2} (Foundation)`
+    ];
+    yearOptions = [String(targetYear), String(targetYear + 1), String(targetYear + 2)];
+  }
+
+  return {
+    targetYear,
+    targetDate,
+    targetName: nextSessionName,
+    targetOptions,
+    yearOptions,
+    isSession1Over: isS1Over,
+    nextSessionName
+  };
+}
+
+export function getExamConfig(examId = 'jee_main') {
+  const base = EXAMS_CONFIG[examId] || EXAMS_CONFIG.jee_main;
+  const upcoming = getUpcomingExamInfo(examId);
+
+  return {
+    ...base,
+    targetDate: upcoming.targetDate,
+    targetYear: upcoming.targetYear,
+    targetName: upcoming.targetName,
+    targetOptions: upcoming.targetOptions,
+    yearOptions: upcoming.yearOptions,
+    nextSessionName: upcoming.nextSessionName
+  };
 }
 
 export function getSubjectsForExam(examId = 'jee_main') {

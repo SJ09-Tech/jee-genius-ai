@@ -64,7 +64,7 @@ export default function Dashboard() {
   const targetRank = prefs.targetRank || 'Top 1% Percentile'
 
   // Dynamic Exam Countdown calculation
-  const targetExamDate = new Date(examConfig?.targetDate || '2026-01-20')
+  const targetExamDate = new Date(examConfig?.targetDate || `${new Date().getFullYear() + 1}-01-24`)
   const msPerDay = 86400000
   const daysToExam = Math.max(0, Math.ceil((targetExamDate - new Date()) / msPerDay))
 
@@ -346,7 +346,7 @@ export default function Dashboard() {
             <div style={{ fontFamily: 'Space Grotesk', fontSize: '2.5rem', fontWeight: 900, marginBottom: '0.25rem' }}>
               <span className="gradient-text">{daysToExam}</span>
             </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>days to {examConfig?.name} 2026</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>days to {examConfig?.nextSessionName || examConfig?.targetName || `${examConfig?.name} ${examConfig?.targetYear || ''}`}</div>
             <div className="divider" />
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
               🎯 Target: <strong style={{ color: examConfig?.color || 'var(--accent)' }}>{targetRank}</strong>
