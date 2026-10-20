@@ -316,7 +316,9 @@ async def generate_ai_response(
                         is_stale = True
 
             if not is_stale:
-                cached_entry.hit_count = (cached_entry.hit_count or 1) + 1
+                raw_hits = getattr(cached_entry, "hit_count", 1)
+                new_hits = int(raw_hits or 1) + 1
+                setattr(cached_entry, "hit_count", new_hits)
                 try:
                     db.commit()
                 except Exception:
@@ -506,8 +508,8 @@ Always verify physical/mathematical dimensions and test limiting boundary cases 
         try:
             existing_cache = db.query(AICache).filter_by(query_hash=query_hash).first()
             if existing_cache:
-                existing_cache.response = ai_text
-                existing_cache.updatedAt = datetime.now(timezone.utc)
+                setattr(existing_cache, "response", ai_text)
+                setattr(existing_cache, "updatedAt", datetime.now(timezone.utc))
             else:
                 new_cache = AICache(
                     query_hash=query_hash,

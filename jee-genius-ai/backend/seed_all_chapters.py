@@ -312,7 +312,7 @@ Return ONLY valid JSON, no extra text:
                         db.add(entry)
                         inserted += 1
                     else:
-                        existing.response = resp
+                        setattr(existing, "response", resp)
                         updated += 1
 
         db.commit()

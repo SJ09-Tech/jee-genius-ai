@@ -2,8 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
-from typing import List, Optional
+from typing import List, Optional, Any
 from datetime import datetime, timedelta, timezone
+
+def _to_float(val: Any, default: float = 0.0) -> float:
+    try:
+        return float(val) if val is not None else default
+    except Exception:
+        return default
 
 from database import get_db
 from models import User, MockTestScore, PYQAttempt, AIQueryLog, Note, AICache, DocumentChunk
@@ -187,8 +193,11 @@ def get_user_performance(
     pyq_correct = sum(1 for a in pure_pyq_attempts if a.isCorrect)
 
     # In JEE, each question is 4 marks. Estimate questions per test:
-    mock_questions = sum(max(1, round(s.total / 4)) for s in scores)
-    mock_correct = sum(max(0, round((s.score / s.total) * max(1, round(s.total / 4)))) for s in scores if s.total > 0)
+    mock_questions = sum(max(1, round(_to_float(s.total) / 4.0)) for s in scores)
+    mock_correct = sum(
+        max(0, round((_to_float(s.score) / max(1.0, _to_float(s.total))) * max(1, round(_to_float(s.total) / 4.0))))
+        for s in scores if _to_float(s.total) > 0
+    )
 
     total_questions_solved = pyq_count + mock_questions
     total_correct = pyq_correct + mock_correct
@@ -271,10 +280,10 @@ def get_user_performance(
         sub_attempts = [a for a in pure_pyq_attempts if sub.lower() in (a.subject or "").lower()]
         sub_scores = [s for s in scores if sub.lower() in (s.subject or "").lower()]
 
-        sub_q_count = len(sub_attempts) + sum(max(1, round(s.total / 4)) for s in sub_scores)
+        sub_q_count = len(sub_attempts) + sum(max(1, round(_to_float(s.total) / 4.0)) for s in sub_scores)
         sub_q_correct = sum(1 for a in sub_attempts if a.isCorrect) + sum(
-            max(0, round((s.score / s.total) * max(1, round(s.total / 4))))
-            for s in sub_scores if s.total > 0
+            max(0, round((_to_float(s.score) / max(1.0, _to_float(s.total))) * max(1, round(_to_float(s.total) / 4.0))))
+            for s in sub_scores if _to_float(s.total) > 0
         )
 
         sub_acc = round((sub_q_correct / sub_q_count * 100), 1) if sub_q_count > 0 else 0.0
@@ -293,7 +302,7 @@ def get_user_performance(
             "chapter": s.chapter,
             "score": s.score,
             "total": s.total,
-            "accuracy": round(s.accuracy, 1) if s.accuracy is not None else (round((s.score / s.total) * 100, 1) if s.total > 0 else 0.0),
+            "accuracy": round(_to_float(s.accuracy), 1) if s.accuracy is not None else (round((_to_float(s.score) / max(1.0, _to_float(s.total))) * 100.0, 1) if _to_float(s.total) > 0 else 0.0),
             "date": s.createdAt.isoformat() if s.createdAt else datetime.now(timezone.utc).isoformat()
         }
         for s in scores[:25]
@@ -324,8 +333,8 @@ def get_user_performance(
         if s.createdAt:
             ds = s.createdAt.strftime("%Y-%m-%d")
             if ds in daily_map:
-                daily_map[ds]["count"] += max(1, round(s.total / 4))
-                daily_map[ds]["avgScore"] = max(daily_map[ds]["avgScore"], s.accuracy or 0)
+                daily_map[ds]["count"] += max(1, round(_to_float(s.total) / 4.0))
+                daily_map[ds]["avgScore"] = max(daily_map[ds]["avgScore"], _to_float(s.accuracy))
 
     daily_list = []
     for ds, val in sorted(daily_map.items()):

@@ -94,15 +94,15 @@ def update_note(
         raise HTTPException(status_code=404, detail="Note not found")
         
     if payload.title is not None:
-        note.title = payload.title
+        setattr(note, "title", payload.title)
     if payload.content is not None:
-        note.content = payload.content
+        setattr(note, "content", payload.content)
     if payload.subject is not None:
-        note.subject = payload.subject
+        setattr(note, "subject", payload.subject)
     if payload.tags is not None:
-        note.tags = payload.tags
+        setattr(note, "tags", payload.tags)
     if payload.isPinned is not None:
-        note.isPinned = payload.isPinned
+        setattr(note, "isPinned", payload.isPinned)
         
     db.commit()
     db.refresh(note)
