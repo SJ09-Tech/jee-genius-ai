@@ -192,8 +192,6 @@ app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 def health_check():
     return {
         "status": "healthy",
-        "service": "JEE Genius AI Backend",
-        "version": "2.0.0",
-        "database": "connected",
-        "caching": "active"
+        "service": "JEE Genius AI Engine",
+        "version": "2.0.0"
     }

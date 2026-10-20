@@ -325,9 +325,7 @@ async def generate_ai_response(
                     db.rollback()
                 return {
                     "response": cached_entry.response,
-                    "text": cached_entry.response,
-                    "cached": True,
-                    "hits": cached_entry.hit_count
+                    "text": cached_entry.response
                 }
     except Exception as cache_err:
         print("Cache lookup warning (proceeding to generator):", cache_err)
@@ -524,7 +522,7 @@ Always verify physical/mathematical dimensions and test limiting boundary cases 
             db.rollback()
             print("Cache save warning:", save_err)
 
-    return {"response": ai_text, "text": ai_text, "cached": False, "queriesUsed": queries_used_today}
+    return {"response": ai_text, "text": ai_text, "queriesUsed": queries_used_today}
 
 
 @router.post("/ask")

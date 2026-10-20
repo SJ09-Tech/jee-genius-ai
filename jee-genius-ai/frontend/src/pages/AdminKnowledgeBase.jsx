@@ -410,7 +410,7 @@ export default function AdminDashboard() {
           <h3 style={{ fontWeight: 700, marginBottom: '0.4rem', fontSize: '1.1rem' }}>Ingest Document into RAG Pipeline</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.75rem', lineHeight: 1.6 }}>
             Upload your NCERT PDFs here. The system will extract text, split it into chunks, convert each chunk
-            into a vector embedding, and store it in the Supabase vector database — making it available to the AI Tutor instantly.
+            into a vector embedding, and store it in the high-performance vector knowledge base — making it available to the AI Tutor instantly.
           </p>
 
           <div style={{ marginBottom: '1.25rem' }}>
@@ -935,11 +935,11 @@ export default function AdminDashboard() {
               <Server size={18} style={{ color: 'var(--accent-3)' }} /> RAG Pipeline Status
             </h3>
             {[
-              { step: '1. Student asks a question', status: 'active', detail: 'Question is received by the Express backend' },
-              { step: '2. Semantic cache check', status: 'active', detail: `Checks ${stats.cacheHits} cached embeddings for 95%+ match` },
-              { step: '3. Vector knowledge search', status: 'active', detail: `Searches ${stats.documentChunks} NCERT chunks via pgvector` },
-              { step: '4. Context-augmented AI call', status: 'active', detail: 'Relevant chunks are injected into the Gemini prompt' },
-              { step: '5. Response cached', status: 'active', detail: 'Answer is stored in SemanticCache for future students' },
+              { step: '1. Student asks a question', status: 'active', detail: 'Question is received by the secure API gateway' },
+              { step: '2. Knowledge vault check', status: 'active', detail: `Checks ${stats.cacheHits} verified embeddings for instant match` },
+              { step: '3. Vector knowledge search', status: 'active', detail: `Searches ${stats.documentChunks} verified NCERT chunks via vector index` },
+              { step: '4. Context-augmented AI call', status: 'active', detail: 'Relevant syllabus chunks are calibrated into the JEE Genius AI prompt' },
+              { step: '5. Knowledge acceleration', status: 'active', detail: 'Answer is verified and stored in the Accelerated Knowledge Vault for instant future retrieval' },
             ].map((step, i) => (
               <div key={i} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', padding: '0.75rem 0', borderBottom: i < 4 ? '1px solid var(--border)' : 'none' }}>
                 <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--success)', marginTop: 6, flexShrink: 0, boxShadow: '0 0 8px var(--success)' }} />

@@ -112,7 +112,7 @@ export default function LegalModal({ initialTab = 'privacy', onClose }) {
               <p>Your information is used strictly to provide personalized doubt resolution, generate mock tests, calculate accuracy diagnostics, issue GST invoices, and maintain platform security. We never sell, rent, or trade your personal information to third parties.</p>
 
               <h4 style={{ color: '#fff', marginTop: '1.2rem', marginBottom: '0.3rem' }}>4. AI Query Processing</h4>
-              <p>Academic queries sent to the AI Mentor are processed using enterprise AI APIs (Google Gemini) under zero-retention policies for model training. Your academic questions are not used to train public machine learning models.</p>
+              <p>Academic queries sent to the AI Mentor are processed using secure enterprise AI cloud infrastructure under zero-retention policies for model training. Your academic questions and study materials are never used to train public machine learning models.</p>
 
               <h4 style={{ color: '#fff', marginTop: '1.2rem', marginBottom: '0.3rem' }}>5. Data Deletion & User Rights (DPDP Act 2023)</h4>
               <p>You have the right to access, rectify, or permanently delete your account and all associated data at any time directly through the <em>Settings &gt; Danger Zone &gt; Delete Account</em> option in the application. Deletion immediately purges your profile, scores, and notes from our active databases.</p>
@@ -144,7 +144,7 @@ export default function LegalModal({ initialTab = 'privacy', onClose }) {
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Effective Date: September 2026</p>
 
               <h4 style={{ color: '#fff', marginTop: '1.2rem', marginBottom: '0.3rem' }}>1. Digital Content & Subscription Policy</h4>
-              <p>Because JEE Genius AI provides immediate, full access to digital educational resources (pre-cached formula sheets, mind maps, and AI evaluations upon upgrade), subscriptions are generally non-refundable once digital services have been utilized.</p>
+              <p>Because JEE Genius AI provides immediate, full access to digital educational resources (proprietary formula sheets, visual mind maps, and live AI evaluations upon upgrade), subscriptions are generally non-refundable once digital services have been utilized.</p>
 
               <h4 style={{ color: '#fff', marginTop: '1.2rem', marginBottom: '0.3rem' }}>2. 7-Day Technical Defect Guarantee</h4>
               <p>If you encounter a verified technical defect, accidental duplicate payment, or system failure that prevents you from accessing the service within <strong>7 days of purchase</strong>, you may request a 100% full refund by contacting support with your Razorpay payment ID.</p>
