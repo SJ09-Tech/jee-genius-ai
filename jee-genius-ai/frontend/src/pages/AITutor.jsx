@@ -144,7 +144,11 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          {plan === 'free' && (
+          {plan !== 'free' || user?.isAdmin ? (
+            <div className="topbar-hide-mobile" style={{ fontSize: '0.75rem', color: '#10b981', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', padding: '0.25rem 0.65rem', borderRadius: 999, fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span>⭐</span> Pro Member (Full Depth)
+            </div>
+          ) : (
             <div className="topbar-hide-mobile" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '0.25rem 0.65rem', borderRadius: 999 }}>
               Free: {Math.max(0, PLANS.free.queriesPerDay - (typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('jg_usage') || '{}').count || 0 : 0))} left
             </div>
@@ -174,6 +178,15 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
                   }} 
                 />
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>{examConfig?.shortName || 'AI'} Mentor</span>
+                {plan !== 'free' || user?.isAdmin ? (
+                  <span style={{ fontSize: '0.65rem', color: '#10b981', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', padding: '1px 6px', borderRadius: 999, fontWeight: 700 }}>
+                    ✨ PRO MASTER
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '1px 6px', borderRadius: 999, fontWeight: 600 }}>
+                    Free Preview
+                  </span>
+                )}
               </div>
             )}
             <div className={`chat-bubble ${msg.role}`} style={{ maxWidth: '92%', wordBreak: 'break-word' }}>
@@ -182,6 +195,32 @@ I am calibrated for the **${examConfig?.name}** syllabus & exam patterns:
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', opacity: 0.7, flexWrap: 'wrap' }}>
                   <button className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }} onClick={() => { navigator.clipboard.writeText(msg.content); toast.success('Copied!') }}><Copy size={11} /> Copy</button>
                   <button className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }} onClick={() => toast.success('Glad it helped! 🎯')}><ThumbsUp size={11} /> Helpful</button>
+                </div>
+              )}
+              {msg.role === 'ai' && plan === 'free' && !user?.isAdmin && (
+                <div style={{
+                  marginTop: '0.75rem',
+                  padding: '0.65rem 0.85rem',
+                  background: 'linear-gradient(135deg, rgba(13,148,136,0.12), rgba(99,102,241,0.12))',
+                  border: '1px solid rgba(13,148,136,0.3)',
+                  borderRadius: 10,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  flexWrap: 'wrap'
+                }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--accent)' }}>🔒 Free Tier Answer (Concise Preview)</span>
+                    <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)' }}>Pro members unlock complete multi-step derivations, advanced JEE traps & time-saving shortcuts.</span>
+                  </div>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => navigate('settings')}
+                    style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem', flexShrink: 0 }}
+                  >
+                    <Lock size={12} /> Unlock Pro — ₹199/mo
+                  </button>
                 </div>
               )}
             </div>

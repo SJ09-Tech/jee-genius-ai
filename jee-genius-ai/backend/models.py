@@ -194,14 +194,14 @@ class DocumentChunk(Base):
 class AICache(Base):
     __tablename__ = "ai_cache"
 
-    id = Column(String, primary_key=True, default=generate_uuid)
-    query_hash = Column(String, unique=True, nullable=False, index=True) # Digital fingerprint of question
-    prompt = Column(Text, nullable=False)
-    response = Column(Text, nullable=False)
-    type = Column(String, default="general", index=True) # 'formula', 'notes', 'mindmap', 'tutor', 'pyq', 'news'
-    hit_count = Column(Integer, default=1)               # Tracks how many times this cached answer saved you money!
-    createdAt = Column(DateTime, server_default=func.now(), index=True)
-    updatedAt = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    id: Any = Column(String, primary_key=True, default=generate_uuid)
+    query_hash: Any = Column(String, unique=True, nullable=False, index=True) # Digital fingerprint of question
+    prompt: Any = Column(Text, nullable=False)
+    response: Any = Column(Text, nullable=False)
+    type: Any = Column(String, default="general", index=True) # 'formula', 'notes', 'mindmap', 'tutor', 'pyq', 'news'
+    hit_count: Any = Column(Integer, default=1)               # Tracks how many times this cached answer saved you money!
+    createdAt: Any = Column(DateTime, server_default=func.now(), index=True)
+    updatedAt: Any = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
 # -----------------------------------------------------------------------------

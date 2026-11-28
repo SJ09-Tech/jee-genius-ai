@@ -230,14 +230,14 @@ def normalize_questions_json(data: dict, fallback_topic: str) -> dict:
         
     return {"questions": normalized}
 
-async def call_gemini_api(full_prompt: str, is_json: bool = False) -> Optional[str]:
+async def call_gemini_api(full_prompt: str, is_json: bool = False, max_tokens: int = 8192) -> Optional[str]:
     if not GEMINI_API_KEY or GEMINI_API_KEY == "your_actual_gemini_api_key_here":
         return None
     gen_config: dict[str, Any] = {
         "temperature": 0.4 if is_json else 0.7,
         "top_p": 0.95,
         "top_k": 40,
-        "max_output_tokens": 8192
+        "max_output_tokens": max_tokens
     }
     if is_json:
         gen_config["response_mime_type"] = "application/json"
@@ -296,6 +296,12 @@ async def generate_ai_response(
     req_type = payload.type or payload.mode or "general"
     clean_prompt = payload.prompt.strip()
 
+    # ── USER SUBSCRIPTION & TIER RESOLUTION ──
+    user_plan = getattr(current_user, "plan", "free")
+    is_admin = getattr(current_user, "isAdmin", False)
+    is_paid = is_admin or user_plan in ("pro", "annual")
+    cache_tier = "paid" if is_paid else "free"
+
     # ── ANTI-SCRAPING BURST RATE LIMIT ──
     enforce_rate_limit(f"ai_gen:{current_user.id}", max_attempts=20, window_seconds=60)
 
@@ -312,8 +318,8 @@ async def generate_ai_response(
             "text": "I am JEE Genius AI, calibrated exclusively for IIT JEE Physics, Chemistry, and Mathematics problem solving. Please enter an academic question or concept to continue."
         }
     
-    # ── 0. GLOBAL CACHE CHECK (Zero Cost Fast Path: Free & Instant for All Users) ──
-    cache_key_raw = f"{req_type}:{clean_prompt.lower()}"
+    # ── 0. GLOBAL CACHE CHECK (Tier-Segregated: Free Gets Free Cache, Paid Gets Pro Cache) ──
+    cache_key_raw = f"{req_type}:{cache_tier}:{clean_prompt.lower()}"
     query_hash = hashlib.sha256(cache_key_raw.encode("utf-8")).hexdigest()
     
     try:
@@ -332,8 +338,11 @@ async def generate_ai_response(
                         is_stale = True
 
             if not is_stale:
-                raw_hits = getattr(cached_entry, "hit_count", 1)
-                new_hits = int(raw_hits or 1) + 1
+                raw_hits: Any = getattr(cached_entry, "hit_count", 1)
+                try:
+                    new_hits = int(raw_hits) + 1
+                except (ValueError, TypeError):
+                    new_hits = 2
                 setattr(cached_entry, "hit_count", new_hits)
                 try:
                     db.commit()
@@ -353,9 +362,6 @@ async def generate_ai_response(
         AIQueryLog.createdAt >= today_start
     ).count()
 
-    user_plan = getattr(current_user, "plan", "free")
-    is_admin = getattr(current_user, "isAdmin", False)
-    is_paid = is_admin or user_plan in ("pro", "annual")
     if not is_paid and queries_used_today >= 5:
         raise HTTPException(
             status_code=403,
@@ -371,15 +377,37 @@ async def generate_ai_response(
         db.rollback()
 
     # ── 2. LIVE AI GENERATION (Cache Miss) ───────────────────────────────────
-    user_plan = getattr(current_user, "plan", "free")
-    is_admin = getattr(current_user, "isAdmin", False)
-    is_paid = is_admin or user_plan in ("pro", "annual")
-
     is_json = req_type in ("mindmap", "diagnostic", "quiz-json", "mock", "pyq", "news")
     if is_json:
         sys_prompt = payload.systemInstruction or "You are a JSON generator. Return ONLY valid JSON adhering strictly to the requested schema. No conversational preamble or markdown code fences."
     else:
         sys_prompt = payload.systemInstruction or DEFAULT_SYSTEM_PROMPT
+        if not is_paid:
+            sys_prompt += """
+
+CRITICAL MEMBERSHIP TIER RESTRICTION (UNPAID / FREE STUDENT):
+- The student is on the FREE tier. You MUST strictly limit the amount, length, and depth of your answer for any question asked.
+- Provide ONLY a concise, high-level summary of the core concept or direct short answer (maximum 100-140 words or 2 short paragraphs).
+- DO NOT provide complete multi-step mathematical derivations, exhaustive proofs, comprehensive step-by-step working, advanced edge-case variations, or proprietary JEE speed shortcuts. Keep the explanation introductory and brief.
+- If formulas are required, provide at most ONE primary governing equation.
+- At the very end of your response, ALWAYS append this exact callout:
+---
+🔒 **Pro Feature Locked:** Complete step-by-step derivations, deep multi-step working, advanced NTA traps, and speed shortcuts are reserved for Pro members.
+👉 *Upgrade to Pro (₹199/mo) to unlock unlimited full-length master solutions.*
+"""
+        else:
+            sys_prompt += """
+
+VIP MEMBERSHIP TIER INSTRUCTION (PAID / PRO STUDENT):
+- The student is a paid PRO / ANNUAL member with full VIP access.
+- Provide the highest quality, comprehensive, and exhaustive masterclass answer.
+- Structure your response thoroughly with:
+  1. Complete in-depth conceptual breakdown with all underlying physics/chemistry/math principles.
+  2. Full step-by-step mathematical derivation or proof with all intermediate steps and equations formatted as display blocks ($$ ... $$).
+  3. Real JEE Main / Advanced traps, common student pitfalls, and boundary condition subtleties.
+  4. High-yield speed-solving shortcuts, dimensional tricks, and exam-taking tips.
+  5. Structured Markdown tables for formulas, parameter comparisons, or revision points where helpful.
+"""
 
     if not is_paid and req_type in ("pyq-solve", "mock-solution"):
         sys_prompt += "\n\nNote: The student is on the FREE plan. Provide ONLY the final answer and a 1-sentence hint, followed by: '\n\n🔒 *Upgrade to Pro (₹199/mo) for full multi-step derivations, JEE traps & shortcuts.*'"
@@ -388,9 +416,10 @@ async def generate_ai_response(
     ai_text = None
     is_live_generation = False
 
-    # 1. Attempt generation across supported models
+    # 1. Attempt generation across supported models (Free tier: max 1024 tokens; Paid tier: max 8192 tokens)
     clean_topic = extract_clean_topic(clean_prompt)
-    ai_text = await call_gemini_api(full_prompt, is_json=is_json)
+    max_tokens = 8192 if is_paid else 1024
+    ai_text = await call_gemini_api(full_prompt, is_json=is_json, max_tokens=max_tokens)
     if ai_text:
         is_live_generation = True
         import json, re
@@ -500,22 +529,39 @@ async def generate_ai_response(
                 ]
             })
         else:
-            ai_text = f"""## {clean_topic} — Master Quick Revision
+            if not is_paid:
+                ai_text = f"""## {clean_topic} — Core Overview (Free Tier)
 
-### 1. Fundamental Principles & Governing Laws
-- **Concept Breakdown:** Master the core definitions, standard units, and physical/chemical/mathematical basis of **{clean_topic}**.
-- **Foundations:** Analyze primary governing relations and domain of validity.
+### 📌 Fundamental Principle & Definition
+- **Concept Essence:** Master the introductory definition and standard units of **{clean_topic}**.
+- **Primary Governing Formula:** High-level relation between fundamental variables.
 
-### 2. High-Yield Relations & Formulae
+*(Note: In-depth step-by-step derivations, multi-concept linkages, advanced NTA traps, and speed shortcuts are locked on the Free plan.)*
+
+---
+🔒 **Pro Feature Locked:** Complete step-by-step derivations, deep multi-step working, advanced NTA traps, and speed shortcuts are reserved for Pro members.
+👉 *Upgrade to Pro (₹199/mo) to unlock unlimited full-length master solutions.*"""
+            else:
+                ai_text = f"""## {clean_topic} — Masterclass Comprehensive Solution
+
+### 1. Fundamental Principles & In-Depth Concept Breakdown
+- **Concept Deep-Dive:** Complete analysis of core definitions, physical/chemical/mathematical basis, and validity domains of **{clean_topic}**.
+- **Foundations & Assumptions:** Rigorous breakdown of governing laws, constraint equations, and multi-concept linkages.
+
+### 2. High-Yield Relations, Formulae & Derivations
+$$
+\\text{{Governing Law: }} \\vec{{F}}_{{\\text{{net}}}} = \\frac{{d\\vec{{p}}}}{{dt}}, \\quad \\int \\vec{{E}} \\cdot d\\vec{{A}} = \\frac{{Q_{{\\text{{enc}}}}}}{{\\varepsilon_0}}
+$$
 - Standard governing equations linking the primary system variables.
 - Direct mathematical proportionalities and rapid scaling rules for competitive speed.
 
-### 3. NTA Exam Traps & Common Mistakes
-- **Trap 1:** Misidentifying initial state or boundary constraints.
+### 3. NTA Exam Traps & Common Pitfalls
+- **Trap 1:** Misidentifying initial state or boundary constraints under non-inertial reference frames.
 - **Trap 2:** Calculation errors arising from mixed unit systems (e.g. converting cm to m or degrees to radians).
+- **Trap 3:** Sign convention pitfalls in vector projections.
 
-### 4. 🚀 Speed-Solving Strategy
-Always verify physical/mathematical dimensions and test limiting boundary cases ($0$ and $\\infty$) before final selection."""
+### 4. 🚀 Advanced JEE Speed Strategy & Shortcuts
+Always verify physical/mathematical dimensions and test limiting boundary cases ($0$ and $\\infty$) before final selection to eliminate options in under 30 seconds."""
 
     # ── 3. SAVE TO GLOBAL CACHE ONLY IF GENUINE LIVE GENERATION ──────────────
     if is_live_generation and ai_text:
@@ -529,7 +575,7 @@ Always verify physical/mathematical dimensions and test limiting boundary cases 
                     query_hash=query_hash,
                     prompt=clean_prompt,
                     response=ai_text,
-                    type=req_type,
+                    type=f"{req_type}:{cache_tier}",
                     hit_count=1
                 )
                 db.add(new_cache)
