@@ -14,13 +14,8 @@ import uuid
 
 router = APIRouter(prefix="/api/payments", tags=["Payments"])
 
-RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID")
-if not RAZORPAY_KEY_ID or RAZORPAY_KEY_ID.startswith("rzp_test_placeholder"):
-    RAZORPAY_KEY_ID = "rzp_test_TgIpO0id3oN7CF"
-
-RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET")
-if not RAZORPAY_KEY_SECRET or RAZORPAY_KEY_SECRET.startswith("rzp_secret_placeholder"):
-    RAZORPAY_KEY_SECRET = "dUJptvwwJfZfcpQ9z02sCGMX"
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
 
 # Plan pricing mapping (in Paise: ₹199 = 19900, ₹1999 = 199900)
 PLAN_PRICES = {
@@ -90,6 +85,11 @@ def verify_payment(
         raise HTTPException(
             status_code=400,
             detail="Cryptographic verification failed: Missing required Razorpay signature, payment ID, or order ID."
+        )
+    if not secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Payment verification unavailable: RAZORPAY_KEY_SECRET is not configured on the server."
         )
 
     msg = f"{order_id}|{payload.razorpay_payment_id}"

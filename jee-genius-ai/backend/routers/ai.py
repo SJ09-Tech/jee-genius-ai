@@ -373,6 +373,7 @@ async def generate_ai_response(
         query_log = AIQueryLog(userId=current_user.id, mode=req_type)
         db.add(query_log)
         db.commit()
+        queries_used_today += 1
     except Exception as log_err:
         db.rollback()
 

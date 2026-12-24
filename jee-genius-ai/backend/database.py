@@ -22,18 +22,15 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 load_dotenv()
 
 # Step 2: Determine Database Address
-# Cloud fallback: Supabase PostgreSQL so ephemeral containers on Render/Vercel don't wipe student data
-DEFAULT_CLOUD_DB = "postgresql+psycopg://postgres:Jeegenius%40supabase@db.istmuvddbbdoriscgler.supabase.co:5432/postgres"
-
+# Uses DATABASE_URL from .env (Supabase PostgreSQL in production), falling back to local SQLite in development.
 backend_dir = os.path.dirname(os.path.abspath(__file__))
 local_sqlite_path = os.path.join(backend_dir, "app.db").replace("\\", "/")
 
 raw_url = os.environ.get("DATABASE_URL", "").strip()
 if not raw_url or raw_url == "sqlite:///./app.db":
     if os.environ.get("RENDER") or os.environ.get("VERCEL"):
-        DATABASE_URL = DEFAULT_CLOUD_DB
-    else:
-        DATABASE_URL = f"sqlite:///{local_sqlite_path}"
+        raise RuntimeError("DATABASE_URL environment variable must be set in production (Render/Vercel).")
+    DATABASE_URL = f"sqlite:///{local_sqlite_path}"
 else:
     DATABASE_URL = raw_url
 

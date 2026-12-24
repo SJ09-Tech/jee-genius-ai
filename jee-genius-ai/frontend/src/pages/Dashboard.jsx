@@ -210,7 +210,7 @@ export default function Dashboard() {
           { label: 'Study Streak', value: `${stats.streak} days 🔥`, icon: '🎯', color: '#f59e0b' },
           { label: 'Questions Solved', value: stats.pyqsSolved || 0, icon: '📚', color: '#0d9488' },
           { label: 'Overall Accuracy', value: `${stats.averageAccuracy || stats.accuracy || 0}%`, icon: '📝', color: '#14b8a6' },
-          { label: 'AI Queries Today', value: `${stats.queriesUsed || 0} / ${user?.plan === 'free' ? '10' : '∞'}`, icon: '🧠', color: '#06b6d4' },
+          { label: 'AI Queries Today', value: `${stats.queriesUsed || 0} / ${user?.plan === 'free' ? '5' : '∞'}`, icon: '🧠', color: '#06b6d4' },
         ].map((s, i) => (
           <div key={i} className="stat-card">
             <div className="stat-icon" style={{ background: `${s.color}20`, border: `1px solid ${s.color}30`, fontSize: '1.4rem' }}>

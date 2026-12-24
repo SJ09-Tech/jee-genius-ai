@@ -185,10 +185,10 @@ async function callSJTechCore(prompt, type = 'general', systemInstruction = null
 
   const data = await res.json()
   if (!res.ok) {
-    if (res.status === 429) {
-      throw new Error('LIMIT_REACHED')
+    if (res.status === 429 || res.status === 403) {
+      throw new Error(data.detail || 'LIMIT_REACHED')
     }
-    throw new Error(data.error || 'AI service error')
+    throw new Error(data.detail || data.error || 'AI service error')
   }
 
   return data.text || 'No response.'
@@ -346,7 +346,7 @@ Return ONLY valid JSON, no extra text:
 
 4-6 branches, each with 3-5 leaves. Colors: #6366f1, #10b981, #f59e0b, #ef4444, #06b6d4, #8b5cf6`
   incrementCount()
-  const raw = await callSJTechCore(prompt)
+  const raw = await callSJTechCore(prompt, 'mindmap', context)
   const parsed = safeJsonParse(raw)
   if (!parsed) throw new Error('Could not parse mind map')
   return parsed
